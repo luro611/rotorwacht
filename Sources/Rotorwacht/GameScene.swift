@@ -165,6 +165,7 @@ final class GameScene: SKScene {
     private func passageHints() {
         for p in mission.passageList where abs(sim.heli.x - (p.x0 + p.x1) / 2) < (p.x1 - p.x0) / 2 + 520 {
             if p.isTunnel {
+                if !p.narrowList.isEmpty { sayOnce("narrow", "Engstellen im Tunnel: Felszacken, Buckel und Träger, also höher oder tiefer ausweichen.", seconds: 8) }
                 sayOnce("tunnel", "Tunnel mit Shuttern: Gelb blinkt vor dem Schließen, Rot heißt zu. Wer im Tor steckt, verliert den Hubschrauber.", seconds: 8)
             } else {
                 sayOnce("bridge", "Brücke: Drüberfliegen geht immer. Unten durch gibt \(Scoring.bridgeBonus) Bonuspunkte.", seconds: 7)

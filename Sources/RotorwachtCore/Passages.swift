@@ -27,6 +27,24 @@ public struct Shutter: Codable, Equatable, Sendable {
     public var moveTime: Double { move ?? Self.defaultMove }
 }
 
+/// A narrow place in a tunnel: a solid block rising from the floor (`rise`) or hanging from the roof (`drop`).
+public struct Narrow: Codable, Equatable, Sendable {
+    public var x0: Double
+    public var x1: Double
+    public var rise: Double? = nil
+    public var drop: Double? = nil
+    public var riseBy: Double { rise ?? 0 }
+    public var dropBy: Double { drop ?? 0 }
+    /// Closest a narrow place may be to a shutter.
+    public static let doorDistance = 90.0
+}
+
+/// Doors and narrow places of a passage on one level; a list left out is the one of the data (medium).
+public struct PassageVariant: Codable, Equatable, Sendable {
+    public var shutters: [Shutter]? = nil
+    public var narrows: [Narrow]? = nil
+}
+
 public enum ShutterLight: Equatable, Sendable { case green, amber, red }
 
 public struct Passage: Codable, Equatable, Sendable {
@@ -38,6 +56,9 @@ public struct Passage: Codable, Equatable, Sendable {
     /// Height of the underside of the roof (world units).
     public var roof: Double
     public var shutters: [Shutter]? = nil
+    public var narrows: [Narrow]? = nil
+    /// Own doors and narrow places per level (key: raw value of `Difficulty`).
+    public var levels: [String: PassageVariant]? = nil
 
     /// Helicopter height from the skids to the rotor head, used for every hit with a passage.
     public static let heliHeight = 70.0
@@ -49,6 +70,16 @@ public struct Passage: Codable, Equatable, Sendable {
     public static let doorMargin = 18.0
 
     public var shutterList: [Shutter] { shutters ?? [] }
+    public var narrowList: [Narrow] { narrows ?? [] }
+    /// The passage with the doors and narrow places of a level.
+    public func variant(_ level: Difficulty) -> Passage {
+        var q = self
+        if let v = levels?[level.rawValue] {
+            q.shutters = v.shutters ?? shutters
+            q.narrows = v.narrows ?? narrows
+        }
+        return q
+    }
     public var isTunnel: Bool { kind == "tunnel" }
     public var isBridge: Bool { !isTunnel }
     /// Height of the solid of a bridge (deck and parapet).
@@ -115,9 +146,10 @@ public struct Passage: Codable, Equatable, Sendable {
     /// Whether a crossing started now (from `x` towards `direction`, +1 or -1) passes every door ahead while it is open.
     /// `speed` is the planned ground speed, `lead` the time to get going.
     public func canCross(in mission: Mission, flood: Double, from x: Double, direction: Double, at time: Double,
-                         speed: Double = 190, lead: Double = 0.4, before: Double = 1.0, after: Double = 1.0) -> Bool {
+                         speed: Double = 190, lead: Double = 0.4, before: Double = 1.0, after: Double = 1.0,
+                         doors: [Shutter]? = nil) -> Bool {
         let floor = self.floor(in: mission, flood: flood)
-        for s in shutterList {
+        for s in doors ?? shutterList {
             let ahead = (s.x - x) * direction
             guard ahead > -Self.bodyHalfWidth else { continue }
             let arrive = time + lead + max(0, ahead) / speed
@@ -161,16 +193,32 @@ extension Mission {
             for r in rescuePoints where r.x + r.width / 2 > p.x0 - 30 && r.x - r.width / 2 < p.x1 + 30 {
                 try fail("Durchfahrt \(p.id): Rettungspunkt \(r.id) liegt zu nah")
             }
-            for s in p.shutterList {
-                if s.x < p.x0 || s.x > p.x1 { try fail("Shutter bei \(s.x) liegt außerhalb von \(p.id)") }
-                if s.open <= 0 || s.warn < 0 || s.moveTime <= 0 || s.period <= s.open + 2 * s.moveTime + 0.5 {
-                    try fail("Shutter bei \(s.x) in \(p.id): Takt unzulässig")
-                }
-                if (s.gap ?? p.roof - floor) < Passage.heliHeight + Passage.doorMargin + 4 { try fail("Shutter bei \(s.x): Öffnung zu niedrig") }
-            }
+            for variant in [p] + Difficulty.allCases.map({ p.variant($0) }) { try validateInside(variant, floor: floor, fail) }
             // The corridor must be level, else the roof and the doors would not match the ground.
             let lo = (stride(from: p.x0, through: p.x1, by: 10).map { groundHeight(at: $0) }.min()) ?? 0
             if p.isTunnel, floor - lo > 1 { try fail("Durchfahrt \(p.id): Gelände in der Spanne nicht eben") }
+        }
+    }
+}
+
+extension Mission {
+    fileprivate func validateInside(_ p: Passage, floor: Double, _ fail: (String) throws -> Never) throws {
+        if let unknown = p.levels?.keys.first(where: { Difficulty(rawValue: $0) == nil }) { try fail("Durchfahrt \(p.id): Stufe \(unknown) unbekannt") }
+        for s in p.shutterList {
+            if s.x < p.x0 || s.x > p.x1 { try fail("Shutter bei \(s.x) liegt außerhalb von \(p.id)") }
+            if s.open <= 0 || s.warn < 0 || s.moveTime <= 0 || s.period <= s.open + 2 * s.moveTime + 0.5 {
+                try fail("Shutter bei \(s.x) in \(p.id): Takt unzulässig")
+            }
+            if (s.gap ?? p.roof - floor) < Passage.heliHeight + Passage.doorMargin + 4 { try fail("Shutter bei \(s.x): Öffnung zu niedrig") }
+        }
+        if !p.isTunnel, !p.narrowList.isEmpty { try fail("Durchfahrt \(p.id): nur Tunnel haben Engstellen") }
+        for n in p.narrowList {
+            if n.x1 <= n.x0 || n.x0 < p.x0 + 40 || n.x1 > p.x1 - 40 { try fail("Engstelle bei \(n.x0) in \(p.id): Lage unzulässig") }
+            if n.riseBy < 0 || n.dropBy < 0 || n.riseBy + n.dropBy <= 0 { try fail("Engstelle bei \(n.x0): Maße unzulässig") }
+            if p.roof - floor - n.riseBy - n.dropBy < Passage.heliHeight + Passage.minRoom { try fail("Engstelle bei \(n.x0) in \(p.id): zu eng") }
+            for s in p.shutterList where s.x > n.x0 - Narrow.doorDistance && s.x < n.x1 + Narrow.doorDistance {
+                try fail("Engstelle bei \(n.x0) in \(p.id): zu nah am Shutter")
+            }
         }
     }
 }
@@ -233,6 +281,10 @@ extension MissionSimulation {
                 events.append(.shutterCrush(passage: pi))
                 return
             }
+            for n in p.narrowList {
+                if n.riseBy > 0 { hitBox(x0: n.x0, x1: n.x1, y0: -10_000, y1: floor + n.riseBy, top: "floor", dt: dt, &events) }
+                if n.dropBy > 0 { hitBox(x0: n.x0, x1: n.x1, y0: p.roof - n.dropBy, y1: 100_000, top: "floor", dt: dt, &events) }
+            }
             guard heli.y + h > p.roof else { continue }
             if p.contains(heli.x) {
                 hitCeiling(p.roof, dt: dt, &events)
@@ -249,38 +301,45 @@ extension MissionSimulation {
         stepUnderflights(&events)
     }
 
-    /// The deck of a bridge is a solid box: from below it is a ceiling, from above the helicopter rests on it,
-    /// at the ends it is a wall.
+    /// The deck of a bridge is a solid box.
     private mutating func hitDeck(_ pi: Int, _ p: Passage, dt: Double, _ events: inout [SimEvent]) {
+        if hitBox(x0: p.x0, x1: p.x1, y0: p.roof, y1: p.deckTop, top: "deck", dt: dt, &events) { hz.underRun[pi] = nil }
+    }
+
+    /// A solid box (deck, narrow place): from below it is a ceiling, from above the helicopter rests on it, at the
+    /// sides it is a wall. Returns true on contact.
+    @discardableResult
+    private mutating func hitBox(x0: Double, x1: Double, y0: Double, y1: Double, top kind: String, dt: Double,
+                                 _ events: inout [SimEvent]) -> Bool {
         let h = Passage.heliHeight, hw = Passage.bodyHalfWidth
-        guard heli.x + hw > p.x0, heli.x - hw < p.x1, heli.y + h > p.roof, heli.y < p.deckTop else { return }
-        hz.underRun[pi] = nil
-        let fromBelow = heli.y + h - p.roof, fromAbove = p.deckTop - heli.y
-        let fromSide = heli.x < p.x0 ? heli.x + hw - p.x0 : (heli.x > p.x1 ? p.x1 - (heli.x - hw) : .infinity)
+        guard heli.x + hw > x0, heli.x - hw < x1, heli.y + h > y0, heli.y < y1 else { return false }
+        let fromBelow = heli.y + h - y0, fromAbove = y1 - heli.y
+        let fromSide = heli.x < x0 ? heli.x + hw - x0 : (heli.x > x1 ? x1 - (heli.x - hw) : .infinity)
         if fromSide < min(fromBelow, fromAbove) {
-            if heli.x < p.x0 {
-                heli.x = p.x0 - hw
+            if heli.x < x0 {
+                heli.x = x0 - hw
                 wallHit(speed: max(0, heli.vx), &events)
                 heli.vx = min(heli.vx, 0)
             } else {
-                heli.x = p.x1 + hw
+                heli.x = x1 + hw
                 wallHit(speed: max(0, -heli.vx), &events)
                 heli.vx = max(heli.vx, 0)
             }
         } else if fromAbove <= fromBelow {
             let impact = max(0, -heli.vy)
-            heli.y = p.deckTop
+            heli.y = y1
             heli.vy = max(0, heli.vy)
             heli.vx *= max(0, 1 - 3 * dt)
             if impact > spec.safeVerticalSpeed, hz.passageContactCooldown <= 0 {
                 hz.passageContactCooldown = 0.5
                 let damage = 0.3 * (impact - spec.safeVerticalSpeed)
                 heli.durability = max(0, heli.durability - damage)
-                events.append(.passageContact(kind: "deck", damage: damage))
+                events.append(.passageContact(kind: kind, damage: damage))
             }
         } else {
-            hitCeiling(p.roof, dt: dt, &events)
+            hitCeiling(y0, dt: dt, &events)
         }
+        return true
     }
 
     private mutating func hitCeiling(_ roof: Double, dt: Double, _ events: inout [SimEvent]) {

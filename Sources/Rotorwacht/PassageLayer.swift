@@ -2,7 +2,7 @@ import SpriteKit
 import RotorwachtCore
 
 /// Draws the passages (underpasses and tunnels) in world space: the solid above the roof (rendered in Blender),
-/// the dark inside of a tunnel with the helicopter's searchlight, and the roll-up doors with their signal lamps.
+/// the dark inside of a tunnel with narrow places and the helicopter's searchlight, and the roll-up doors with their signal lamps.
 /// Rules live in RotorwachtCore (`Passages.swift`).
 final class PassageLayer: SKNode {
     private let mission: Mission
@@ -27,6 +27,7 @@ final class PassageLayer: SKNode {
     /// Sizes of the pictures in world units (see art/passages.py). The hit box of a door is `Shutter.halfThickness`;
     /// the picture is only a little wider than that, the rest of the frame stands behind the helicopter.
     private static let doorPictureHeight: CGFloat = 200
+    private static let narrowPictureHeight: CGFloat = 130
     private static let doorWidth: CGFloat = 22
     private static let barSize = CGSize(width: 38, height: 16)
     private static let housingSize = CGSize(width: 66, height: 26)
@@ -116,7 +117,8 @@ final class PassageLayer: SKNode {
             flank.zPosition = -35
             addChild(flank)
         }
-        let dark = SKSpriteNode(color: SKColor(red: 0.02, green: 0.02, blue: 0.03, alpha: 0.3), size: CGSize(width: w, height: gap))
+        let style = Self.light(mission.id)
+        let dark = SKSpriteNode(color: SKColor(red: 0.02, green: 0.02, blue: 0.03, alpha: style.shade), size: CGSize(width: w, height: gap))
         dark.anchorPoint = CGPoint(x: 0.5, y: 0)
         dark.position = CGPoint(x: cx, y: floor)
         dark.zPosition = 0.4
@@ -147,12 +149,48 @@ final class PassageLayer: SKNode {
             g.position = CGPoint(x: x, y: Double(roof) - 14)
             g.zPosition = 0.6
             g.blendMode = .add
+            g.color = style.lamp
+            g.colorBlendFactor = 1
             g.alpha = 0.3
             addChild(g)
             lights.append(g)
             x += 80
         }
         ceilingGlow.append(lights)
+        for n in p.narrowList {
+            addNarrow(n, floor: floor, roof: roof)
+        }
+    }
+
+    /// Lamp colour and darkness inside the tunnel of an Einsatz (matches art/passages.py).
+    private static func light(_ mission: String) -> (lamp: SKColor, shade: CGFloat) {
+        switch mission {
+        case "vulkan": (SKColor(red: 1, green: 0.5, blue: 0.22, alpha: 1), 0.34)
+        case "gebirge": (SKColor(red: 0.8, green: 0.9, blue: 1, alpha: 1), 0.08)
+        default: (SKColor(red: 1, green: 0.76, blue: 0.25, alpha: 1), 0.28)
+        }
+    }
+
+    /// A narrow place: the picture is cut next to its free edge to the height of the block.
+    private func addNarrow(_ n: Narrow, floor: CGFloat, roof: CGFloat) {
+        let width = CGFloat(n.x1 - n.x0), x = CGFloat(n.x0 + n.x1) / 2
+        func block(_ side: String, height: CGFloat, hanging: Bool) {
+            guard height > 0 else { return }
+            let node: SKSpriteNode
+            if let t = Render.texture("passages", "narrow-\(mission.id)-\(side)") {
+                let part = min(1, height / Self.narrowPictureHeight)
+                node = SKSpriteNode(texture: SKTexture(rect: CGRect(x: 0, y: hanging ? 0 : 1 - part, width: 1, height: part), in: t),
+                                    size: CGSize(width: width, height: height))
+            } else {
+                node = SKSpriteNode(color: SKColor(red: 0.45, green: 0.4, blue: 0.34, alpha: 1), size: CGSize(width: width, height: height))
+            }
+            node.anchorPoint = CGPoint(x: 0.5, y: 0)
+            node.position = CGPoint(x: x, y: hanging ? roof - height : floor)
+            node.zPosition = 0.15
+            addChild(node)
+        }
+        block("floor", height: CGFloat(n.riseBy), hanging: false)
+        block("roof", height: CGFloat(n.dropBy), hanging: true)
     }
 
     /// A roll-up door with its frame, two traffic lights, two warning beacons and the glow that shows it in the dark.

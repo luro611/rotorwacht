@@ -13,7 +13,7 @@ from lib import *
 from mathutils import noise
 
 U = 1 / 16.0
-S = 1.25
+S = 1.5
 E = math.radians(12)
 # Height of the far layer (also in GameScene). Things at depth d appear about 3.3 * d units higher than modelled.
 FAR_H = 640
@@ -69,8 +69,39 @@ def paint_material(name, lit=True, haze=0xd3d7d3):
 
     colour = attr("col", "Color")
     if lit:
+        # Rock and ground grain far finer than the mesh: colour speckle and bump from noise in object space
+        # (layer metres; one metre is 16 units).
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+
+        def grain(scale, detail, stretch):
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Scale"].default_value = stretch
+            n = nt.nodes.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value = scale
+            n.inputs["Detail"].default_value = detail
+            n.inputs["Roughness"].default_value = 0.68
+            nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+            nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+            return n.outputs["Fac"]
+
+        fine = grain(1.7, 9.0, (1.0, 0.3, 1.4))
+        rng_ = nt.nodes.new("ShaderNodeMapRange")
+        rng_.inputs["From Min"].default_value = 0.34
+        rng_.inputs["From Max"].default_value = 0.66
+        rng_.inputs["To Min"].default_value = 0.74
+        rng_.inputs["To Max"].default_value = 1.2
+        nt.links.new(fine, rng_.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeVectorMath")
+        mul.operation = "SCALE"
+        nt.links.new(colour, mul.inputs[0])
+        nt.links.new(rng_.outputs["Result"], mul.inputs["Scale"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.75
+        bump.inputs["Distance"].default_value = 0.35
+        nt.links.new(grain(0.75, 8.0, (1.0, 0.3, 1.2)), bump.inputs["Height"])
         bs = nt.nodes.new("ShaderNodeBsdfDiffuse")
-        nt.links.new(colour, bs.inputs["Color"])
+        nt.links.new(mul.outputs[0], bs.inputs["Color"])
+        nt.links.new(bump.outputs["Normal"], bs.inputs["Normal"])
         base = bs.outputs[0]
     else:
         em = nt.nodes.new("ShaderNodeEmission")
@@ -137,7 +168,7 @@ def painted(name, x0, x1, z0, z1, depth, fn, material, step=3.0):
 
 # ---------------------------------------------------------------- mountains
 
-def mountain(W, depth, foot_depth, crest, paint, material, seed, gully=14.0, rows=46, step=2.6):
+def mountain(W, depth, foot_depth, crest, paint, material, seed, gully=14.0, rows=72, step=2.0):
     """A range seen from the side. crest(x) is the height of the skyline in units; the slopes fall towards the viewer
     over foot_depth metres, cut by erosion gullies. paint(x, z, hmax, slope, gully) -> (colour, haze)."""
     nx = int((W + 40) / step)
@@ -148,10 +179,16 @@ def mountain(W, depth, foot_depth, crest, paint, material, seed, gully=14.0, row
         x = -20 + i * step
         top = tops[i]
         slope = abs(tops[min(nx, i + 3)] - tops[max(0, i - 3)]) / (6 * step)
+        # Which way the flank falls here (smoothed over a wide stretch): spurs and gullies run down that way,
+        # slanting away from the summits instead of hanging straight down like a curtain.
+        reach = int(60 / step)
+        lean = clamp(sum(tops[max(0, i - k)] - tops[min(nx, i + k)] for k in (reach, reach * 2)) / 130.0, -1.0, 1.0)
         for k in range(rows + 2):
             t = max(0, k - 1) / rows                 # 0 at the foot, 1 on the crest
-            wx = x + fbm(x * 0.011, t * 3.0, seed, 3) * 34 + (1 - t) * 40 * noise.noise((x * 0.006, seed, 0.0))
-            g = ridged(wx * 0.017 + seed, t * 1.2, seed * 1.7, 4) - 0.55
+            down = (1 - t) * top
+            wx = x - lean * down * 0.75 + fbm(x * 0.009, down * 0.012, seed, 4) * 46
+            g = ridged(wx * 0.015 + seed, down * 0.0062, seed * 1.7, 5) - 0.55
+            g += (ridged(wx * 0.043 + seed * 3, down * 0.021, seed, 3) - 0.55) * 0.32
             z = top * (t ** 1.25)
             z += g * gully * 2.0 * math.sin(math.pi * min(1.0, t * 0.97 + 0.015)) * clamp(top / hmax * 1.4)
             z += fbm(x * 0.05, t * 14.0, seed + 3, 3) * 3.0 * (1 - t * 0.6)
@@ -474,9 +511,25 @@ SKYHAZE = {"hochwasser": 0xc4cbcc, "waldbrand": 0xcfc0ac, "kueste": 0x34465e, "a
            "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0}
 
 
+def valley_mist(W, name, crest, depth, seed, strength=0.55):
+    """haze lying in the valleys behind the nearer range: banks of uneven thickness"""
+    haze = SKYHAZE[name]
+    m = paint_material("mist%d" % int(depth), lit=False, haze=haze)
+    c = col(haze)
+    top = max(crest(x) for x in range(0, int(W), 40)) * 0.95
+
+    def f(x, z):
+        n = fbm(x * 0.0045 + seed, z * 0.024, seed, 4, 0.8)
+        a = sstep(top + 10, top * 0.25, z + n * 46) * clamp(0.75 + n * 0.9)
+        return c, 0.0, a * strength
+
+    painted("mist", -30, W + 30, 0, top + 40, depth, f, m, 4.0)
+
+
 def two_ranges(W, name, near_paint_args, far_paint_args, far_crest, near_crest, gully=(13.0, 11.0), seeds=(3, 7)):
     mist = SKYHAZE[name]
     mountain(W, 40, 12, far_crest, painter(**far_paint_args), paint_material("m1", haze=mist), seeds[0], gully=gully[0])
+    valley_mist(W, name, near_crest, 26.0, seeds[0])
     mountain(W, 24, 10, near_crest, painter(**near_paint_args), paint_material("m2", haze=mist), seeds[1], gully=gully[1])
 
 

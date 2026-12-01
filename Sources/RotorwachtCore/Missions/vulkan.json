@@ -190,29 +190,7 @@
   }
  ],
  "passages": [
-  {
-   "id": "hangtunnel",
-   "kind": "tunnel",
-   "x0": 6060,
-   "x1": 6560,
-   "roof": 300,
-   "shutters": [
-    {
-     "x": 6085,
-     "period": 10,
-     "open": 6.0,
-     "phase": 0,
-     "warn": 1.5
-    },
-    {
-     "x": 6535,
-     "period": 10,
-     "open": 6.0,
-     "phase": 4.5,
-     "warn": 1.5
-    }
-   ]
-  }
+  {"id": "hangtunnel", "kind": "tunnel", "x0": 6060, "x1": 6560, "roof": 300, "shutters": [{"x": 6085, "period": 10, "open": 6.0, "phase": 0.0, "warn": 1.5}, {"x": 6535, "period": 10, "open": 6.0, "phase": 4.5, "warn": 1.5}], "narrows": [{"x0": 6180, "x1": 6225, "drop": 40}, {"x0": 6395, "x1": 6440, "rise": 36}], "levels": {"beginner": {"narrows": []}, "easy": {"narrows": [{"x0": 6290, "x1": 6345, "rise": 26}]}, "hard": {"narrows": [{"x0": 6180, "x1": 6225, "drop": 48}, {"x0": 6395, "x1": 6440, "rise": 44}]}, "pro": {"narrows": [{"x0": 6180, "x1": 6225, "drop": 55}, {"x0": 6395, "x1": 6440, "rise": 50}]}}}
  ],
  "obstacles": [
   {

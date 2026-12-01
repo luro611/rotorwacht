@@ -296,23 +296,66 @@ private func fly(_ m: Mission, x: Double, y: Double, vx: Double = 0, vy: Double 
         }
     }
 
-    /// For every Einsatz, level and direction a window exists in which the doors can be crossed, and it comes soon enough.
+    /// For every Einsatz, level, direction and door a window exists from the waiting spot before it, and soon enough.
     @Test(arguments: MissionLibrary.all, Difficulty.allCases)
     func aWindowToCrossExists(id: String, level: Difficulty) throws {
         let m = try MissionLibrary.load(id).scaled(for: level)
         for p in m.passageList {
             for dir in [1.0, -1.0] {
-                let start = dir > 0 ? p.x0 - 170 : p.x1 + 170
-                var first: Double?
-                var t = 0.0
-                while t < 40 {
-                    if p.canCross(in: m, flood: m.floodLevel(at: t), from: start, direction: dir, at: t) { first = t; break }
-                    t += 0.1
+                for door in p.shutterList {
+                    let first = !p.shutterList.contains { (door.x - $0.x) * dir > 1 }
+                    let start = first ? (dir > 0 ? p.x0 - 160 : p.x1 + 160) : door.x - dir * 125
+                    var found: Double?
+                    var t = 0.0
+                    while t < 40 {
+                        if p.canCross(in: m, flood: m.floodLevel(at: t), from: start, direction: dir, at: t,
+                                      speed: p.narrowList.isEmpty ? 190 : 130, doors: [door]) { found = t; break }
+                        t += 0.1
+                    }
+                    let f = try #require(found, "kein Fenster in \(id) \(level) \(dir) Tor \(door.x)")
+                    #expect(f < 20, "Wartezeit zu lang")
                 }
-                let f = try #require(first, "kein Fenster in \(id) \(level) \(dir)")
-                #expect(f < 20, "Wartezeit zu lang")
             }
         }
+    }
+
+    /// 1.0: the tunnels differ from Einsatz to Einsatz and from level to level; one is clearly longer.
+    @Test func tunnelsDifferByEinsatzAndLevel() throws {
+        let ids = ["vulkan", "gebirge", "pass"]
+        let tunnels = try ids.map { try #require(MissionLibrary.load($0).passageList.first) }
+        #expect(Set(tunnels.map { $0.x1 - $0.x0 }).count == 3)
+        #expect(tunnels[2].x1 - tunnels[2].x0 >= 1000)
+        #expect(tunnels[2].shutterList.count == 4)
+        #expect(Set(tunnels.map { "\($0.shutterList.map(\.x)) \($0.narrowList.map(\.x0))" }).count == 3)
+        for (id, t) in zip(ids, tunnels) {
+            let m = try MissionLibrary.load(id)
+            let kinds = Difficulty.allCases.map { l -> String in
+                let p = m.scaled(for: l).passages![0]
+                return "\(p.shutterList.count) \(p.narrowList.count) \(Int(p.roof)) \(p.narrowList.map { Int($0.riseBy + $0.dropBy) })"
+            }
+            #expect(Set(kinds).count >= 4, "\(t.id): \(kinds)")
+            let counts = Difficulty.allCases.map { m.scaled(for: $0).passages![0] }.map { $0.shutterList.count + $0.narrowList.count }
+            #expect(counts == counts.sorted(), "\(id): \(counts)")
+        }
+    }
+
+    @Test func narrowPlacesAreSolid() throws {
+        var m = tunnelMission(period: 40, open: 30)
+        m.passages![0].roof = 220
+        m.passages![0].narrows = [Narrow(x0: 1120, x1: 1200, rise: 40), Narrow(x0: 860, x1: 900, drop: 60)]
+        try m.validate()
+        // Resting on a floor block.
+        var sim = fly(m, x: 1160, y: 80)
+        for _ in 0..<(60 * 3) { sim.step(input: PilotInput(down: true), dt: 1.0 / 60) }
+        #expect(near(sim.heli.y, 40, 0.001))
+        // Pushed down under a hanging one.
+        sim = fly(m, x: 880, y: 60, vy: 100)
+        for _ in 0..<60 { sim.step(input: PilotInput(up: true), dt: 1.0 / 60) }
+        #expect(sim.heli.y + Passage.heliHeight <= 160.001)
+        m.passages![0].narrows = [Narrow(x0: 1020, x1: 1100, rise: 40)]
+        #expect(throws: Mission.ValidationError.self) { try m.validate() }   // too close to the door
+        m.passages![0].narrows = [Narrow(x0: 1120, x1: 1200, rise: 120)]
+        #expect(throws: Mission.ValidationError.self) { try m.validate() }   // no room left
     }
 
     /// The scripted pilot flies the passages without a single hit.
@@ -321,13 +364,13 @@ private func fly(_ m: Mission, x: Double, y: Double, vx: Double = 0, vy: Double 
         let m = try MissionLibrary.load(id).scaled(for: level)
         var sim = MissionSimulation(mission: m)
         let pilot = AutoPilot()
-        var contacts: [SimEvent] = []
+        var contacts: [String] = []
         var crossings = 0
         var side = true
         while !sim.isFinished && sim.time < m.timeLimit + 10 {
             for e in sim.step(input: pilot.input(for: sim), dt: 1.0 / 60) {
                 switch e {
-                case .shutterCrush, .passageContact: contacts.append(e)
+                case .shutterCrush, .passageContact: contacts.append("\(e) x=\(Int(sim.heli.x)) y=\(Int(sim.heli.y)) t=\(Int(sim.time))")
                 default: break
                 }
             }

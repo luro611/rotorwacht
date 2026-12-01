@@ -225,6 +225,9 @@ public struct AutoPilot {
     private static let stageDistance = 160.0
     private static let commitDistance = 130.0
     private static let crossSpeed = 190.0
+    private static let narrowSpeed = 130.0
+    private static let innerCommit = 90.0
+    private static let innerStage = 125.0
     private static let tailDistance = Passage.bodyHalfWidth + 30
 
     private func steer(_ sim: MissionSimulation, vx desiredVx: Double, y wantY: Double) -> PilotInput {
@@ -255,38 +258,72 @@ public struct AutoPilot {
             }
             let floor = sim.passageFloor(pi)
             let limit = p.shutterList.compactMap(\.gap).min().map { floor + $0 } ?? p.roof
-            var y = p.corridorY(floor: floor, upTo: limit)
+            var top = min(p.roof, limit), bottom = floor
+            // The next narrow place not yet behind: keep the height that fits it.
+            let narrow = p.narrowList
+                .filter { ((dir > 0 ? $0.x1 : $0.x0) - h.x) * dir > -(Passage.bodyHalfWidth + 4) }
+                .min { ((dir > 0 ? $0.x0 : $0.x1) - h.x) * dir < ((dir > 0 ? $1.x0 : $1.x1) - h.x) * dir }
+            let close = narrow.map { ((dir > 0 ? $0.x0 : $0.x1) - h.x) * dir < 200 } ?? false
+            if close, let n = narrow { bottom += n.riseBy; top = min(top, p.roof - n.dropBy) }
+            var y = bottom + max(min(14, (top - bottom - Passage.heliHeight) / 2), (top - bottom - Passage.heliHeight) / 2)
             // A ground flow in front of the doors: fly and wait as high as the opening allows.
             let hot = m.flowList.enumerated().filter { fi, f in
                 guard let s = sim.hz.flows[fi].span else { return false }
                 return (f.kind == "lava" || f.kind == "surge") && s.hi > min(entry - dir * 260, exit) && s.lo < max(entry - dir * 260, exit)
             }
-            if let h = hot.map(\.element.clearance).max() { y = max(y, min(floor + h + 4, min(p.roof, limit) - Passage.heliHeight - 12)) }
-            let inBand = h.y >= floor + 10 && h.y + Passage.heliHeight <= min(p.roof, limit) - 6
-            if before <= Self.commitDistance {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
+            if let c = hot.map(\.element.clearance).max() { y = max(y, min(floor + c + 4, top - Passage.heliHeight - 12)) }
+            let inBand = h.y >= bottom + 4 && h.y + Passage.heliHeight <= top - 4
+            let speed = p.narrowList.isEmpty ? Self.crossSpeed : Self.narrowSpeed
+            // In a narrow place that does not match the height yet: get the height first.
+            func advance() -> PilotInput {
+                if close, let n = narrow, !inBand, ((dir > 0 ? n.x0 : n.x1) - h.x) * dir < 90, ((dir > 0 ? n.x0 : n.x1) - h.x) * dir > Passage.bodyHalfWidth {
+                    return steer(sim, vx: 0, y: y)
+                }
+                return steer(sim, vx: dir * speed, y: y)
             }
-            let stage = entry - dir * Self.stageDistance
-            let launching = before <= Self.stageDistance + 40
-            if launching, inBand,
-               p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time) {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
-            }
-            // Already accelerating into a window: go on, with narrower margins (narrow windows on the highest level).
-            if p.shutterList.contains(where: { $0.open < 5 }), launching, inBand, h.vx * dir > 18, before > Self.commitDistance - 5,
-               p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, lead: 0.2, before: 0.85, after: 0.85) {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
-            }
+            // Doors are taken one at a time: the next one ahead, with a place to wait before it.
+            let ahead = p.shutterList
+                .filter { ($0.x - h.x) * dir > -(Passage.bodyHalfWidth + Shutter.halfThickness) }
+                .sorted { ($0.x - h.x) * dir < ($1.x - h.x) * dir }
             // Wait at the staging point, descending to the corridor height once the ground allows it.
-            // Close to it only the ground under the skids counts, else a roof beside the spot keeps the pilot too high.
-            let near = !p.shutterList.isEmpty && abs(h.x - stage) < 45
-            let lo = near ? h.x - spec.halfWidth - 2 : min(h.x, stage) - 70
-            let hi = near ? h.x + spec.halfWidth + 2 : max(h.x, stage) + 70
-            let wantY = max(y, m.maxSurface(from: lo, to: hi) + (near ? 4 : 30))
-            var vx = max(-110, min(110, (stage - h.x) * 0.7))
-            // Do not stop short of the spot (the controller ignores small speed differences).
-            if abs(stage - h.x) > 8, abs(vx) < 30 { vx = stage > h.x ? 30 : -30 }
-            return steer(sim, vx: vx, y: wantY)
+            func wait(at stage: Double, outside: Bool) -> PilotInput {
+                // Close to it only the ground under the skids counts, else a roof beside the spot keeps the pilot too high.
+                let near = !p.shutterList.isEmpty && abs(h.x - stage) < 45
+                let lo = near ? h.x - spec.halfWidth - 2 : min(h.x, stage) - 70
+                let hi = near ? h.x + spec.halfWidth + 2 : max(h.x, stage) + 70
+                let wantY = outside ? max(y, m.maxSurface(from: lo, to: hi) + (near ? 4 : 30)) : y
+                var vx = max(-110, min(110, (stage - h.x) * 0.7))
+                // Do not stop short of the spot (the controller ignores small speed differences).
+                if abs(stage - h.x) > 8, abs(vx) < 30 { vx = stage > h.x ? 30 : -30 }
+                return steer(sim, vx: vx, y: wantY)
+            }
+            guard let door = ahead.first else {
+                // No door ahead (a bridge, or past the last one): line up outside, then fly through.
+                if before <= Self.commitDistance || (before <= Self.stageDistance + 40 && inBand) { return advance() }
+                return wait(at: entry - dir * Self.stageDistance, outside: true)
+            }
+            let first = !p.shutterList.contains { (door.x - $0.x) * dir > 1 }
+            let distance = (door.x - h.x) * dir
+            // Distances to the door: the entrance is approached from outside, doors inside from closer.
+            let lead = first ? (door.x - entry) * dir : 0
+            let commit = first ? lead + Self.commitDistance : Self.innerCommit
+            let stageAt = first ? lead + Self.stageDistance : Self.innerStage
+            let stage = door.x - dir * stageAt
+            func clear(lead: Double, before: Double, after: Double) -> Bool {
+                p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, speed: speed,
+                           lead: lead, before: before, after: after, doors: [door])
+            }
+            if distance <= commit {
+                // Close to the door: go on, unless it is about to close and there is still room to stop.
+                if first || distance < 55 || clear(lead: 0, before: 0.2, after: 0.35) { return advance() }
+                return steer(sim, vx: 0, y: y)
+            }
+            let launching = distance <= stageAt + 40
+            if launching, inBand || !first, clear(lead: 0.4, before: 1.0, after: 1.0) { return advance() }
+            // Already accelerating into a window: go on, with narrower margins (narrow windows on the highest level).
+            if door.open < 5, launching, inBand || !first, h.vx * dir > 18, distance > commit - 5,
+               clear(lead: 0.2, before: 0.85, after: 0.85) { return advance() }
+            return wait(at: stage, outside: first)
         }
         return nil
     }

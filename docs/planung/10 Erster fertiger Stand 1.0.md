@@ -18,3 +18,23 @@ Rückmeldung und Entscheidungen von Lutz am 01.12.2026 zu 0.10.0. Diese Runde wi
 
 ## Dazu
 - Die sechs niedrigen Befunde der Opus-Prüfung 0.10 (`pruefung-0.10.md`) mit erledigen.
+
+## Detailentwurf Tunnel (01.12.2026)
+
+**Neuer Baustein Engstelle** (`narrows` an einer Durchfahrt): ein fester Block, der vom Boden (`rise`) oder von der Decke (`drop`) in die Röhre ragt. Treffen wie an Decke und Wand. Jede Stelle behält mindestens Hubschrauberhöhe + 36; keine Engstelle näher als 90 an einem Shutter.
+
+**Varianten je Stufe** (`levels` an der Durchfahrt): eigene Listen für Shutter und Engstellen. Ohne Eintrag gilt die Liste der Einsatzdatei (= Mittel). Takt, Warnzeit und Öffnungshöhe skalieren wie bisher; Engstellen werden mit den niedrigen Öffnungen der hohen Stufen gekappt.
+
+**Länge** ist je Einsatz verschieden, je Stufe ändern sich Abschnitte (Zahl der Shutter, Engstellen).
+
+| | Vulkan „Lavaröhre“ | Gebirge „Lawinengalerie“ | Pass „Scheiteltunnel“ |
+|---|---|---|---|
+| Länge | 500 | 560 | 1000 (neu, vorher 550) |
+| Bauart, Licht | roher Fels, Stahlbögen, rote Glut | Betongalerie mit offenen Fensterfeldern, Tageslicht | gemauertes Gewölbe, gelbe Natriumlampen |
+| Anfänger | 2 Shutter | 2 Shutter | 3 Shutter |
+| Leicht | 2, 1 Felsbuckel | 2 | 3 |
+| Mittel | 2, Felszahn + Felsbuckel | 2, 1 Schneewehe | 4 |
+| Schwer | 2, größerer Zahn + Buckel | 3 | 4, 2 Engstellen |
+| Profi | 2, noch größer | 3, 1 Engstelle | 4, 3 Engstellen |
+
+Zwischen zwei Shuttern ist immer Platz zum Warten (Abstand mindestens 250). Der Autopilot fliegt abschnittsweise: vor jedem Tor wartet er auf ein Fenster. Tests: jede Stufe lösbar ohne Treffer, auch im Endlosmodus (dort entstehen die Tunnel aus denselben Daten und Stufen).

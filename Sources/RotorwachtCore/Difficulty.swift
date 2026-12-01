@@ -73,13 +73,23 @@ extension Mission {
 extension Mission {
     /// Passages on a level: rhythm of the doors, warning time and height of the openings.
     fileprivate func scaledPassage(_ p: Passage, _ level: Difficulty) -> Passage {
-        var q = p
+        var q = p.variant(level)
+        // The variant is applied: the scaled mission carries only its own doors and narrow places.
+        q.levels = nil
         let floor = p.floorRef(in: self)
         let room = Passage.heliHeight + Passage.minRoom
         let open = p.roof - floor
         let newOpen = max(room, open * level.opening)
         q.roof = floor + newOpen
-        q.shutters = p.shutters?.map { s in
+        // Narrow places never take more than the room a passage must keep.
+        let most = max(0, newOpen - room - 2)
+        q.narrows = q.narrows?.map { n in
+            var m = n
+            if let r = n.rise { m.rise = min(r, most) }
+            if let d = n.drop { m.drop = min(d, most) }
+            return m
+        }
+        q.shutters = q.shutters?.map { s in
             var t = s
             let closed = s.period - s.open
             t.open = s.open * level.doors

@@ -8,6 +8,7 @@ Outputs in Renders/passages/:
   flank-<mission>-<passage>.png     the mountain behind a tunnel (x0-300..x1+300, floor-140..ceiling+40), behind the terrain
   interior-<mission>-<passage>.png  the lit back wall of a tunnel (x0..x1, floor..roof)
   jamb-<mission>-<passage>.png      portal frame at a tunnel end (26 units wide, floor..roof)
+  narrow-<mission>-floor/roof.png (60 x 130 units, cut to size at the free edge)
   shutter-door/bar/post/housing.png, signal-green/amber/red.png, beacon.png
 
 Usage: blender -b -P art/passages.py [-- --preview] [--masses] [--parts] [--bridges] [--only=<mission>]
@@ -96,9 +97,9 @@ def shoot(path, w_u, h_u, build, samples=32, scale=S, key_rot=(74, 0, -50), key_
 
 # rock (dark, light), cover on ledges, cover amount, concrete, haze colour of the mountain behind
 ROCKS = {
-    "vulkan": dict(rock=(0x2e2421, 0x7d6455), cover=0x9a918a, amount=0.35, conc=0x8f8276, haze=0x6a4c40, lava=True),
-    "gebirge": dict(rock=(0x464b52, 0x9c9a94), cover=0xf2f6fa, amount=0.8, conc=0xa9a69e, haze=0xa9bccd, lava=False),
-    "pass": dict(rock=(0x434a55, 0x8b929c), cover=0xeef3f8, amount=1.0, conc=0x9ca1a8, haze=0xb4c1cf, lava=False),
+    "vulkan": dict(rock=(0x2e2421, 0x7d6455), cover=0x9a918a, amount=0.35, conc=0x6d5a4e, haze=0x6a4c40, style="cave"),
+    "gebirge": dict(rock=(0x464b52, 0x9c9a94), cover=0xf2f6fa, amount=0.8, conc=0xb4b1a9, haze=0xa9bccd, style="gallery"),
+    "pass": dict(rock=(0x434a55, 0x8b929c), cover=0xeef3f8, amount=1.0, conc=0x9ca1a8, haze=0xb4c1cf, style="vault"),
 }
 
 def smoothstep(a, b, x):
@@ -231,7 +232,13 @@ def tunnel_mass(w_u, h_u, pal, seed):
         cols.append(col)
     grid_mesh("cliff", cols, rock_material("rock", pal), cover_fn(pal, seed))
 
-    conc = textured("conc", 0x5c564f, pal["conc"], scale=1.4, bump=0.35, rough=0.9, detail=10.0)
+    style = pal["style"]
+    if style == "vault":
+        conc = ashlar("conc", 0x6f5a4a, 0xa8917a, 0.9, 0.34, 0x57483c)
+    elif style == "cave":
+        conc = textured("conc", 0x2a2320, pal["conc"], scale=2.2, bump=0.9, rough=0.95, detail=12.0)
+    else:
+        conc = textured("conc", 0x5c564f, pal["conc"], scale=1.4, bump=0.35, rough=0.9, detail=10.0)
     dark = M("conc-dark", 0x35312d, 0.9)
     stain = M("stain", 0x4a453f, 0.95)
     band = 2 * half + 0.5
@@ -244,6 +251,18 @@ def tunnel_mass(w_u, h_u, pal, seed):
         slab("joint", (x, -2.17, 0.62), (0.07, 0.05, 1.18), dark, 0.0)
         slab("run", (x + rng.uniform(0.3, 2.6), -2.17, 0.62 + rng.uniform(-0.2, 0.2)), (rng.uniform(0.08, 0.3), 0.02, rng.uniform(0.4, 0.8)), stain, 0.0)
         x += 3.4
+    if style == "cave":                         # rusty steel ribs bolted along the rock above the mouth
+        rust = M("rib-rust", 0x7a4a32, 0.7, metal=0.5)
+        x = -band / 2 + 1.2
+        while x < band / 2 - 1.0:
+            tube("brace", [(x, -2.3, 0.1), (x + 0.5, -2.35, 1.5), (x + 1.4, -2.3, 2.2)], 0.13, rust, 4)
+            x += 2.6
+    if style == "gallery":                      # rows of snow poles and a steep concrete roof edge
+        slab("eave", (0, -2.4, 1.62), (band + 0.6, 1.0, 0.24), conc, 0.05)
+        x = -band / 2 + 0.8
+        while x < band / 2 - 0.6:
+            slab("pole", (x, -2.5, 2.2), (0.12, 0.12, 1.1), M("pole", 0xc8442e, 0.6), 0.01)
+            x += 3.2
     # portal headwalls: stepped buttresses with a coping and a few warning stripes
     yel, blk = M("yel", 0xd9b44a, 0.6), M("blk", 0x262422, 0.7)
     for sx in (-1, 1):
@@ -285,10 +304,19 @@ def flank(w_u, h_u, pal, seed, passage_w, floor_above_bottom):
     grid_mesh("flank", cols, rock_material("flankrock", pal, bump=0.7, haze=0.34), cover_fn(pal, seed + 2))
 
 
-def interior(w_u, h_u, pal, seed):
-    """back wall of a tunnel: vaulted lining with ribs, lamps with pools of light, road at the bottom"""
-    w, h = w_u * U, h_u * U
-    lava = pal["lava"]
+def area_light(loc, energy, colour, size, tilt=35):
+    ld = bpy.data.lights.new("pool", "AREA")
+    ld.energy = energy
+    ld.color = colour
+    ld.size = size
+    o = bpy.data.objects.new("pool", ld)
+    o.location = loc
+    o.rotation_euler = (math.radians(tilt), 0, 0)
+    link(o)
+
+
+def lining(w, h, material, bulge, rough=0.0, seed=0.0):
+    """back wall curving towards the camera at floor and roof; `rough` adds rock relief"""
     nx, nz = int(w / 0.18), int(h / 0.14)
     cols = []
     for i in range(nx + 1):
@@ -297,48 +325,154 @@ def interior(w_u, h_u, pal, seed):
         for k in range(nz + 1):
             z = h * k / nz
             t = z / h * 2 - 1
-            y = 2.2 - 2.0 * t ** 4              # curves towards the camera at roof and floor
-            if lava:
-                y -= relief(x * 1.4, z * 1.4, seed + 21) * 0.34
+            y = 2.2 - bulge * t ** 4
+            if rough:
+                y -= relief(x * 1.4, z * 1.4, seed + 21) * rough
             col.append((x, y, z))
         cols.append(col)
-    if lava:
-        wall = rock_material("lining", dict(pal, rock=(0x2a211e, 0x6e5a4e), cover=0x4a3c35), bump=1.0)
-        grid_mesh("lining", cols, wall, lambda co, n: 0.0)
-    else:
-        wall = textured("lining", 0x4d4a45, 0x8b877e, scale=0.8, bump=0.35, rough=0.9, detail=11.0)
-        grid_mesh("lining", cols, wall, lambda co, n: 0.0)
-    rib = M("rib", 0x6a4a36 if lava else 0x8e8a82, 0.75, metal=0.3 if lava else 0.0)
-    dark = M("idark", 0x161412, 0.9)
-    spacing = 5.0
-    n = max(2, int(w / spacing))
+    grid_mesh("lining", cols, material, lambda co, n: 0.0)
+
+
+def road(w):
+    slab("road", (0, 0.4, 0.2), (w, 2.0, 0.4), M("road", 0x2b2927, 0.85), 0.03)
+    slab("kerb", (0, -0.62, 0.44), (w, 0.2, 0.14), M("kerb", 0x8d877c, 0.8), 0.02)
+    slab("lane", (0, -0.63, 0.2), (w, 0.04, 0.07), M("lane", 0xb9a04a, 0.6), 0.0)
+
+
+def interior_cave(w, h, pal, seed):
+    """lava tube: raw rock with glowing cracks, rusty steel arches, red lamps"""
+    wall = rock_material("lining", dict(pal, rock=(0x2a1f1c, 0x6e5446), cover=0x4a3c35), bump=1.0)
+    lining(w, h, wall, 2.0, 0.34, seed)
+    rng = hexrand(int(seed * 100))
+    glow = M("crack", 0xff5a1e, 0.4, emit=0xff5a1e, strength=5.0)
+    for _ in range(int(w / 2.6)):
+        x, z = rng.uniform(-w / 2, w / 2), rng.uniform(0.6, h * 0.8)
+        pts = [(x, 0.9, z)]
+        for k in range(3):
+            x += rng.uniform(0.15, 0.5)
+            z += rng.uniform(-0.45, 0.45)
+            pts.append((x, 0.9, z))
+        for a, b in zip(pts, pts[1:]):
+            tube("crack", [a, b], 0.035, glow, 3)
+        area_light((x, 0.2, z), 14, (1.0, 0.35, 0.1), 0.6, 0)
+    rib = M("rib", 0x7a4a32, 0.7, metal=0.5)
+    n = max(2, int(w / 4.2))
     for i in range(n + 1):
         x = -w / 2 + w * i / n
         pts = []
         for k in range(9):
             z = h * k / 8
             t = z / h * 2 - 1
-            pts.append((x, 2.2 - 2.0 * t ** 4 - 0.35, z))
-        tube("rib", pts, 0.22 if lava else 0.3, rib, 4)
+            pts.append((x + rng.uniform(-0.1, 0.1), 0.75 - 0.5 * t ** 4, z))
+        tube("rib", pts, 0.17, rib, 4)
+        if i < n and i % 2 == 0:
+            mx = x + w / n / 2
+            prim("sphere", "lamp", (mx, 0.5, h - 0.55), (0.45, 0.3, 0.3), mats=[M("redlamp", 0xff7a3a, 0.3, emit=0xff6a28, strength=8)])
+            area_light((mx, -0.2, h - 1.0), 90, (1.0, 0.48, 0.2), 1.2)
+    slab("floor", (0, 0.4, 0.2), (w, 2.0, 0.4), textured("cfloor", 0x1f1a18, 0x4a3d35, scale=1.6, bump=1.0), 0.03)
+
+
+def interior_gallery(w, h, pal, seed):
+    """avalanche gallery: concrete columns with open bays onto the snowy slope in daylight"""
+    sky = M("daysky", 0x9fc4e4, 1.0, emit=0x9fc4e4, strength=0.9)
+    snow = M("daysnow", 0xe9f1f8, 1.0, emit=0xe9f1f8, strength=0.75)
+    far = M("dayfar", 0x7d9ab5, 1.0, emit=0x7d9ab5, strength=0.8)
+    slab("outside", (0, 3.2, h / 2), (w, 0.1, h), sky, 0.0)
+    rng = hexrand(int(seed * 100))
+    x = -w / 2 - 2
+    while x < w / 2:
+        top = rng.uniform(h * 0.35, h * 0.7)
+        poly_slab("peak", [(x, 0), (x + 3.4, top), (x + 6.8, 0)], 3.0, 0.05, far)
+        x += rng.uniform(2.5, 4.5)
+    poly_slab("slope", [(-w / 2, 0), (-w / 2, h * 0.33)] + [(-w / 2 + w * i / 16, h * (0.2 + 0.14 * math.sin(i * 1.3))) for i in range(1, 16)] +
+              [(w / 2, h * 0.28), (w / 2, 0)], 2.85, 0.05, snow)
+    conc = textured("gconc", 0x77736b, pal["conc"], scale=1.2, bump=0.35, rough=0.9, detail=11.0)
+    dark = M("gdark", 0x4a4742, 0.9)
+    n = max(2, int(round(w / 4.6)))
+    for i in range(n + 1):
+        x = -w / 2 + w * i / n
+        slab("column", (x, 0.5, h / 2), (1.05, 0.7, h), conc, 0.08)
+        poly_slab("haunch", [(x - 1.2, h - 0.7), (x + 1.2, h - 0.7), (x + 0.55, h - 1.7), (x - 0.55, h - 1.7)], 0.3, 0.5, conc)
+        slab("foot", (x, 0.25, 0.75), (1.4, 0.8, 0.5), dark, 0.05)
+    slab("beam", (0, 0.2, h - 0.35), (w, 1.0, 0.75), conc, 0.05)
+    slab("parapet", (0, 0.55, 0.95), (w, 0.4, 1.1), conc, 0.05)
+    tube("handrail", [(-w / 2, 0.1, 1.75), (w / 2, 0.1, 1.75)], 0.06, dark, 3)
+    road(w)
+
+
+def interior_vault(w, h, pal, seed):
+    """old summit tunnel: brick vault between stone pilasters, yellow sodium lamps"""
+    brick = ashlar("vbrick", 0x5e3426, 0x92533a, 0.46, 0.16, 0x7a6556)
+    lining(w, h, brick, 2.0)
+    stone = ashlar("vstone", 0x6f665a, 0xa59a88, 0.8, 0.36, 0x5a5248)
+    dark = M("vdark", 0x171412, 0.9)
+    n = max(2, int(round(w / 5.4)))
+    for i in range(n + 1):
+        x = -w / 2 + w * i / n
+        pts = []
+        for k in range(9):
+            z = h * k / 8
+            t = z / h * 2 - 1
+            pts.append((x, 2.2 - 2.0 * t ** 4 - 0.3, z))
+        tube("pilaster", pts, 0.42, stone, 6)
         if i < n:
             mx = x + w / n / 2
-            if i % 2 == 1:                     # escape niche with a green sign
-                slab("niche", (mx, 1.75, h * 0.28), (1.5, 0.3, h * 0.34), dark, 0.05)
-                slab("sign", (mx, 1.55, h * 0.49), (0.8, 0.05, 0.28), M("exit", 0x2fae62, 0.4, emit=0x2fae62, strength=1.6), 0.01)
-            slab("lamp", (mx, 0.55, h - 0.55), (1.3, 0.25, 0.16), M("tl", 0xffd9a0, 0.4, emit=0xffc37a, strength=9), 0.03)
-            ld = bpy.data.lights.new("pool", "AREA")
-            ld.energy = 130
-            ld.color = (1.0, 0.72, 0.42)
-            ld.size = 1.4
-            o = bpy.data.objects.new("pool", ld)
-            o.location = (mx, -0.2, h - 1.0)
-            o.rotation_euler = (math.radians(35), 0, 0)
-            link(o)
-    for k, z in enumerate((h * 0.66, h * 0.7)):
-        tube("cable", [(-w / 2, 1.5, z), (w / 2, 1.5, z)], 0.05, dark, 3)
-    slab("road", (0, 0.4, 0.2), (w, 2.0, 0.4), M("road", 0x2b2927, 0.85), 0.03)
-    slab("kerb", (0, -0.62, 0.44), (w, 0.2, 0.14), M("kerb", 0x8d877c, 0.8), 0.02)
-    slab("lane", (0, -0.63, 0.2), (w, 0.04, 0.07), M("lane", 0xb9a04a, 0.6), 0.0)
+            if i % 3 == 1:                      # refuge niche
+                poly_slab("niche", [(mx - 0.8, 0.4), (mx + 0.8, 0.4), (mx + 0.8, h * 0.42), (mx, h * 0.52), (mx - 0.8, h * 0.42)], 1.7, 0.2, dark)
+            prim("sphere", "lamp", (mx, 0.55, h - 0.7), (0.62, 0.3, 0.34), mats=[M("sodium", 0xffc53a, 0.3, emit=0xffb21e, strength=9)])
+            area_light((mx, -0.1, h - 1.1), 120, (1.0, 0.7, 0.2), 1.2)
+    for z in (h * 0.7,):
+        tube("cable", [(-w / 2, 1.2, z), (w / 2, 1.2, z)], 0.05, dark, 3)
+    road(w)
+
+
+def interior(w_u, h_u, pal, seed):
+    """back wall of a tunnel in the style of the Einsatz"""
+    {"cave": interior_cave, "gallery": interior_gallery, "vault": interior_vault}[pal["style"]](w_u * U, h_u * U, pal, seed)
+
+
+# ---------------------------------------------------------------- narrow places
+
+# One picture per side; the game cuts the part next to the free edge to the height of the narrow place, so the free
+# edge (top of a floor block, bottom of a hanging one) carries the warning stripes.
+NARROW_W, NARROW_H = 60, 130
+
+
+def narrow(pal, hanging, seed):
+    w, h = NARROW_W * U, NARROW_H * U
+    style = pal["style"]
+    if style == "cave":
+        body = rock_material("nrock", dict(pal, rock=(0x3a2c26, 0x8a6a56), cover=0x4a3c35), bump=1.0)
+    elif style == "gallery":
+        body = textured("nconc", 0x8a867e, 0xc4c0b6, scale=1.3, bump=0.35, rough=0.9, detail=10.0) if hanging \
+            else textured("nsnow", 0xc9d8e6, 0xf6fafd, scale=0.9, bump=0.6, rough=0.8, detail=9.0)
+    else:
+        body = ashlar("nstone", 0x6f665a, 0xb0a490, 0.8, 0.34, 0x4f483f)
+    rng = hexrand(int(seed * 10) + hanging)
+    if style == "cave":
+        # a jagged tooth of rock: boulders, the free edge rounded off
+        grid = []
+        nx, nz = 26, 56
+        for i in range(nx + 1):
+            x = -w / 2 + w * i / nx
+            col = []
+            for k in range(nz + 1):
+                z = h * k / nz
+                y = 0.5 - relief(x * 2.0, z * 2.0, seed + 3) * 0.28
+                col.append((x * (1 - 0.04 * noise.noise((z * 2.1, seed, 0.3))), y, z))
+            grid.append(col)
+        grid_mesh("tooth", grid, body, lambda co, n: 0.0)
+    else:
+        slab("block", (0, 0.1, h / 2), (w, 0.8, h), body, 0.18)
+        if style == "vault":
+            for sx in (-1, 1):
+                slab("strap", (sx * (w / 2 - 0.45), -0.34, h / 2), (0.24, 0.08, h), M("iron", 0x2e2a27, 0.5, metal=0.7), 0.02)
+        elif not hanging:
+            for _ in range(14):
+                prim("sphere", "lump", (rng.uniform(-w / 2 + 0.3, w / 2 - 0.3), -0.2, rng.uniform(0.3, h - 0.6)), (rng.uniform(0.6, 1.3), 0.5, rng.uniform(0.35, 0.8)), mats=[body], seg=14, rings=8)
+    z0, z1 = (0.0, 0.5) if hanging else (h - 0.5, h)
+    slab("edgeback", (0, -0.55, (z0 + z1) / 2), (w, 0.1, z1 - z0), M("hb", 0x1d1b19, 0.6), 0.03)
+    hazard_stripes(w - 0.1, z0 + 0.06, z1 - 0.06, -0.62, 0.62)
 
 
 def jamb(h_u, pal):
@@ -587,6 +721,9 @@ def build_masses(preview):
         shoot(os.path.join(DIR, "interior-%s.png" % key), w, gap, lambda: interior(w, gap, pal, seed),
               samples=smp * 2, key_rot=(75, 0, -30), key_energy=0.25, fill=0.15, sky=0.22)
         shoot(os.path.join(DIR, "jamb-%s.png" % key), 26, gap, lambda: jamb(gap, pal), samples=smp, key_energy=3.0, sky=0.8)
+        for side, hanging in (("floor", 0), ("roof", 1)):
+            shoot(os.path.join(DIR, "narrow-%s-%s.png" % (m["id"], side)), NARROW_W, NARROW_H, lambda: narrow(pal, hanging, seed),
+                  samples=smp, scale=3, key_rot=(52, 0, -42), key_energy=3.4, fill=1.2, sky=1.0)
 
 
 # ---------------------------------------------------------------- shutter parts
