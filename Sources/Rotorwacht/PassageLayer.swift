@@ -9,6 +9,7 @@ final class PassageLayer: SKNode {
     private var interiors: [SKSpriteNode?] = []
     private var shades: [SKSpriteNode?] = []
     private var doors: [[DoorNodes]] = []
+    private var bonusSigns: [Int: SKLabelNode] = [:]
     private var ceilingGlow: [[SKSpriteNode]] = []
     private let spot = SKSpriteNode()
     private var clock = 0.0
@@ -36,11 +37,11 @@ final class PassageLayer: SKNode {
         self.mission = mission
         super.init()
         zPosition = 10
-        for p in mission.passageList {
+        for (index, p) in mission.passageList.enumerated() {
             let floor = CGFloat(p.floorRef(in: mission)), roof = CGFloat(p.roof)
             let cx = CGFloat(p.x0 + p.x1) / 2, w = CGFloat(p.x1 - p.x0)
-            // The solid above the roof, up to the flight ceiling.
-            let h = CGFloat(mission.world.ceiling) - roof + 12
+            // A tunnel is solid above the roof up to the flight ceiling, a bridge is only its low deck.
+            let h = p.isTunnel ? CGFloat(mission.world.ceiling) - roof + 12 : CGFloat(Passage.deckThickness)
             let mass: SKSpriteNode
             if let t = Render.texture("passages", "mass-\(mission.id)-\(p.id)") {
                 mass = SKSpriteNode(texture: t, size: CGSize(width: w + (p.isTunnel ? 48 : 32), height: h))
@@ -53,7 +54,7 @@ final class PassageLayer: SKNode {
             addChild(mass)
 
             // Shadow under the roof (both kinds).
-            let sh = SKSpriteNode(texture: Self.roofShadow, size: CGSize(width: w, height: 46))
+            let sh = SKSpriteNode(texture: Self.roofShadow, size: CGSize(width: w, height: p.isTunnel ? 46 : 22))
             sh.anchorPoint = CGPoint(x: 0.5, y: 1)
             sh.position = CGPoint(x: cx, y: roof)
             sh.zPosition = 0.45
@@ -65,6 +66,16 @@ final class PassageLayer: SKNode {
             } else {
                 interiors.append(nil)
                 ceilingGlow.append([])
+                // Invitation under the deck: flying through here pays.
+                let sign = SKLabelNode(text: "+\(Scoring.bridgeBonus)")
+                sign.fontName = "GeistMono-Regular"
+                sign.fontSize = 15
+                sign.fontColor = SKColor(red: 1, green: 0.93, blue: 0.84, alpha: 1)
+                sign.position = CGPoint(x: cx, y: roof - 30)
+                sign.alpha = 0.75
+                sign.zPosition = -0.5
+                addChild(sign)
+                bonusSigns[index] = sign
                 // Piers at both ends, behind the helicopter, so the bridge does not hang in the air.
                 for x in [p.x0 - 6, p.x1 + 6] {
                     let size = CGSize(width: 44, height: roof + 40)
@@ -246,6 +257,14 @@ final class PassageLayer: SKNode {
         let target: CGFloat = inside ? 1 : 0
         spot.alpha += (target * 0.6 - spot.alpha) * CGFloat(min(1, dt * 6))
         spot.position = CGPoint(x: h.x + CGFloat(h.heading) * 70, y: h.y + 30)
+    }
+
+    /// The bonus sign of a bridge jumps up when it was flown under.
+    func celebrate(_ passage: Int) {
+        guard let sign = bonusSigns[passage] else { return }
+        sign.removeAllActions()
+        sign.run(.sequence([.group([.scale(to: 2, duration: 0.2), .fadeAlpha(to: 1, duration: 0.2)]), .wait(forDuration: 0.5),
+                            .group([.scale(to: 1, duration: 0.4), .fadeAlpha(to: 0.75, duration: 0.4)])]))
     }
 
     /// Door and ceiling events for sound and hints are handled by the scene.

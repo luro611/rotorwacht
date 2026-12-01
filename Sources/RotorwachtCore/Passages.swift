@@ -1,8 +1,9 @@
 import Foundation
 
-// Passages: an underpass (bridge) or a tunnel that has to be flown through, with optional roll-up shutters.
-// Above the roof the span is solid up to the flight ceiling, so a passage cannot be flown over.
-// Rules and numbers: docs/planung/05 Mehr Spannung.md ("Detailentwurf").
+// Passages: a bridge or a tunnel, the latter with optional roll-up shutters.
+// A tunnel is a mountain: solid above the roof up to the flight ceiling, so it has to be flown through.
+// A bridge is a low open deck (`roof`...`deckTop`): flying over it is free, flying under it is voluntary and pays
+// bonus points (since 1.0). Rules and numbers: docs/planung/05 Mehr Spannung.md and 10 Erster fertiger Stand 1.0.md.
 
 /// A roll-up door in a tunnel that opens and closes in a fixed rhythm.
 public struct Shutter: Codable, Equatable, Sendable {
@@ -49,6 +50,17 @@ public struct Passage: Codable, Equatable, Sendable {
 
     public var shutterList: [Shutter] { shutters ?? [] }
     public var isTunnel: Bool { kind == "tunnel" }
+    public var isBridge: Bool { !isTunnel }
+    /// Height of the solid of a bridge (deck and parapet).
+    public static let deckThickness = 40.0
+    /// Room a bridge keeps below the flight ceiling, so it can always be flown over.
+    public static let overRoom = 120.0
+    /// Upper side of a bridge deck.
+    public var deckTop: Double { roof + Self.deckThickness }
+    /// Whether a helicopter at (x, y = skids) is inside the opening: below the roof, between the ends.
+    public func isUnder(x: Double, y: Double) -> Bool {
+        x >= x0 - Self.bodyHalfWidth && x <= x1 + Self.bodyHalfWidth && y + Self.heliHeight <= roof + 0.5
+    }
     public func contains(_ x: Double) -> Bool { x >= x0 && x <= x1 }
 
     /// Floor of the corridor: highest ground in the span or the highest water of the Einsatz.
@@ -130,6 +142,10 @@ extension Mission {
     public var passageList: [Passage] { passages ?? [] }
     /// Index of the passage whose span contains `x`.
     public func passageIndex(at x: Double) -> Int? { passageList.firstIndex { $0.contains(x) } }
+    /// Highest bridge deck whose span (plus `margin`) meets the stretch, or nil.
+    public func bridgeTop(from x0: Double, to x1: Double, margin: Double = 60) -> Double? {
+        passageList.filter { $0.isBridge && $0.x1 + margin >= min(x0, x1) && $0.x0 - margin <= max(x0, x1) }.map(\.deckTop).max()
+    }
 }
 
 extension Mission {
@@ -138,6 +154,7 @@ extension Mission {
             if p.x1 <= p.x0 || p.x0 < 0 || p.x1 > world.width { try fail("Durchfahrt \(p.id): Spanne unzulässig") }
             if !["bridge", "tunnel"].contains(p.kind) { try fail("Durchfahrt \(p.id): Art unbekannt") }
             if p.roof > world.ceiling { try fail("Durchfahrt \(p.id): Decke über der Flughöhengrenze") }
+            if p.isBridge, p.deckTop > world.ceiling - Passage.overRoom { try fail("Durchfahrt \(p.id): Brücke nicht überfliegbar") }
             let floor = p.floorRef(in: self)
             if p.roof - floor < Passage.heliHeight + Passage.minRoom { try fail("Durchfahrt \(p.id): Öffnung zu niedrig") }
             if !p.isTunnel, !p.shutterList.isEmpty { try fail("Durchfahrt \(p.id): nur Tunnel haben Shutter") }
@@ -198,12 +215,18 @@ extension MissionSimulation {
         }
     }
 
-    /// Hits of the flying helicopter with doors, roof and end walls, after it has moved.
+    /// Hits of the flying helicopter with doors, roof, end walls and bridge decks, after it has moved.
     mutating func stepPassages(dt: Double, _ events: inout [SimEvent]) {
         let list = mission.passageList
         guard !list.isEmpty else { return }
         let h = Passage.heliHeight, hw = Passage.bodyHalfWidth
+        // A landing ends a flight: every bridge pays again.
+        if heli.onGround, !heli.inWater { hz.bridgePaid = [] }
         for (pi, p) in list.enumerated() {
+            if p.isBridge {
+                hitDeck(pi, p, dt: dt, &events)
+                continue
+            }
             let floor = passageFloor(pi)
             for s in p.shutterList where p.hits(s, heliX: heli.x, heliY: heli.y, at: time, floor: floor) {
                 heli.durability = 0
@@ -212,14 +235,7 @@ extension MissionSimulation {
             }
             guard heli.y + h > p.roof else { continue }
             if p.contains(heli.x) {
-                // Ceiling: pushed down.
-                let rise = max(0, heli.vy)
-                heli.y = p.roof - h
-                if heli.vy > 0 { heli.vy = 0 }
-                var damage = 40 * dt
-                if hz.passageContactCooldown <= 0 { damage += 8 + 0.15 * rise; hz.passageContactCooldown = 0.5 }
-                heli.durability = max(0, heli.durability - damage)
-                events.append(.passageContact(kind: "roof", damage: damage))
+                hitCeiling(p.roof, dt: dt, &events)
             } else if heli.x > p.x0 - hw, heli.x < p.x0 {
                 heli.x = p.x0 - hw
                 wallHit(speed: max(0, heli.vx), &events)
@@ -228,6 +244,73 @@ extension MissionSimulation {
                 heli.x = p.x1 + hw
                 wallHit(speed: max(0, -heli.vx), &events)
                 heli.vx = max(heli.vx, 0)
+            }
+        }
+        stepUnderflights(&events)
+    }
+
+    /// The deck of a bridge is a solid box: from below it is a ceiling, from above the helicopter rests on it,
+    /// at the ends it is a wall.
+    private mutating func hitDeck(_ pi: Int, _ p: Passage, dt: Double, _ events: inout [SimEvent]) {
+        let h = Passage.heliHeight, hw = Passage.bodyHalfWidth
+        guard heli.x + hw > p.x0, heli.x - hw < p.x1, heli.y + h > p.roof, heli.y < p.deckTop else { return }
+        hz.underRun[pi] = nil
+        let fromBelow = heli.y + h - p.roof, fromAbove = p.deckTop - heli.y
+        let fromSide = heli.x < p.x0 ? heli.x + hw - p.x0 : (heli.x > p.x1 ? p.x1 - (heli.x - hw) : .infinity)
+        if fromSide < min(fromBelow, fromAbove) {
+            if heli.x < p.x0 {
+                heli.x = p.x0 - hw
+                wallHit(speed: max(0, heli.vx), &events)
+                heli.vx = min(heli.vx, 0)
+            } else {
+                heli.x = p.x1 + hw
+                wallHit(speed: max(0, -heli.vx), &events)
+                heli.vx = max(heli.vx, 0)
+            }
+        } else if fromAbove <= fromBelow {
+            let impact = max(0, -heli.vy)
+            heli.y = p.deckTop
+            heli.vy = max(0, heli.vy)
+            heli.vx *= max(0, 1 - 3 * dt)
+            if impact > spec.safeVerticalSpeed, hz.passageContactCooldown <= 0 {
+                hz.passageContactCooldown = 0.5
+                let damage = 0.3 * (impact - spec.safeVerticalSpeed)
+                heli.durability = max(0, heli.durability - damage)
+                events.append(.passageContact(kind: "deck", damage: damage))
+            }
+        } else {
+            hitCeiling(p.roof, dt: dt, &events)
+        }
+    }
+
+    private mutating func hitCeiling(_ roof: Double, dt: Double, _ events: inout [SimEvent]) {
+        let rise = max(0, heli.vy)
+        heli.y = roof - Passage.heliHeight
+        if heli.vy > 0 { heli.vy = 0 }
+        var damage = 40 * dt
+        if hz.passageContactCooldown <= 0 { damage += 8 + 0.15 * rise; hz.passageContactCooldown = 0.5 }
+        heli.durability = max(0, heli.durability - damage)
+        events.append(.passageContact(kind: "roof", damage: damage))
+    }
+
+    /// Bonus for flying under a bridge: in at one end, out at the other, never above the underside of the deck and
+    /// without touching it. Once per direction and flight (a landing starts a new one), `Scoring.bridgeLimit` in all.
+    private mutating func stepUnderflights(_ events: inout [SimEvent]) {
+        let before = hz.lastHeliX ?? heli.x
+        hz.lastHeliX = heli.x
+        for (pi, p) in mission.passageList.enumerated() where p.isBridge {
+            let under = !heli.onGround && heli.y + Passage.heliHeight <= p.roof
+            let inside = p.contains(heli.x)
+            if let dir = hz.underRun[pi] {
+                if !under {
+                    hz.underRun[pi] = nil
+                } else if !inside {
+                    hz.underRun[pi] = nil
+                    // Out at the far end counts, turning back does not.
+                    if dir > 0 ? heli.x > p.x1 : heli.x < p.x0 { awardUnderflight(pi, direction: dir, &events) }
+                }
+            } else if under, inside, !p.contains(before) {
+                hz.underRun[pi] = before < p.x0 ? 1 : -1
             }
         }
     }

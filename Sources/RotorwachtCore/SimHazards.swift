@@ -122,8 +122,9 @@ extension MissionSimulation {
             o.x += o.vx * dt
             o.y += o.vy * dt
             if o.x < 0 || o.x > mission.world.width { continue }
-            // Over a passage the span is solid: what falls onto it is gone.
-            if let pi = mission.passageIndex(at: o.x), o.y > mission.passageList[pi].roof { continue }
+            // What falls onto a tunnel or a bridge deck is gone. Over a tunnel the span is solid up to the sky.
+            if let pi = mission.passageIndex(at: o.x), o.y > mission.passageList[pi].roof,
+               mission.passageList[pi].isTunnel || o.y < mission.passageList[pi].deckTop { continue }
             if alive, hypot(o.x - heli.x, o.y - (heli.y + 30)) <= o.radius + Self.bodyRadius {
                 heli.durability = max(0, heli.durability - o.damage)
                 events.append(.struckByObject(kind: o.kind, damage: o.damage))

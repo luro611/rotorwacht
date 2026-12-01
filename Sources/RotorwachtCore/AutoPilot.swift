@@ -5,8 +5,17 @@ import Foundation
 public struct AutoPilot {
     /// Fight fires before rescuing anybody (used for demonstration screenshots).
     public var fireFirst = false
+    /// Fly under the bridges (for the bonus) instead of over them.
+    public var underBridges = false
     private let spec = HelicopterSpec.standard
-    public init(fireFirst: Bool = false) { self.fireFirst = fireFirst }
+    public init(fireFirst: Bool = false, underBridges: Bool = false) { self.fireFirst = fireFirst; self.underBridges = underBridges }
+
+    /// Highest thing to climb over on a stretch: obstacles, and bridges unless the pilot takes the way under them.
+    private func overTop(_ m: Mission, from x0: Double, to x1: Double) -> Double? {
+        let bridge = underBridges ? nil : m.bridgeTop(from: x0, to: x1)
+        guard let o = m.obstacleTop(from: x0, to: x1) else { return bridge }
+        return max(o, bridge ?? o)
+    }
 
     /// Seconds until a ground flow (lava, avalanche) reaches a rescue point, nil if none is on its way.
     private func flowEta(_ sim: MissionSimulation, point p: RescuePointSpec) -> Double? {
@@ -121,7 +130,7 @@ public struct AutoPilot {
         let wantY: Double
         if abs(dx) > 160 {
             let lo = min(h.x, p.x) - 80, hi = max(h.x, p.x) + 80
-            wantY = max(m.maxSurface(from: lo, to: hi) + 90, p.top + 90, (m.obstacleTop(from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
+            wantY = max(m.maxSurface(from: lo, to: hi) + 90, p.top + 90, (overTop(m, from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
         } else {
             wantY = max(floor, p.top + p.cableLength * 0.5)
         }
@@ -173,7 +182,7 @@ public struct AutoPilot {
         if h.vx < desiredVx - 12 { input.right = true } else if h.vx > desiredVx + 12 { input.left = true }
         let lo = min(h.x, targetX) - 80, hi = max(h.x, targetX) + 80
         let clear = abs(dx) > 250 ? m.maxSurface(from: lo, to: hi) + 90 : m.maxSurface(from: h.x - 70, to: h.x + 70) + 45
-        let over = (m.obstacleTop(from: abs(dx) > 250 ? lo : h.x - 70, to: abs(dx) > 250 ? hi : h.x + 70) ?? -1000) + Obstacle.clearMargin
+        let over = (overTop(m, from: abs(dx) > 250 ? lo : h.x - 70, to: abs(dx) > 250 ? hi : h.x + 70) ?? -1000) + Obstacle.clearMargin
         let wantY = max(clear, hoverY, over)
         let desiredVy = max(-110, min(110, (wantY - h.y) * 1.4))
         if desiredVy > h.vy + 8 { input.up = true } else if desiredVy < h.vy - 8 { input.down = true }
@@ -231,7 +240,7 @@ public struct AutoPilot {
     private func passageInput(_ sim: MissionSimulation, target: (x: Double, top: Double, pointIndex: Int?)) -> PilotInput? {
         let m = sim.mission, h = sim.heli
         let dir: Double = target.x > h.x ? 1 : -1
-        for (pi, p) in m.passageList.enumerated() {
+        for (pi, p) in m.passageList.enumerated() where p.isTunnel || underBridges {
             let entry = dir > 0 ? p.x0 : p.x1, exit = dir > 0 ? p.x1 : p.x0
             let before = (entry - h.x) * dir
             let past = (h.x - exit) * dir
@@ -240,7 +249,7 @@ public struct AutoPilot {
                 // Just out of the passage: climb slowly until the terrain ahead is cleared, then the normal flight takes over.
                 guard past < Self.tailDistance + 320 else { continue }
                 let lo = min(h.x, h.x + dir * 420) - 70, hi = max(h.x, h.x + dir * 420) + 70
-                let need = max(m.maxSurface(from: lo, to: hi) + 70, target.top + 70, (m.obstacleTop(from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
+                let need = max(m.maxSurface(from: lo, to: hi) + 70, target.top + 70, (overTop(m, from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
                 if h.y < need - 15 { return steer(sim, vx: dir * 70, y: need) }
                 continue
             }
@@ -288,11 +297,16 @@ public struct AutoPilot {
     /// then the normal flight goes on (it cruises above obstacles too).
     private func obstacleInput(_ sim: MissionSimulation, target: (x: Double, top: Double, pointIndex: Int?)) -> PilotInput? {
         let m = sim.mission, h = sim.heli
-        // Under a roof there is no way up; the passage logic leads out first.
-        guard abs(target.x - h.x) > 1, m.passageIndex(at: h.x) == nil else { return nil }
+        guard abs(target.x - h.x) > 1 else { return nil }
         let dir: Double = target.x > h.x ? 1 : -1
-        for o in m.obstacleList {
-            let e = o.envelope(in: m)
+        // Under a roof there is no way up: the passage logic leads out of a tunnel; under a bridge fly on until clear.
+        if !underBridges, let p = m.passageList.first(where: { $0.isBridge && $0.isUnder(x: h.x, y: h.y) }) {
+            return steer(sim, vx: dir * 110, y: min(h.y, p.roof - Passage.heliHeight - 14))
+        }
+        if let pi = m.passageIndex(at: h.x), m.passageList[pi].isTunnel || h.y < m.passageList[pi].roof { return nil }
+        var envelopes = m.obstacleList.map { $0.envelope(in: m) }
+        if !underBridges { envelopes += m.passageList.filter(\.isBridge).map { (x0: $0.x0 - 12, x1: $0.x1 + 12, top: $0.deckTop) } }
+        for e in envelopes {
             let entry = dir > 0 ? e.x0 : e.x1, exit = dir > 0 ? e.x1 : e.x0
             let before = (entry - h.x) * dir, past = (h.x - exit) * dir
             guard (target.x - entry) * dir > 0, past < 70, before < 420 else { continue }
@@ -313,7 +327,7 @@ public struct AutoPilot {
         if let d = dodge(sim) { return d }
         if !h.onGround, let f = fightInput(sim) { return f }
         let target = pickTarget(sim)
-        if !h.onGround, !m.obstacleList.isEmpty, let o = obstacleInput(sim, target: target) { return o }
+        if !h.onGround, !m.obstacleList.isEmpty || !m.passageList.isEmpty, let o = obstacleInput(sim, target: target) { return o }
         if !h.onGround, !m.passageList.isEmpty, let p = passageInput(sim, target: target) { return p }
         if let pi = target.pointIndex, m.rescuePoints[pi].isWinch, !(h.onGround && !h.inWater && sim.people.contains { $0.state == .boarding || $0.state == .leaving }) {
             if h.onGround { return PilotInput(up: true) }
@@ -342,12 +356,18 @@ public struct AutoPilot {
         let landingZone = abs(dx) < 50
         // Cruise altitude: clear everything between here and the target.
         let lo = min(h.x, target.x) - 60, hi = max(h.x, target.x) + 60
-        let overObstacles = (m.obstacleTop(from: lo, to: hi) ?? -1000) + Obstacle.clearMargin
+        let overObstacles = (overTop(m, from: lo, to: hi) ?? -1000) + Obstacle.clearMargin
         let cruise = max(m.maxSurface(from: lo, to: hi) + 100, target.top + 90, overObstacles)
         let surfaceHere = max(m.maxSurface(from: h.x - 45, to: h.x + 45), sim.floodLevel)
 
         var desiredVx = max(-260, min(260, dx * 0.9))
         if abs(dx) < 300 { desiredVx = max(-110, min(110, dx * 0.7)) }
+        // A wall right ahead (between houses, at a cliff): straight up first.
+        if abs(dx) > 150 {
+            let ahead = dx > 0 ? m.maxSurface(from: h.x, to: h.x + 90) : m.maxSurface(from: h.x - 90, to: h.x)
+            // Only a real step, not a slope one can fly up.
+            if ahead > h.y - 4, ahead - m.maxSurface(from: h.x - 20, to: h.x + 20) > 150 { desiredVx = 0 }
+        }
         // Wind pushes; the proportional controller below compensates.
         var input = PilotInput()
         if h.vx < desiredVx - 12 { input.right = true }

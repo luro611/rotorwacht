@@ -193,6 +193,12 @@ public struct HazardState: Equatable, Sendable {
     var flowHurtTimer = 0.0
     var refuelSaid = false
     var passageContactCooldown = 0.0
+    /// Direction (+1 or -1) of a running flight under a bridge, per passage index.
+    var underRun: [Int: Int] = [:]
+    var lastHeliX: Double?
+    /// Bridges already paid in this flight (passage index * 2 + direction), and payments per bridge in all.
+    var bridgePaid: Set<Int> = []
+    var bridgePayments: [Int: Int] = [:]
     var obstacleCooldown = 0.0
     var weatherWarned: Set<Int> = []
     var shutterWarnCycle: [Int: Int] = [:]

@@ -150,7 +150,7 @@ final class GameScene: SKScene {
     private func introMessage() -> String? {
         switch mission.hazard {
         case "rig": return "Pfeil hoch startet. Feuer an Deck: Tank tief über dem Meer füllen, Leertaste löscht. Schiff und Floß schwanken, sanft aufsetzen."
-        case "surge": return "Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten, und flieg unter den Brücken durch."
+        case "surge": return "Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten. Brücken kannst du überfliegen oder für Bonuspunkte unterfliegen."
         case "blizzard": return "Pfeil hoch startet. Der Hubschrauber vereist im Flug: Im Lager oder am Außenposten taut er wieder auf. Die Sicht wird schlecht."
         case "sandstorm": return "Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht."
         case "storm": return "Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite."
@@ -167,7 +167,7 @@ final class GameScene: SKScene {
             if p.isTunnel {
                 sayOnce("tunnel", "Tunnel mit Shuttern: Gelb blinkt vor dem Schließen, Rot heißt zu. Wer im Tor steckt, verliert den Hubschrauber.", seconds: 8)
             } else {
-                sayOnce("bridge", "Unterführung: Man kommt nur darunter durch, über die Brücke geht es nicht. Nicht die Decke berühren.", seconds: 7)
+                sayOnce("bridge", "Brücke: Drüberfliegen geht immer. Unten durch gibt \(Scoring.bridgeBonus) Bonuspunkte.", seconds: 7)
             }
         }
     }
@@ -645,11 +645,15 @@ final class GameScene: SKScene {
                 case "fog": say("Nebelbank zieht auf (\(s) s): Die Sicht wird schlecht, Gelände und Hindernisse im Kopf behalten.", seconds: 7)
                 default: say("Gewitter zieht auf (\(s) s): Blitze im Anflug, auf die roten Kreise achten.", seconds: 7)
                 }
+            case .bridgeBonus(let points, let pi):
+                audio.play(.ding)
+                passages?.celebrate(pi)
+                say("Unter der Brücke durch: +\(points) Punkte", seconds: 3)
             case .passageContact(let kind, let d):
                 if d > 1 {
                     audio.play(.thump(0.7))
                     shake = max(shake, min(10, CGFloat(d) / 2 + 3))
-                    sayOnce("contact-\(kind)-\(Int(clock / 4))", kind == "roof" ? "Decke berührt: tiefer fliegen." : "Gegen die Wand geflogen: Man kommt nur durch die Öffnung.", seconds: 3)
+                    sayOnce("contact-\(kind)-\(Int(clock / 4))", kind == "roof" ? "Decke berührt: tiefer fliegen." : (kind == "deck" ? "Hart auf die Brücke gesetzt." : "Gegen die Wand geflogen: höher oder durch die Öffnung."), seconds: 3)
                 }
             }
         }

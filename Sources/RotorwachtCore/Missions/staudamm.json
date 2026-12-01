@@ -4,9 +4,9 @@
  "hazard": "surge",
  "look": "canyon",
  "tagline": "Dammbruch",
- "summary": "Der Damm ist gebrochen. Die Flutwelle läuft durch die Schlucht, Felsnadeln und Brücken stehen im Weg.",
+ "summary": "Der Damm ist gebrochen. Die Flutwelle läuft durch die Schlucht, Felsnadeln stehen im Weg, zwei Brücken locken zum Unterfliegen.",
  "title": "Schlucht und Staudamm",
- "briefing": "Der Staudamm am Ende der Schlucht ist gebrochen. Eine Flutwelle schiebt sich von hinten durch das Tal und nimmt alles mit, was sie erreicht. Hole zuerst die Menschen, die dem Damm am nächsten sind. Felsnadeln musst du überfliegen, unter den Brücken geht es nur hindurch. Am Felsturm hilft nur die Seilwinde.",
+ "briefing": "Der Staudamm am Ende der Schlucht ist gebrochen. Eine Flutwelle schiebt sich von hinten durch das Tal und nimmt alles mit, was sie erreicht. Hole zuerst die Menschen, die dem Damm am nächsten sind. Felsnadeln musst du überfliegen. Die Brücken kannst du überfliegen oder, für Bonuspunkte, unter ihnen hindurchfliegen. Am Felsturm hilft nur die Seilwinde.",
  "world": {"width": 7800, "ceiling": 950},
  "terrain": [
   [0, 560], [480, 560], [520, 470], [640, 80],

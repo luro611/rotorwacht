@@ -1,9 +1,9 @@
-"""Passages: mountain and rock above a tunnel, the tunnel's inside and portals, bridges above an underpass,
+"""Passages: mountain and rock above a tunnel, the tunnel's inside and portals, bridge decks and piers,
 shutter parts and signal lamps.
 
 Scale: 1 world unit = 1/16 m, rendered at 2 px per unit (like the pads). Straight-on view with a low sun so the relief reads.
 Outputs in Renders/passages/:
-  mass-<mission>-<passage>.png      the solid above the roof (tunnel x0-24..x1+24, bridge x0-16..x1+16, roof..ceiling+12)
+  mass-<mission>-<passage>.png      the solid: tunnel x0-24..x1+24, roof..ceiling+12; bridge deck x0-16..x1+16, 40 units
   pier-<mission>-<passage>.png      the support at both ends of a bridge (44 units wide, roof+40 high)
   flank-<mission>-<passage>.png     the mountain behind a tunnel (x0-300..x1+300, floor-140..ceiling+40), behind the terrain
   interior-<mission>-<passage>.png  the lit back wall of a tunnel (x0..x1, floor..roof)
@@ -357,16 +357,17 @@ def jamb(h_u, pal):
 
 # ---------------------------------------------------------------- bridges
 
-# Over an underpass there is no way (the span is solid up to the flight ceiling), so each bridge is a structure that
-# visibly closes the sky above its deck: tiers of blind arches (masonry) or a tall braced truss with netting behind.
+# A bridge is a low open deck: the picture is exactly the solid of the game (`Passage.deckThickness`, 40 units =
+# 2.5 m above the underside), so the sky stays visible behind, above and through the parapet.
+
+DECK_UNITS = 40
 
 MASONRY = {
-    "stone": dict(block=((0x8f7f68, 0xc9b999), 0xd9cdb2), mortar=0x6e6252, infill=(0x6d6050, 0x93826a), brick=False),
-    "brick": dict(block=((0x6e3526, 0xa8583a), 0xc7b29a), mortar=0x8a735f, infill=(0x4a281f, 0x71402e), brick=True),
+    "stone": dict(block=((0x8f7f68, 0xc9b999), 0xd9cdb2), mortar=0x6e6252, brick=False),
+    "brick": dict(block=((0x6e3526, 0xa8583a), 0xc7b29a), mortar=0x8a735f, brick=True),
 }
 BRIDGE_KIND = {("altstadt", "viadukt"): "stone", ("staudamm", "eisenbahnbruecke"): "brick",
                ("staudamm", "holzbruecke"): "timber", ("hochwasser", "bruecke"): "steel"}
-ARCH_TIER = 8.4          # metres from cornice to cornice
 
 
 def ashlar(name, c1, c2, bw, bh, mortar):
@@ -408,56 +409,35 @@ def poly_slab(name, pts, y, depth, material):
     return mesh_obj(name, bm, [material])
 
 
-def arch_ring(cx, spring, r, ring, y, depth, material, stones=11):
-    """the voussoirs of a round arch"""
-    for i in range(stones):
-        a0, a1 = math.pi * i / stones + 0.006, math.pi * (i + 1) / stones - 0.006
-        pts = [(cx + math.cos(a) * rr, spring + math.sin(a) * rr)
-               for a, rr in ((a0, r), (a0, r + ring), (a1, r + ring), (a1, r))]
-        poly_slab("voussoir", pts, y - (0.06 if i == stones // 2 else 0.0), depth, material)
-
-
-def masonry_bridge(w_u, h_u, kind):
+def masonry_deck(w, kind):
     st = MASONRY[kind]
-    w, h = w_u * U, h_u * U
     c1, c2 = st["block"][0]
-    bw, bh = (0.42, 0.14) if st["brick"] else (1.1, 0.5)
+    bw, bh = (0.42, 0.14) if st["brick"] else (1.1, 0.4)
     face = ashlar("face", c1, c2, bw, bh, st["mortar"])
-    infill = ashlar("infill", st["infill"][0], st["infill"][1], bw, bh, st["mortar"])
     trim = textured("trim", c1, st["block"][1], scale=2.0, bump=0.4, rough=0.85)
-    slab("wall", (0, 0.45, h / 2), (w - 0.1, 0.5, h), infill, 0.0)          # closed wall behind every arch
-    deck_h = 2.0
-    slab("deck", (0, -0.1, deck_h / 2), (w, 1.1, deck_h), face, 0.05)
-    slab("deckcap", (0, -0.35, deck_h + 0.18), (w, 1.3, 0.36), trim, 0.06)
-    slab("decklip", (0, -0.45, 0.14), (w, 0.9, 0.28), trim, 0.04)
-    n = max(2, int(round(w / 6.5)))
-    bay = w / n
-    pier = 1.15
-    r = (bay - pier) / 2 - 0.35
-    z = deck_h + 0.36
-    tier = 0
-    while z < h:
-        top = z + ARCH_TIER
-        spring = top - 0.9 - r - 0.55
-        for i in range(n + 1):
-            x = -w / 2 + i * bay
-            half = pier / 2
-            px = max(-w / 2 + half, min(w / 2 - half, x))
-            slab("pier", (px, -0.15, z + ARCH_TIER / 2), (pier, 0.8, ARCH_TIER), face, 0.05)
-            slab("impost", (px, -0.3, spring), (pier + 0.35, 0.95, 0.28), trim, 0.04)
-        for i in range(n):
-            cx = -w / 2 + (i + 0.5) * bay
-            arch_ring(cx, spring, r, 0.55, -0.63, 0.75, trim)
-            # spandrel: everything above the arch up to the cornice
-            outer = r + 0.55
-            arc = [(cx + math.cos(math.pi * k / 24) * outer, spring + math.sin(math.pi * k / 24) * outer) for k in range(25)]
-            pts = [(cx + bay / 2, spring), (cx + bay / 2, top), (cx - bay / 2, top), (cx - bay / 2, spring)] + arc[::-1]
-            poly_slab("spandrel", pts, -0.3, 0.55, face)
-            if tier % 2 == 1:        # a few small windows in the infill, for scale
-                slab("slit", (cx, 0.18, spring - 0.5), (0.45, 0.1, 1.4), M("slit", 0x1e1a16, 0.9), 0.03)
-        slab("cornice", (0, -0.45, top - 0.18), (w, 1.2, 0.36), trim, 0.06)
-        z = top
-        tier += 1
+    slab("deck", (0, -0.1, 0.72), (w, 1.0, 1.0), face, 0.04)
+    slab("lip", (0, -0.35, 0.13), (w, 1.1, 0.26), trim, 0.05)
+    slab("cornice", (0, -0.45, 1.33), (w, 1.3, 0.24), trim, 0.06)
+    # corbels under the cornice
+    n = max(2, int(w / 1.2))
+    for i in range(n + 1):
+        x = -w / 2 + 0.2 + (w - 0.4) * i / n
+        slab("corbel", (x, -0.7, 1.12), (0.22, 0.3, 0.2), trim, 0.03)
+    # open parapet: balusters (round for stone, brick piers for the viaduct) with sky between them
+    step = 1.5 if st["brick"] else 0.52
+    n = max(2, int(w / step))
+    for i in range(n + 1):
+        x = -w / 2 + 0.16 + (w - 0.32) * i / n
+        if st["brick"]:
+            slab("pillar", (x, -0.35, 1.82), (0.42, 0.45, 0.76), face, 0.03)
+        else:
+            prim("cyl", "baluster", (x, -0.45, 1.8), (0.17, 0.17, 0.74), mats=[trim], seg=10)
+            prim("sphere", "belly", (x, -0.45, 1.68), (0.27, 0.27, 0.34), mats=[trim], seg=10, rings=8)
+    slab("rail", (0, -0.4, 2.33), (w, 0.7, 0.3), trim, 0.07)
+    posts = max(1, int(round(w / 5.0)))
+    for i in range(posts + 1):
+        x = max(-w / 2 + 0.25, min(w / 2 - 0.25, -w / 2 + w * i / posts))
+        slab("newel", (x, -0.55, 1.95), (0.46, 0.55, 1.02), face, 0.05)
 
 
 def beam(name, a, b, size, y, depth, material):
@@ -469,108 +449,67 @@ def beam(name, a, b, size, y, depth, material):
     return poly_slab(name, pts, y, depth, material)
 
 
-def netting(w, z0, z1, colour):
-    """a thin veil behind the truss, so it reads as one closed structure"""
-    m = mat("veil%x" % colour, colour, rough=1.0, alpha=0.5)
-    poly_slab("veil", [(-w / 2 + 0.15, z0), (w / 2 - 0.15, z0), (w / 2 - 0.15, z1), (-w / 2 + 0.15, z1)], 1.4, 0.02, m)
-
-
 def rivets(x, z, material):
     prim("sphere", "rivet", (x, -0.75, z), (0.13, 0.08, 0.13), mats=[material], seg=8, rings=6)
 
 
-def steel_bridge(w_u, h_u):
-    w, h = w_u * U, h_u * U
+def steel_deck(w):
     paint = textured("paint", 0x466058, 0x6f8c80, scale=0.9, bump=0.15, rough=0.5)
-    back = M("paint-back", 0x2f423d, 0.6, metal=0.2)
     plate = textured("plate", 0x3c544c, 0x607c71, scale=1.4, bump=0.2, rough=0.55)
     knob = M("knob", 0x8da297, 0.35, metal=0.6)
     rust = M("rust", 0x7a4a30, 0.8)
-    netting(w, 2.2, h, 0x34453f)
     # plate girder under the roadway
-    slab("web", (0, -0.1, 1.15), (w, 0.8, 2.1), plate, 0.02)
-    for z in (0.12, 2.22):
-        slab("flange", (0, -0.35, z), (w, 1.1, 0.24), paint, 0.03)
-    n = int(w / 1.3)
+    slab("web", (0, -0.1, 0.74), (w, 0.8, 1.2), plate, 0.02)
+    for z in (0.12, 1.38):
+        slab("flange", (0, -0.35, z), (w, 1.1, 0.22), paint, 0.03)
+    n = int(w / 1.2)
     for i in range(n + 1):
         x = -w / 2 + 0.1 + (w - 0.2) * i / n
-        slab("stiffener", (x, -0.55, 1.15), (0.16, 0.14, 1.9), paint, 0.01)
-        for z in (0.12, 2.22):
+        slab("stiffener", (x, -0.55, 0.75), (0.14, 0.14, 1.06), paint, 0.01)
+        for z in (0.12, 1.38):
             rivets(x, z, knob)
     rng = hexrand(8)
     for i in range(9):
-        slab("run", (rng.uniform(-w / 2 + 0.4, w / 2 - 0.4), -0.52, rng.uniform(0.6, 1.3)), (rng.uniform(0.05, 0.14), 0.02, rng.uniform(0.5, 1.1)), rust, 0.0)
-    # truss above the roadway
-    cols = max(2, int(round(w / 5.0)))
-    xs = [-w / 2 + 0.35 + (w - 0.7) * i / cols for i in range(cols + 1)]
-    tier = 5.2
-    z = 2.34
-    while z < h:
-        top = z + tier
-        for a, b in zip(xs, xs[1:]):
-            beam("d1", (a, z), (b, top), 0.34, -0.45, 0.28, paint)
-            beam("d2", (a, top), (b, z), 0.34, -0.15, 0.28, paint)
-            mx = (a + b) / 2
-            poly_slab("gusset", [(mx - 0.4, z + tier / 2), (mx, z + tier / 2 - 0.4), (mx + 0.4, z + tier / 2), (mx, z + tier / 2 + 0.4)], -0.62, 0.15, plate)
-            rivets(mx, z + tier / 2, knob)
-            # a second truss further back, half a bay over: depth
-            beam("b1", (mx, z), (mx + (b - a) / 2, z + tier / 2), 0.22, 0.8, 0.2, back)
-            beam("b2", (mx, z), (mx - (b - a) / 2, z + tier / 2), 0.22, 0.8, 0.2, back)
-            beam("b3", (mx - (b - a) / 2, z + tier / 2), (mx, top), 0.22, 0.8, 0.2, back)
-            beam("b4", (mx + (b - a) / 2, z + tier / 2), (mx, top), 0.22, 0.8, 0.2, back)
-        slab("chord", (0, -0.35, top), (w, 0.6, 0.36), paint, 0.03)
-        for x in xs:
-            slab("post", (x, -0.4, z + tier / 2), (0.55, 0.55, tier), paint, 0.04)
-            poly_slab("joint", [(x - 0.55, top - 0.4), (x + 0.55, top - 0.4), (x + 0.3, top + 0.45), (x - 0.3, top + 0.45)], -0.72, 0.1, plate)
-            for dz in (-0.2, 0.2):
-                rivets(x - 0.18, top + dz, knob)
-                rivets(x + 0.18, top + dz, knob)
-        z = top
+        slab("run", (rng.uniform(-w / 2 + 0.4, w / 2 - 0.4), -0.52, rng.uniform(0.5, 0.9)), (rng.uniform(0.05, 0.12), 0.02, rng.uniform(0.3, 0.7)), rust, 0.0)
+    # open railing above the roadway
+    posts = max(2, int(w / 1.9))
+    for i in range(posts + 1):
+        x = -w / 2 + 0.1 + (w - 0.2) * i / posts
+        slab("post", (x, -0.45, 1.98), (0.13, 0.13, 1.0), paint, 0.02)
+    for z in (1.96, 2.43):
+        tube("rail", [(-w / 2, -0.5, z), (w / 2, -0.5, z)], 0.065, paint, 4)
 
 
-def timber_bridge(w_u, h_u):
-    w, h = w_u * U, h_u * U
+def timber_deck(w):
     woods = [textured("wood%d" % i, c1, c2, scale=2.0, stretch=(2.4, 2.4, 0.5), bump=0.5, rough=0.9, detail=9.0)
              for i, (c1, c2) in enumerate(((0x4e3522, 0x86603c), (0x5a3f29, 0x9a734a)))]
-    back = M("wood-back", 0x33241a, 0.95)
     iron = M("iron", 0x3a3633, 0.5, metal=0.7)
-    netting(w, 2.0, h, 0x34261c)
     rng = hexrand(21)
-    # deck: two stringers and the plank ends
-    slab("stringer", (0, -0.25, 0.42), (w, 0.7, 0.84), woods[0], 0.08)
+    slab("stringer", (0, -0.25, 0.38), (w, 0.7, 0.76), woods[0], 0.08)
     x = -w / 2 + 0.2
     while x < w / 2 - 0.2:
-        slab("plank", (x, -0.55, 1.08 + rng.uniform(-0.03, 0.03)), (0.34, 0.7, 0.46), woods[rng.randrange(2)], 0.04)
+        slab("plank", (x, -0.55, 1.02 + rng.uniform(-0.03, 0.03)), (0.34, 0.7, 0.42), woods[rng.randrange(2)], 0.04)
         x += 0.4
-    slab("rail", (0, -0.35, 1.5), (w, 0.55, 0.38), woods[1], 0.06)
-    cols = max(2, int(round(w / 3.8)))
-    xs = [-w / 2 + 0.35 + (w - 0.7) * i / cols for i in range(cols + 1)]
-    tier = 4.4
-    z = 1.7
-    k = 0
-    while z < h:
-        top = z + tier
-        for i, (a, b) in enumerate(zip(xs, xs[1:])):
-            beam("brace", (a, z + 0.15), (b, top - 0.15), 0.3, -0.3 - 0.02 * i, 0.2, woods[(i + k) % 2])
-            beam("brace2", (a, top - 0.15), (b, z + 0.15), 0.3, -0.02 + 0.01 * i, 0.2, woods[(i + k + 1) % 2])
-            beam("back", ((a + b) / 2, z), ((a + b) / 2 + rng.uniform(-0.2, 0.2), top), 0.3, 0.8, 0.3, back)
-            beam("backh", (a, z + tier / 2), (b, z + tier / 2 + rng.uniform(-0.15, 0.15)), 0.22, 0.9, 0.2, back)
-            prim("sphere", "bolt", ((a + b) / 2, -0.52, z + tier / 2), (0.2, 0.1, 0.2), mats=[iron], seg=8, rings=6)
-        slab("cap", (0, -0.45, top), (w, 0.5, 0.42), woods[k % 2], 0.07)
-        for x in xs:
-            prim("cyl", "post", (x + rng.uniform(-0.04, 0.04), -0.35, z + tier / 2), (0.56, 0.56, tier), mats=[woods[rng.randrange(2)]], seg=10)
-            slab("strap", (x, -0.72, top), (0.62, 0.06, 0.5), iron, 0.01)
-        z = top
-        k += 1
+    n = max(2, int(w / 2.2))
+    xs = [-w / 2 + 0.14 + (w - 0.28) * i / n for i in range(n + 1)]
+    for a, b in zip(xs, xs[1:]):
+        beam("brace", (a, 1.28), (b, 2.22), 0.13, -0.42, 0.12, woods[0])
+        beam("brace2", (a, 2.22), (b, 1.28), 0.13, -0.34, 0.12, woods[0])
+    for x in xs:
+        slab("post", (x, -0.5, 1.82), (0.24, 0.24, 1.2), woods[rng.randrange(2)], 0.04)
+        prim("sphere", "bolt", (x, -0.75, 0.45), (0.2, 0.1, 0.2), mats=[iron], seg=8, rings=6)
+    slab("rail", (0, -0.55, 2.36), (w, 0.35, 0.24), woods[1], 0.06)
 
 
 def bridge(w_u, h_u, kind):
+    # the deck reaches the middle of the piers (6 units beyond each end of the passage)
+    w = (w_u - 32 + 12) * U
     if kind in MASONRY:
-        masonry_bridge(w_u, h_u, kind)
+        masonry_deck(w, kind)
     elif kind == "timber":
-        timber_bridge(w_u, h_u)
+        timber_deck(w)
     else:
-        steel_bridge(w_u, h_u)
+        steel_deck(w)
 
 
 def bridge_pier(w_u, h_u, kind):
@@ -627,11 +566,11 @@ def build_masses(preview):
             continue
         key = "%s-%s" % (m["id"], p["id"])
         w = p["x1"] - p["x0"]
-        h_u = m["world"]["ceiling"] - p["roof"] + 12
+        h_u = m["world"]["ceiling"] - p["roof"] + 12 if p["kind"] == "tunnel" else DECK_UNITS
         if p["kind"] != "tunnel":
             kind = BRIDGE_KIND.get((m["id"], p["id"]), "stone")
             shoot(os.path.join(DIR, "mass-%s.png" % key), w + 32, h_u, lambda: bridge(w + 32, h_u, kind),
-                  samples=smp, key_rot=(55, 0, -42), key_energy=3.8, fill=0.9, sky=0.9)
+                  samples=smp, scale=3, key_rot=(55, 0, -42), key_energy=3.8, fill=0.9, sky=0.9)
             shoot(os.path.join(DIR, "pier-%s.png" % key), 44, p["roof"] + 40, lambda: bridge_pier(44, p["roof"] + 40, kind),
                   samples=smp, key_rot=(60, 0, -42), key_energy=3.4, sky=0.9)
             continue

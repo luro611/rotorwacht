@@ -163,6 +163,121 @@ private func fly(_ m: Mission, x: Double, y: Double, vx: Double = 0, vy: Double 
         #expect(m.scaled(for: .medium) == m)
     }
 
+    // MARK: Bridges (open since 1.0)
+
+    /// Flat world with a bridge from 800 to 1000, underside 200.
+    private func bridgeMission() -> Mission {
+        var m = makeMission()
+        m.passages = [Passage(id: "b", kind: "bridge", x0: 800, x1: 1000, roof: 200)]
+        return m
+    }
+
+    /// Keeps the helicopter at height `y` with speed `vx` for a while and collects the events.
+    private func glide(_ sim: inout MissionSimulation, y: Double, vx: Double, seconds: Double) -> [SimEvent] {
+        var events: [SimEvent] = []
+        for _ in 0..<Int(seconds * 60) {
+            var h = sim.heli
+            h.y = y; h.vy = 0; h.vx = vx; h.onGround = false
+            sim.debugPlaceHelicopter(h)
+            events += sim.step(input: PilotInput(), dt: 1.0 / 60)
+        }
+        return events
+    }
+
+    private func bonuses(_ events: [SimEvent]) -> Int {
+        events.filter { if case .bridgeBonus = $0 { return true } else { return false } }.count
+    }
+
+    @Test func aBridgeCanBeFlownOver() throws {
+        try bridgeMission().validate()
+        var sim = fly(bridgeMission(), x: 700, y: 300, vx: 150)
+        let e = glide(&sim, y: 300, vx: 150, seconds: 3)
+        #expect(sim.heli.x > 1050)
+        #expect(sim.heli.durability == 100)
+        #expect(bonuses(e) == 0)
+    }
+
+    @Test func flyingUnderABridgePaysOncePerDirectionAndFlight() {
+        var sim = fly(bridgeMission(), x: 700, y: 60, vx: 150)
+        #expect(bonuses(glide(&sim, y: 60, vx: 150, seconds: 3)) == 1)
+        #expect(sim.tally.bridgeBonus == Scoring.bridgeBonus)
+        #expect(sim.livePoints == Scoring.bridgeBonus)
+        // Back again: the other direction pays too, then neither does until a landing.
+        #expect(bonuses(glide(&sim, y: 60, vx: -150, seconds: 3)) == 1)
+        #expect(bonuses(glide(&sim, y: 60, vx: 150, seconds: 3)) == 0)
+        sim.debugPlaceHelicopter(HelicopterState(x: 1500, y: 0, fuel: 100))
+        sim.step(input: PilotInput(), dt: 1.0 / 60)
+        var h = sim.heli; h.x = 700; h.y = 60; h.onGround = false
+        sim.debugPlaceHelicopter(h)
+        sim.step(input: PilotInput(), dt: 1.0 / 60)
+        #expect(bonuses(glide(&sim, y: 60, vx: 150, seconds: 3)) == 1)
+    }
+
+    @Test func bridgeBonusHasALimitAndNeedsTheWholeSpan() {
+        var sim = fly(bridgeMission(), x: 700, y: 60, vx: 150)
+        // In and back out of the same end: nothing.
+        var e = glide(&sim, y: 60, vx: 150, seconds: 1.2)
+        e += glide(&sim, y: 60, vx: -150, seconds: 1.5)
+        #expect(bonuses(e) == 0)
+        // Dropping in from above in the middle and flying out: nothing.
+        sim = fly(bridgeMission(), x: 900, y: 60, vx: 150)
+        #expect(bonuses(glide(&sim, y: 60, vx: 150, seconds: 2)) == 0)
+        // Never more often than the limit, landings or not.
+        sim = fly(bridgeMission(), x: 700, y: 60)
+        var paid = 0
+        for _ in 0..<5 {
+            var h = HelicopterState(x: 700, y: 0, fuel: 100)
+            sim.debugPlaceHelicopter(h)
+            sim.step(input: PilotInput(), dt: 1.0 / 60)
+            h.y = 60; h.onGround = false
+            sim.debugPlaceHelicopter(h)
+            sim.step(input: PilotInput(), dt: 1.0 / 60)
+            paid += bonuses(glide(&sim, y: 60, vx: 150, seconds: 3))
+        }
+        #expect(paid == Scoring.bridgeLimit)
+    }
+
+    @Test func theDeckIsSolidFromBelowFromAboveAndAtTheEnds() {
+        // From below: ceiling.
+        var sim = fly(bridgeMission(), x: 900, y: 100, vy: 120)
+        var kinds: [String] = []
+        for _ in 0..<60 { for e in sim.step(input: PilotInput(up: true), dt: 1.0 / 60) { if case .passageContact(let k, _) = e { kinds.append(k) } } }
+        #expect(kinds.contains("roof"))
+        #expect(sim.heli.y + Passage.heliHeight <= 200.001)
+        // From above: it rests on the deck.
+        sim = fly(bridgeMission(), x: 900, y: 300)
+        for _ in 0..<(60 * 4) { sim.step(input: PilotInput(down: true), dt: 1.0 / 60) }
+        #expect(near(sim.heli.y, 240, 0.001))
+        #expect(sim.helicoptersLeft == 3)
+        // At the end: a wall.
+        sim = fly(bridgeMission(), x: 700, y: 200, vx: 200)
+        _ = glide(&sim, y: 200, vx: 200, seconds: 2)
+        #expect(sim.heli.x <= 800 - Passage.bodyHalfWidth + 0.001)
+        #expect(sim.heli.durability < 100)
+    }
+
+    @Test func aBridgeTooCloseToTheCeilingIsRejected() {
+        var m = bridgeMission()
+        m.passages![0].roof = 800
+        #expect(throws: Mission.ValidationError.self) { try m.validate() }
+    }
+
+    /// The pilot can also take the way under every bridge, on every level, and is paid for it.
+    @Test(arguments: ["hochwasser", "altstadt", "staudamm"], Difficulty.allCases)
+    func autopilotCanFlyUnderTheBridges(id: String, level: Difficulty) throws {
+        let m = try MissionLibrary.load(id).scaled(for: level)
+        var sim = MissionSimulation(mission: m)
+        let pilot = AutoPilot(underBridges: true)
+        var contacts: [SimEvent] = []
+        while !sim.isFinished && sim.time < m.timeLimit + 10 {
+            for e in sim.step(input: pilot.input(for: sim), dt: 1.0 / 60) {
+                if case .passageContact = e { contacts.append(e) }
+            }
+        }
+        #expect(contacts.isEmpty, "Treffer: \(contacts)")
+        #expect(sim.tally.bridgeBonus > 0)
+    }
+
     // MARK: The Einsätze
 
     @Test func theEinsaetzeWithPassagesHaveThemBetweenCampAndPeople() throws {
@@ -173,7 +288,8 @@ private func fly(_ m: Mission, x: Double, y: Double, vx: Double = 0, vy: Double 
             guard let kind = expected[id] else { #expect(m.passageList.isEmpty); continue }
             let p = try #require(m.passageList.first)
             #expect(p.kind == kind)
-            // The camp lies behind the passage, with people on the far side, so it cannot be avoided.
+            // The camp lies behind the passage with people on the far side: a tunnel cannot be avoided, a bridge
+            // lies on the way.
             #expect(m.rescuePoints.contains { $0.x + $0.width / 2 < p.x0 })
             #expect(m.base.x - m.base.width / 2 > p.x1)
             #expect(p.isTunnel == !p.shutterList.isEmpty)
