@@ -41,6 +41,8 @@ struct HUDSnapshot: Equatable {
     var fires: [Double] = []
     /// Stretches covered by lava or an avalanche.
     var spans: [MiniMapSpan] = []
+    /// Centres of lava stretches crusted by water.
+    var crusts: [Double] = []
     var outposts: [Double] = []
     /// Winch progress 0...1, -1 when no cable is in use.
     var winch = -1.0

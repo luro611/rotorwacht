@@ -139,6 +139,10 @@ struct MiniMap: View {
                 let r = CGRect(x: x(sp.lo), y: midY - 4, width: max(3, x(sp.hi) - x(sp.lo)), height: 8)
                 ctx.fill(Path(r), with: .color(sp.lava ? Theme.accentStrong : Theme.muted))
             }
+            for cx in hud.crusts {
+                let w2 = x(LavaCrust.cellWidth) / 2 + 0.5
+                ctx.fill(Path(CGRect(x: x(cx) - w2, y: midY - 4, width: w2 * 2, height: 8)), with: .color(Theme.muted))
+            }
             for ox in hud.outposts {
                 ctx.stroke(Path(CGRect(x: x(ox) - 5, y: midY - 5, width: 10, height: 10)), with: .color(Theme.ink), lineWidth: 1.2)
             }

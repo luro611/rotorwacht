@@ -20,7 +20,7 @@ public enum Practice {
         PracticeCourse(id: "bruecke", title: "Brücke über der Flut", hint: "Die Flut verengt die Öffnung. Drüber geht immer.", missionID: "hochwasser", startX: 4300),
         PracticeCourse(id: "blitze", title: "Blitze", hint: "Roter Strahl, dann zur Seite fliegen.", missionID: "kueste", startX: 3000),
         PracticeCourse(id: "salven", title: "Trümmer und Nachbeben", hint: "Trümmer fallen, Plätze werden gesperrt.", missionID: "altstadt", startX: 2300),
-        PracticeCourse(id: "lava", title: "Lava und Lavabrocken", hint: "Gestrichelte Bahnen zeigen die Brocken.", missionID: "vulkan", startX: 4400),
+        PracticeCourse(id: "lava", title: "Lava und Lavabrocken", hint: "Gestrichelte Bahnen zeigen die Brocken. Wasser lässt die Lava erstarren.", missionID: "vulkan", startX: 4400),
         PracticeCourse(id: "lawine", title: "Lawinen und Seilwinde", hint: "Schwebe ruhig über dem Vorsprung, das Seil zieht hoch.", missionID: "gebirge", startX: 3700),
         PracticeCourse(id: "flutwelle", title: "Flutwelle und Brücken", hint: "Die Welle kommt von hinten. Die Brücken kannst du über- oder unterfliegen.", missionID: "staudamm", startX: 2800),
         PracticeCourse(id: "eis", title: "Vereisung", hint: "Eis macht träge, an der Straßenmeisterei taut es ab.", missionID: "pass", startX: 3300),

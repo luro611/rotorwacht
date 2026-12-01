@@ -155,7 +155,7 @@ final class GameScene: SKScene {
         case "sandstorm": return "Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht."
         case "storm": return "Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite."
         case "quake": return "Pfeil hoch startet. Die Gassen sind eng: flieg über die Häuser und lande senkrecht auf den Plätzen."
-        case "volcano": return "Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Außenposten tanken: lande auf einem."
+        case "volcano": return "Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du."
         case "avalanche": return "Pfeil hoch startet. An Felsvorsprüngen nicht landen: schwebe ruhig darüber, Pfeil runter holt das Seil näher."
         default: return nil
         }
@@ -479,6 +479,23 @@ final class GameScene: SKScene {
     }
     private var finishedSent = false
 
+    /// Developer aid for screenshots (`ROTORWACHT_AGE`, `ROTORWACHT_POUR`): runs the world forward without the player
+    /// and optionally pours water at a place, then puts the helicopter back where it was.
+    func debugAdvance(seconds: Double, pourAt: Double?) {
+        let home = sim.heli
+        for _ in 0..<Int(seconds / Self.step) { _ = sim.step(input: PilotInput(), dt: Self.step) }
+        if let x = pourAt {
+            for i in 0..<Int(3 / Self.step) {
+                var h = home
+                h.x = x + sin(Double(i) * 0.02) * 90; h.y = sim.mission.surfaceHeight(at: h.x) + 140
+                h.vx = 0; h.vy = 0; h.onGround = false; h.water = 100
+                sim.debugPlaceHelicopter(h)
+                _ = sim.step(input: PilotInput(drop: true), dt: Self.step)
+            }
+        }
+        sim.debugPlaceHelicopter(home)
+    }
+
     // MARK: Events
 
     private func say(_ text: String, seconds: Double = 5) {
@@ -533,7 +550,7 @@ final class GameScene: SKScene {
                 audio.play(.ding)
                 say("Tank voll.", seconds: 2)
             case .tankEmpty:
-                say(mission.hazard == "rig" ? "Tank leer. Tief über dem Meer füllen, oder im Lager." : "Tank leer. Tief über See oder Fluss füllen, oder im Lager.", seconds: 5)
+                say(mission.hazard == "rig" || mission.hazard == "volcano" ? "Tank leer. Tief über dem Meer füllen, oder im Lager." : "Tank leer. Tief über See oder Fluss füllen, oder im Lager.", seconds: 5)
             case .boarded: audio.play(.ding)
             case .rescued: audio.play(.rescued)
             case .lost(_, let pi):
@@ -587,6 +604,7 @@ final class GameScene: SKScene {
             case .flowStarted(let fi):
                 audio.play(.rumble)
                 if mission.flowList[fi].kind == "avalanche" { say("Eine Lawine geht ab!", seconds: 4) }
+                if mission.flowList[fi].kind == "lava" { sayOnce("lavawater", "Lava lässt sich löschen: Tank im Meer oder im Lager füllen, tief darüber die Leertaste halten. Auf der Kruste kannst du eine Weile fliegen und landen.", seconds: 9) }
             case .flowWarning(let fi, let pi):
                 audio.play(.warn)
                 let kind = mission.flowList[fi].kind
@@ -600,7 +618,7 @@ final class GameScene: SKScene {
             case .flowScorched(let fi):
                 shake = max(shake, 5)
                 let kind = mission.flowList[fi].kind
-                say(kind == "lava" ? "Hitze der Lava! Flieg höher." : (kind == "surge" ? "Die Flutwelle reißt am Hubschrauber! Flieg höher." : "Die Lawine reißt am Hubschrauber! Flieg höher."), seconds: 4)
+                say(kind == "lava" ? "Hitze der Lava! Flieg höher oder lösche sie mit Wasser." : (kind == "surge" ? "Die Flutwelle reißt am Hubschrauber! Flieg höher." : "Die Lawine reißt am Hubschrauber! Flieg höher."), seconds: 4)
             case .winchStarted:
                 sayOnce("winch", "Seilwinde läuft: Halte den Hubschrauber ruhig über dem Vorsprung.", seconds: 5)
             case .winchSlipped:
@@ -611,6 +629,13 @@ final class GameScene: SKScene {
             case .deiced:
                 audio.play(.ding)
                 say("Eisfrei.", seconds: 3)
+            case .lavaCooled(let fi):
+                audio.play(.ding)
+                let s = Int(mission.flowList[fi].crustSeconds.rounded())
+                say("Die Lava erstarrt: Für etwa \(s) s ist der Boden hier fest.", seconds: 6)
+            case .outpostCovered(let i):
+                audio.play(.warn)
+                say("\(mission.outpostList[i].name) liegt unter Lava: erst mit Wasser zum Erstarren bringen.", seconds: 6)
             case .refueling:
                 say("Außenposten: Der Hubschrauber tankt.", seconds: 4)
             case .shutterWarning(let pi, let si):
@@ -996,8 +1021,9 @@ final class GameScene: SKScene {
             dropNodes[id] = nil
             let p = n.position
             n.removeFromParent()
-            // Where it hit: a puff of steam over flames or damp ground, a few droplets otherwise.
-            let burning = sim.fire.index(at: Double(p.x)).map { sim.fire.cells[$0].wet > 0 || sim.fire.cells[$0].burning } ?? false
+            // Where it hit: a puff of steam over flames, lava or damp ground, a few droplets otherwise.
+            let burning = sim.lavaIndex(at: Double(p.x)) != nil
+                || sim.fire.index(at: Double(p.x)).map { sim.fire.cells[$0].wet > 0 || sim.fire.cells[$0].burning } ?? false
             let s = SKSpriteNode(texture: Art.puff())
             let size: CGFloat = burning ? 34 : 14
             s.size = CGSize(width: size, height: size)
@@ -1129,6 +1155,7 @@ final class GameScene: SKScene {
                                 endangered: sim.floodLevel > p.top - 35 || sim.fireExposure[i] > 0.5)
         }
         snap.spans = mission.flowList.indices.compactMap { i in sim.hz.flows[i].span.map { MiniMapSpan(lo: $0.lo, hi: $0.hi, lava: mission.flowList[i].kind == "lava") } }
+        snap.crusts = sim.hz.lava.filter { $0.value.until > sim.time }.map { LavaCrust.center(of: $0.key) }
         snap.outposts = mission.outpostList.map(\.x)
         if let w = sim.hz.winch { snap.winch = w.progress; snap.winchSteady = w.steady } else { snap.winch = -1 }
         snap.messages = messages.map { $0.text }

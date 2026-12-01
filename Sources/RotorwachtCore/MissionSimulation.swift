@@ -51,6 +51,10 @@ public enum SimEvent: Equatable, Sendable {
     case winchStarted(pointIndex: Int)
     case winchSlipped
     case refueling
+    /// Water made the first crust on a lava stream.
+    case lavaCooled(flowIndex: Int)
+    /// Landed on an outpost that lies under liquid lava: no fuel there until it is crusted.
+    case outpostCovered(index: Int)
     // Passages
     case shutterWarning(passage: Int, shutter: Int)
     case shutterClosing(passage: Int, shutter: Int)
@@ -336,9 +340,12 @@ public struct MissionSimulation {
             cabinFullSent = false
             hz.refuelSaid = false
         } else if let oi = outpostUnderHelicopter() {
-            _ = oi
-            heli.fuel = min(mission.fuel.capacity, heli.fuel + mission.fuel.refuelPerSecond * 0.8 * dt)
-            if !hz.refuelSaid { hz.refuelSaid = true; events.append(.refueling) }
+            if outpostIsCovered(oi) {
+                if !hz.outpostCoveredSaid { hz.outpostCoveredSaid = true; events.append(.outpostCovered(index: oi)) }
+            } else {
+                heli.fuel = min(mission.fuel.capacity, heli.fuel + mission.fuel.refuelPerSecond * 0.8 * dt)
+                if !hz.refuelSaid { hz.refuelSaid = true; events.append(.refueling) }
+            }
         } else if let pi = rescuePointUnderHelicopter(), !isBlocked(pi) {
             boardTimer += dt
             if boardTimer >= Self.boardInterval {
@@ -443,7 +450,7 @@ public struct MissionSimulation {
         }
     }
 
-    private mutating func stepDrops(dt: Double) {
+    private mutating func stepDrops(dt: Double, _ events: inout [SimEvent]) {
         guard !drops.isEmpty else { return }
         var alive: [WaterDrop] = []
         alive.reserveCapacity(drops.count)
@@ -456,8 +463,9 @@ public struct MissionSimulation {
             var hitHeight = ground
             if let i = fire.index(at: d.x), fire.cells[i].burning { hitHeight += 20 + 50 * fire.cells[i].intensity }
             let waterLevel = mission.waterLevel(from: d.x, to: d.x, flood: floodLevel)
+            if lavaIndex(at: d.x) != nil { hitHeight = max(hitHeight, ground + 14) }
             if d.y <= max(hitHeight, waterLevel) {
-                if waterLevel <= ground { fire.douse(at: d.x) }
+                if waterLevel <= ground { fire.douse(at: d.x); soakLava(at: d.x, &events) }
             } else if d.x >= 0, d.x <= mission.world.width {
                 alive.append(d)
             }
@@ -467,7 +475,7 @@ public struct MissionSimulation {
 
     private mutating func updateFire(dt: Double, _ events: inout [SimEvent]) {
         for x in fire.step(dt: dt, time: time, wind: wind) { events.append(.fireStarted(x: x)) }
-        stepDrops(dt: dt)
+        stepDrops(dt: dt, &events)
         guard mission.fire != nil else { return }
 
         // Waiting people near flames are in danger; they have time while the fire is still approaching.

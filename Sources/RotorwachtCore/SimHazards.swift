@@ -194,7 +194,9 @@ extension MissionSimulation {
                 }
             }
 
-            if alive, heli.x >= span.lo - 25, heli.x <= span.hi + 25, mission.passageIndex(at: heli.x).map({ !mission.passageList[$0].isTunnel }) ?? true,
+            // Lava only burns where it is liquid; a crust made with water protects.
+            let burning = f.kind != "lava" || hotLava(from: max(span.lo, heli.x - 25), to: max(max(span.lo, heli.x - 25), min(span.hi, heli.x + 25)))
+            if alive, burning, heli.x >= span.lo - 25, heli.x <= span.hi + 25, mission.passageIndex(at: heli.x).map({ !mission.passageList[$0].isTunnel }) ?? true,
                heli.y - mission.surfaceHeight(at: heli.x) < f.clearance {
                 heli.durability = max(0, heli.durability - f.damagePerSecond * dt)
                 hz.flowHurtTimer -= dt

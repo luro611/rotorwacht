@@ -53,6 +53,12 @@ enum DebugShots {
             MainActor.assumeIsolated {
                 if let c = ProcessInfo.processInfo.environment["ROTORWACHT_PRACTICE"] { model.practiceCourse = c; model.startPractice() }
                 else { model.startMission(missionID) }
+                let env = ProcessInfo.processInfo.environment
+                let age = env["ROTORWACHT_AGE"].flatMap(Double.init)
+                let pour = env["ROTORWACHT_POUR"].flatMap(Double.init)
+                if age != nil || pour != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.scene?.debugAdvance(seconds: age ?? 0, pourAt: pour) }
+                }
             }
         }
         let defaults: [String: [Double]] = [
