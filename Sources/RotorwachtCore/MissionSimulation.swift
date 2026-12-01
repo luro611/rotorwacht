@@ -51,6 +51,10 @@ public enum SimEvent: Equatable, Sendable {
     case winchStarted(pointIndex: Int)
     case winchSlipped
     case refueling
+    /// Water made the first crust on a lava stream.
+    case lavaCooled(flowIndex: Int)
+    /// Landed on an outpost that lies under liquid lava: no fuel there until it is crusted.
+    case outpostCovered(index: Int)
     // Passages
     case shutterWarning(passage: Int, shutter: Int)
     case shutterClosing(passage: Int, shutter: Int)
@@ -63,6 +67,8 @@ public enum SimEvent: Equatable, Sendable {
     case comboBroken(was: Int)
     /// A flight that brought many people home at once (`all`: everybody of the Einsatz in one flight).
     case flightBonus(points: Int, people: Int, all: Bool)
+    /// Flown under a bridge from one end to the other.
+    case bridgeBonus(points: Int, passage: Int)
     // Obstacles and weather
     case obstacleHit(kind: String, damage: Double, x: Double, y: Double)
     /// Half a coat of ice has built up / the helicopter is free of ice again.
@@ -91,16 +97,18 @@ public struct MissionResult: Equatable, Sendable {
     public var timeBonus: Int
     public var comboBonus: Int
     public var flightBonus: Int
+    public var bridgeBonus: Int
     /// Longest chain of rescues without damage or loss.
     public var bestCombo: Int
 
     public init(outcome: MissionOutcome, total: Int, rescued: Int, lost: Int, injured: Int, timeUsed: Double,
                 helicoptersLost: Int, score: Int, stars: Int,
-                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0) {
+                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0, bridgeBonus: Int = 0) {
         self.outcome = outcome; self.total = total; self.rescued = rescued; self.lost = lost
         self.injured = injured; self.timeUsed = timeUsed; self.helicoptersLost = helicoptersLost
         self.score = score; self.stars = stars
         self.timeBonus = timeBonus; self.comboBonus = comboBonus; self.flightBonus = flightBonus; self.bestCombo = bestCombo
+        self.bridgeBonus = bridgeBonus
     }
 }
 
@@ -332,9 +340,12 @@ public struct MissionSimulation {
             cabinFullSent = false
             hz.refuelSaid = false
         } else if let oi = outpostUnderHelicopter() {
-            _ = oi
-            heli.fuel = min(mission.fuel.capacity, heli.fuel + mission.fuel.refuelPerSecond * 0.8 * dt)
-            if !hz.refuelSaid { hz.refuelSaid = true; events.append(.refueling) }
+            if outpostIsCovered(oi) {
+                if !hz.outpostCoveredSaid { hz.outpostCoveredSaid = true; events.append(.outpostCovered(index: oi)) }
+            } else {
+                heli.fuel = min(mission.fuel.capacity, heli.fuel + mission.fuel.refuelPerSecond * 0.8 * dt)
+                if !hz.refuelSaid { hz.refuelSaid = true; events.append(.refueling) }
+            }
         } else if let pi = rescuePointUnderHelicopter(), !isBlocked(pi) {
             boardTimer += dt
             if boardTimer >= Self.boardInterval {
@@ -439,7 +450,7 @@ public struct MissionSimulation {
         }
     }
 
-    private mutating func stepDrops(dt: Double) {
+    private mutating func stepDrops(dt: Double, _ events: inout [SimEvent]) {
         guard !drops.isEmpty else { return }
         var alive: [WaterDrop] = []
         alive.reserveCapacity(drops.count)
@@ -452,8 +463,9 @@ public struct MissionSimulation {
             var hitHeight = ground
             if let i = fire.index(at: d.x), fire.cells[i].burning { hitHeight += 20 + 50 * fire.cells[i].intensity }
             let waterLevel = mission.waterLevel(from: d.x, to: d.x, flood: floodLevel)
+            if lavaIndex(at: d.x) != nil { hitHeight = max(hitHeight, ground + 14) }
             if d.y <= max(hitHeight, waterLevel) {
-                if waterLevel <= ground { fire.douse(at: d.x) }
+                if waterLevel <= ground { fire.douse(at: d.x); soakLava(at: d.x, &events) }
             } else if d.x >= 0, d.x <= mission.world.width {
                 alive.append(d)
             }
@@ -463,7 +475,7 @@ public struct MissionSimulation {
 
     private mutating func updateFire(dt: Double, _ events: inout [SimEvent]) {
         for x in fire.step(dt: dt, time: time, wind: wind) { events.append(.fireStarted(x: x)) }
-        stepDrops(dt: dt)
+        stepDrops(dt: dt, &events)
         guard mission.fire != nil else { return }
 
         // Waiting people near flames are in danger; they have time while the fire is still approaching.
@@ -509,6 +521,8 @@ public struct MissionSimulation {
             if stepping { awardRescue(&events) }
         }
         breakCombo(&events)
+        hz.underRun = [:]
+        hz.lastHeliX = nil
         // The cable goes down with the helicopter: no stale cable or winch bar while the replacement is on its way.
         hz.winchProgress = Array(repeating: 0, count: mission.rescuePoints.count)
         hz.winchHolding = false
@@ -533,6 +547,8 @@ public struct MissionSimulation {
         hz.winch = nil
         boardTimer = 0
         disembarkTimer = 0
+        hz.underRun = [:]
+        hz.lastHeliX = nil
         phase = .flying
         events.append(.respawned)
     }
@@ -557,7 +573,7 @@ public struct MissionSimulation {
         let injured = injuredCount + people.filter { [.waiting, .aboard, .boarding, .hoisting].contains($0.state) }.count
         let heliLost = mission.helicopters - helicoptersLeft
         var score = rescued * Scoring.perPerson - heliLost * Scoring.perHelicopterLost
-            + tally.timeBonus + tally.comboBonus + tally.flightBonus
+            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus
         if outcome == .completed { score += Int(timeLeft) }
         score = max(0, score)
         var stars = 0
@@ -569,7 +585,7 @@ public struct MissionSimulation {
             outcome: outcome, total: total, rescued: rescued, lost: lost, injured: injured,
             timeUsed: min(time, mission.timeLimit), helicoptersLost: heliLost, score: score, stars: stars,
             timeBonus: tally.timeBonus, comboBonus: tally.comboBonus, flightBonus: tally.flightBonus,
-            bestCombo: tally.bestCombo)
+            bestCombo: tally.bestCombo, bridgeBonus: tally.bridgeBonus)
         phase = .finished(result)
         events.append(.finished)
     }

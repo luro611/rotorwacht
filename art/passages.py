@@ -1,13 +1,14 @@
-"""Passages: mountain and rock above a tunnel, the tunnel's inside and portals, bridges above an underpass,
+"""Passages: mountain and rock above a tunnel, the tunnel's inside and portals, bridge decks and piers,
 shutter parts and signal lamps.
 
 Scale: 1 world unit = 1/16 m, rendered at 2 px per unit (like the pads). Straight-on view with a low sun so the relief reads.
 Outputs in Renders/passages/:
-  mass-<mission>-<passage>.png      the solid above the roof (tunnel x0-24..x1+24, bridge x0-16..x1+16, roof..ceiling+12)
+  mass-<mission>-<passage>.png      the solid: tunnel x0-24..x1+24, roof..ceiling+12; bridge deck x0-16..x1+16, 40 units
   pier-<mission>-<passage>.png      the support at both ends of a bridge (44 units wide, roof+40 high)
   flank-<mission>-<passage>.png     the mountain behind a tunnel (x0-300..x1+300, floor-140..ceiling+40), behind the terrain
   interior-<mission>-<passage>.png  the lit back wall of a tunnel (x0..x1, floor..roof)
   jamb-<mission>-<passage>.png      portal frame at a tunnel end (26 units wide, floor..roof)
+  narrow-<mission>-floor/roof.png (60 x 130 units, cut to size at the free edge)
   shutter-door/bar/post/housing.png, signal-green/amber/red.png, beacon.png
 
 Usage: blender -b -P art/passages.py [-- --preview] [--masses] [--parts] [--bridges] [--only=<mission>]
@@ -96,9 +97,9 @@ def shoot(path, w_u, h_u, build, samples=32, scale=S, key_rot=(74, 0, -50), key_
 
 # rock (dark, light), cover on ledges, cover amount, concrete, haze colour of the mountain behind
 ROCKS = {
-    "vulkan": dict(rock=(0x2e2421, 0x7d6455), cover=0x9a918a, amount=0.35, conc=0x8f8276, haze=0x6a4c40, lava=True),
-    "gebirge": dict(rock=(0x464b52, 0x9c9a94), cover=0xf2f6fa, amount=0.8, conc=0xa9a69e, haze=0xa9bccd, lava=False),
-    "pass": dict(rock=(0x434a55, 0x8b929c), cover=0xeef3f8, amount=1.0, conc=0x9ca1a8, haze=0xb4c1cf, lava=False),
+    "vulkan": dict(rock=(0x2e2421, 0x7d6455), cover=0x9a918a, amount=0.35, conc=0x6d5a4e, haze=0x6a4c40, style="cave"),
+    "gebirge": dict(rock=(0x464b52, 0x9c9a94), cover=0xf2f6fa, amount=0.8, conc=0xb4b1a9, haze=0xa9bccd, style="gallery"),
+    "pass": dict(rock=(0x434a55, 0x8b929c), cover=0xeef3f8, amount=1.0, conc=0x9ca1a8, haze=0xb4c1cf, style="vault"),
 }
 
 def smoothstep(a, b, x):
@@ -231,7 +232,13 @@ def tunnel_mass(w_u, h_u, pal, seed):
         cols.append(col)
     grid_mesh("cliff", cols, rock_material("rock", pal), cover_fn(pal, seed))
 
-    conc = textured("conc", 0x5c564f, pal["conc"], scale=1.4, bump=0.35, rough=0.9, detail=10.0)
+    style = pal["style"]
+    if style == "vault":
+        conc = ashlar("conc", 0x6f5a4a, 0xa8917a, 0.9, 0.34, 0x57483c)
+    elif style == "cave":
+        conc = textured("conc", 0x2a2320, pal["conc"], scale=2.2, bump=0.9, rough=0.95, detail=12.0)
+    else:
+        conc = textured("conc", 0x5c564f, pal["conc"], scale=1.4, bump=0.35, rough=0.9, detail=10.0)
     dark = M("conc-dark", 0x35312d, 0.9)
     stain = M("stain", 0x4a453f, 0.95)
     band = 2 * half + 0.5
@@ -244,6 +251,18 @@ def tunnel_mass(w_u, h_u, pal, seed):
         slab("joint", (x, -2.17, 0.62), (0.07, 0.05, 1.18), dark, 0.0)
         slab("run", (x + rng.uniform(0.3, 2.6), -2.17, 0.62 + rng.uniform(-0.2, 0.2)), (rng.uniform(0.08, 0.3), 0.02, rng.uniform(0.4, 0.8)), stain, 0.0)
         x += 3.4
+    if style == "cave":                         # rusty steel ribs bolted along the rock above the mouth
+        rust = M("rib-rust", 0x7a4a32, 0.7, metal=0.5)
+        x = -band / 2 + 1.2
+        while x < band / 2 - 1.0:
+            tube("brace", [(x, -2.3, 0.1), (x + 0.5, -2.35, 1.5), (x + 1.4, -2.3, 2.2)], 0.13, rust, 4)
+            x += 2.6
+    if style == "gallery":                      # rows of snow poles and a steep concrete roof edge
+        slab("eave", (0, -2.4, 1.62), (band + 0.6, 1.0, 0.24), conc, 0.05)
+        x = -band / 2 + 0.8
+        while x < band / 2 - 0.6:
+            slab("pole", (x, -2.5, 2.2), (0.12, 0.12, 1.1), M("pole", 0xc8442e, 0.6), 0.01)
+            x += 3.2
     # portal headwalls: stepped buttresses with a coping and a few warning stripes
     yel, blk = M("yel", 0xd9b44a, 0.6), M("blk", 0x262422, 0.7)
     for sx in (-1, 1):
@@ -285,10 +304,19 @@ def flank(w_u, h_u, pal, seed, passage_w, floor_above_bottom):
     grid_mesh("flank", cols, rock_material("flankrock", pal, bump=0.7, haze=0.34), cover_fn(pal, seed + 2))
 
 
-def interior(w_u, h_u, pal, seed):
-    """back wall of a tunnel: vaulted lining with ribs, lamps with pools of light, road at the bottom"""
-    w, h = w_u * U, h_u * U
-    lava = pal["lava"]
+def area_light(loc, energy, colour, size, tilt=35):
+    ld = bpy.data.lights.new("pool", "AREA")
+    ld.energy = energy
+    ld.color = colour
+    ld.size = size
+    o = bpy.data.objects.new("pool", ld)
+    o.location = loc
+    o.rotation_euler = (math.radians(tilt), 0, 0)
+    link(o)
+
+
+def lining(w, h, material, bulge, rough=0.0, seed=0.0):
+    """back wall curving towards the camera at floor and roof; `rough` adds rock relief"""
     nx, nz = int(w / 0.18), int(h / 0.14)
     cols = []
     for i in range(nx + 1):
@@ -297,48 +325,154 @@ def interior(w_u, h_u, pal, seed):
         for k in range(nz + 1):
             z = h * k / nz
             t = z / h * 2 - 1
-            y = 2.2 - 2.0 * t ** 4              # curves towards the camera at roof and floor
-            if lava:
-                y -= relief(x * 1.4, z * 1.4, seed + 21) * 0.34
+            y = 2.2 - bulge * t ** 4
+            if rough:
+                y -= relief(x * 1.4, z * 1.4, seed + 21) * rough
             col.append((x, y, z))
         cols.append(col)
-    if lava:
-        wall = rock_material("lining", dict(pal, rock=(0x2a211e, 0x6e5a4e), cover=0x4a3c35), bump=1.0)
-        grid_mesh("lining", cols, wall, lambda co, n: 0.0)
-    else:
-        wall = textured("lining", 0x4d4a45, 0x8b877e, scale=0.8, bump=0.35, rough=0.9, detail=11.0)
-        grid_mesh("lining", cols, wall, lambda co, n: 0.0)
-    rib = M("rib", 0x6a4a36 if lava else 0x8e8a82, 0.75, metal=0.3 if lava else 0.0)
-    dark = M("idark", 0x161412, 0.9)
-    spacing = 5.0
-    n = max(2, int(w / spacing))
+    grid_mesh("lining", cols, material, lambda co, n: 0.0)
+
+
+def road(w):
+    slab("road", (0, 0.4, 0.2), (w, 2.0, 0.4), M("road", 0x2b2927, 0.85), 0.03)
+    slab("kerb", (0, -0.62, 0.44), (w, 0.2, 0.14), M("kerb", 0x8d877c, 0.8), 0.02)
+    slab("lane", (0, -0.63, 0.2), (w, 0.04, 0.07), M("lane", 0xb9a04a, 0.6), 0.0)
+
+
+def interior_cave(w, h, pal, seed):
+    """lava tube: raw rock with glowing cracks, rusty steel arches, red lamps"""
+    wall = rock_material("lining", dict(pal, rock=(0x2a1f1c, 0x6e5446), cover=0x4a3c35), bump=1.0)
+    lining(w, h, wall, 2.0, 0.34, seed)
+    rng = hexrand(int(seed * 100))
+    glow = M("crack", 0xff5a1e, 0.4, emit=0xff5a1e, strength=5.0)
+    for _ in range(int(w / 2.6)):
+        x, z = rng.uniform(-w / 2, w / 2), rng.uniform(0.6, h * 0.8)
+        pts = [(x, 0.9, z)]
+        for k in range(3):
+            x += rng.uniform(0.15, 0.5)
+            z += rng.uniform(-0.45, 0.45)
+            pts.append((x, 0.9, z))
+        for a, b in zip(pts, pts[1:]):
+            tube("crack", [a, b], 0.035, glow, 3)
+        area_light((x, 0.2, z), 14, (1.0, 0.35, 0.1), 0.6, 0)
+    rib = M("rib", 0x7a4a32, 0.7, metal=0.5)
+    n = max(2, int(w / 4.2))
     for i in range(n + 1):
         x = -w / 2 + w * i / n
         pts = []
         for k in range(9):
             z = h * k / 8
             t = z / h * 2 - 1
-            pts.append((x, 2.2 - 2.0 * t ** 4 - 0.35, z))
-        tube("rib", pts, 0.22 if lava else 0.3, rib, 4)
+            pts.append((x + rng.uniform(-0.1, 0.1), 0.75 - 0.5 * t ** 4, z))
+        tube("rib", pts, 0.17, rib, 4)
+        if i < n and i % 2 == 0:
+            mx = x + w / n / 2
+            prim("sphere", "lamp", (mx, 0.5, h - 0.55), (0.45, 0.3, 0.3), mats=[M("redlamp", 0xff7a3a, 0.3, emit=0xff6a28, strength=8)])
+            area_light((mx, -0.2, h - 1.0), 90, (1.0, 0.48, 0.2), 1.2)
+    slab("floor", (0, 0.4, 0.2), (w, 2.0, 0.4), textured("cfloor", 0x1f1a18, 0x4a3d35, scale=1.6, bump=1.0), 0.03)
+
+
+def interior_gallery(w, h, pal, seed):
+    """avalanche gallery: concrete columns with open bays onto the snowy slope in daylight"""
+    sky = M("daysky", 0x9fc4e4, 1.0, emit=0x9fc4e4, strength=0.9)
+    snow = M("daysnow", 0xe9f1f8, 1.0, emit=0xe9f1f8, strength=0.75)
+    far = M("dayfar", 0x7d9ab5, 1.0, emit=0x7d9ab5, strength=0.8)
+    slab("outside", (0, 3.2, h / 2), (w, 0.1, h), sky, 0.0)
+    rng = hexrand(int(seed * 100))
+    x = -w / 2 - 2
+    while x < w / 2:
+        top = rng.uniform(h * 0.35, h * 0.7)
+        poly_slab("peak", [(x, 0), (x + 3.4, top), (x + 6.8, 0)], 3.0, 0.05, far)
+        x += rng.uniform(2.5, 4.5)
+    poly_slab("slope", [(-w / 2, 0), (-w / 2, h * 0.33)] + [(-w / 2 + w * i / 16, h * (0.2 + 0.14 * math.sin(i * 1.3))) for i in range(1, 16)] +
+              [(w / 2, h * 0.28), (w / 2, 0)], 2.85, 0.05, snow)
+    conc = textured("gconc", 0x77736b, pal["conc"], scale=1.2, bump=0.35, rough=0.9, detail=11.0)
+    dark = M("gdark", 0x4a4742, 0.9)
+    n = max(2, int(round(w / 4.6)))
+    for i in range(n + 1):
+        x = -w / 2 + w * i / n
+        slab("column", (x, 0.5, h / 2), (1.05, 0.7, h), conc, 0.08)
+        poly_slab("haunch", [(x - 1.2, h - 0.7), (x + 1.2, h - 0.7), (x + 0.55, h - 1.7), (x - 0.55, h - 1.7)], 0.3, 0.5, conc)
+        slab("foot", (x, 0.25, 0.75), (1.4, 0.8, 0.5), dark, 0.05)
+    slab("beam", (0, 0.2, h - 0.35), (w, 1.0, 0.75), conc, 0.05)
+    slab("parapet", (0, 0.55, 0.95), (w, 0.4, 1.1), conc, 0.05)
+    tube("handrail", [(-w / 2, 0.1, 1.75), (w / 2, 0.1, 1.75)], 0.06, dark, 3)
+    road(w)
+
+
+def interior_vault(w, h, pal, seed):
+    """old summit tunnel: brick vault between stone pilasters, yellow sodium lamps"""
+    brick = ashlar("vbrick", 0x5e3426, 0x92533a, 0.46, 0.16, 0x7a6556)
+    lining(w, h, brick, 2.0)
+    stone = ashlar("vstone", 0x6f665a, 0xa59a88, 0.8, 0.36, 0x5a5248)
+    dark = M("vdark", 0x171412, 0.9)
+    n = max(2, int(round(w / 5.4)))
+    for i in range(n + 1):
+        x = -w / 2 + w * i / n
+        pts = []
+        for k in range(9):
+            z = h * k / 8
+            t = z / h * 2 - 1
+            pts.append((x, 2.2 - 2.0 * t ** 4 - 0.3, z))
+        tube("pilaster", pts, 0.42, stone, 6)
         if i < n:
             mx = x + w / n / 2
-            if i % 2 == 1:                     # escape niche with a green sign
-                slab("niche", (mx, 1.75, h * 0.28), (1.5, 0.3, h * 0.34), dark, 0.05)
-                slab("sign", (mx, 1.55, h * 0.49), (0.8, 0.05, 0.28), M("exit", 0x2fae62, 0.4, emit=0x2fae62, strength=1.6), 0.01)
-            slab("lamp", (mx, 0.55, h - 0.55), (1.3, 0.25, 0.16), M("tl", 0xffd9a0, 0.4, emit=0xffc37a, strength=9), 0.03)
-            ld = bpy.data.lights.new("pool", "AREA")
-            ld.energy = 130
-            ld.color = (1.0, 0.72, 0.42)
-            ld.size = 1.4
-            o = bpy.data.objects.new("pool", ld)
-            o.location = (mx, -0.2, h - 1.0)
-            o.rotation_euler = (math.radians(35), 0, 0)
-            link(o)
-    for k, z in enumerate((h * 0.66, h * 0.7)):
-        tube("cable", [(-w / 2, 1.5, z), (w / 2, 1.5, z)], 0.05, dark, 3)
-    slab("road", (0, 0.4, 0.2), (w, 2.0, 0.4), M("road", 0x2b2927, 0.85), 0.03)
-    slab("kerb", (0, -0.62, 0.44), (w, 0.2, 0.14), M("kerb", 0x8d877c, 0.8), 0.02)
-    slab("lane", (0, -0.63, 0.2), (w, 0.04, 0.07), M("lane", 0xb9a04a, 0.6), 0.0)
+            if i % 3 == 1:                      # refuge niche
+                poly_slab("niche", [(mx - 0.8, 0.4), (mx + 0.8, 0.4), (mx + 0.8, h * 0.42), (mx, h * 0.52), (mx - 0.8, h * 0.42)], 1.7, 0.2, dark)
+            prim("sphere", "lamp", (mx, 0.55, h - 0.7), (0.62, 0.3, 0.34), mats=[M("sodium", 0xffc53a, 0.3, emit=0xffb21e, strength=9)])
+            area_light((mx, -0.1, h - 1.1), 120, (1.0, 0.7, 0.2), 1.2)
+    for z in (h * 0.7,):
+        tube("cable", [(-w / 2, 1.2, z), (w / 2, 1.2, z)], 0.05, dark, 3)
+    road(w)
+
+
+def interior(w_u, h_u, pal, seed):
+    """back wall of a tunnel in the style of the Einsatz"""
+    {"cave": interior_cave, "gallery": interior_gallery, "vault": interior_vault}[pal["style"]](w_u * U, h_u * U, pal, seed)
+
+
+# ---------------------------------------------------------------- narrow places
+
+# One picture per side; the game cuts the part next to the free edge to the height of the narrow place, so the free
+# edge (top of a floor block, bottom of a hanging one) carries the warning stripes.
+NARROW_W, NARROW_H = 60, 130
+
+
+def narrow(pal, hanging, seed):
+    w, h = NARROW_W * U, NARROW_H * U
+    style = pal["style"]
+    if style == "cave":
+        body = rock_material("nrock", dict(pal, rock=(0x3a2c26, 0x8a6a56), cover=0x4a3c35), bump=1.0)
+    elif style == "gallery":
+        body = textured("nconc", 0x8a867e, 0xc4c0b6, scale=1.3, bump=0.35, rough=0.9, detail=10.0) if hanging \
+            else textured("nsnow", 0xc9d8e6, 0xf6fafd, scale=0.9, bump=0.6, rough=0.8, detail=9.0)
+    else:
+        body = ashlar("nstone", 0x6f665a, 0xb0a490, 0.8, 0.34, 0x4f483f)
+    rng = hexrand(int(seed * 10) + hanging)
+    if style == "cave":
+        # a jagged tooth of rock: boulders, the free edge rounded off
+        grid = []
+        nx, nz = 26, 56
+        for i in range(nx + 1):
+            x = -w / 2 + w * i / nx
+            col = []
+            for k in range(nz + 1):
+                z = h * k / nz
+                y = 0.5 - relief(x * 2.0, z * 2.0, seed + 3) * 0.28
+                col.append((x * (1 - 0.04 * noise.noise((z * 2.1, seed, 0.3))), y, z))
+            grid.append(col)
+        grid_mesh("tooth", grid, body, lambda co, n: 0.0)
+    else:
+        slab("block", (0, 0.1, h / 2), (w, 0.8, h), body, 0.18)
+        if style == "vault":
+            for sx in (-1, 1):
+                slab("strap", (sx * (w / 2 - 0.45), -0.34, h / 2), (0.24, 0.08, h), M("iron", 0x2e2a27, 0.5, metal=0.7), 0.02)
+        elif not hanging:
+            for _ in range(14):
+                prim("sphere", "lump", (rng.uniform(-w / 2 + 0.3, w / 2 - 0.3), -0.2, rng.uniform(0.3, h - 0.6)), (rng.uniform(0.6, 1.3), 0.5, rng.uniform(0.35, 0.8)), mats=[body], seg=14, rings=8)
+    z0, z1 = (0.0, 0.5) if hanging else (h - 0.5, h)
+    slab("edgeback", (0, -0.55, (z0 + z1) / 2), (w, 0.1, z1 - z0), M("hb", 0x1d1b19, 0.6), 0.03)
+    hazard_stripes(w - 0.1, z0 + 0.06, z1 - 0.06, -0.62, 0.62)
 
 
 def jamb(h_u, pal):
@@ -357,16 +491,17 @@ def jamb(h_u, pal):
 
 # ---------------------------------------------------------------- bridges
 
-# Over an underpass there is no way (the span is solid up to the flight ceiling), so each bridge is a structure that
-# visibly closes the sky above its deck: tiers of blind arches (masonry) or a tall braced truss with netting behind.
+# A bridge is a low open deck: the picture is exactly the solid of the game (`Passage.deckThickness`, 40 units =
+# 2.5 m above the underside), so the sky stays visible behind, above and through the parapet.
+
+DECK_UNITS = 40
 
 MASONRY = {
-    "stone": dict(block=((0x8f7f68, 0xc9b999), 0xd9cdb2), mortar=0x6e6252, infill=(0x6d6050, 0x93826a), brick=False),
-    "brick": dict(block=((0x6e3526, 0xa8583a), 0xc7b29a), mortar=0x8a735f, infill=(0x4a281f, 0x71402e), brick=True),
+    "stone": dict(block=((0x8f7f68, 0xc9b999), 0xd9cdb2), mortar=0x6e6252, brick=False),
+    "brick": dict(block=((0x6e3526, 0xa8583a), 0xc7b29a), mortar=0x8a735f, brick=True),
 }
 BRIDGE_KIND = {("altstadt", "viadukt"): "stone", ("staudamm", "eisenbahnbruecke"): "brick",
                ("staudamm", "holzbruecke"): "timber", ("hochwasser", "bruecke"): "steel"}
-ARCH_TIER = 8.4          # metres from cornice to cornice
 
 
 def ashlar(name, c1, c2, bw, bh, mortar):
@@ -408,56 +543,35 @@ def poly_slab(name, pts, y, depth, material):
     return mesh_obj(name, bm, [material])
 
 
-def arch_ring(cx, spring, r, ring, y, depth, material, stones=11):
-    """the voussoirs of a round arch"""
-    for i in range(stones):
-        a0, a1 = math.pi * i / stones + 0.006, math.pi * (i + 1) / stones - 0.006
-        pts = [(cx + math.cos(a) * rr, spring + math.sin(a) * rr)
-               for a, rr in ((a0, r), (a0, r + ring), (a1, r + ring), (a1, r))]
-        poly_slab("voussoir", pts, y - (0.06 if i == stones // 2 else 0.0), depth, material)
-
-
-def masonry_bridge(w_u, h_u, kind):
+def masonry_deck(w, kind):
     st = MASONRY[kind]
-    w, h = w_u * U, h_u * U
     c1, c2 = st["block"][0]
-    bw, bh = (0.42, 0.14) if st["brick"] else (1.1, 0.5)
+    bw, bh = (0.42, 0.14) if st["brick"] else (1.1, 0.4)
     face = ashlar("face", c1, c2, bw, bh, st["mortar"])
-    infill = ashlar("infill", st["infill"][0], st["infill"][1], bw, bh, st["mortar"])
     trim = textured("trim", c1, st["block"][1], scale=2.0, bump=0.4, rough=0.85)
-    slab("wall", (0, 0.45, h / 2), (w - 0.1, 0.5, h), infill, 0.0)          # closed wall behind every arch
-    deck_h = 2.0
-    slab("deck", (0, -0.1, deck_h / 2), (w, 1.1, deck_h), face, 0.05)
-    slab("deckcap", (0, -0.35, deck_h + 0.18), (w, 1.3, 0.36), trim, 0.06)
-    slab("decklip", (0, -0.45, 0.14), (w, 0.9, 0.28), trim, 0.04)
-    n = max(2, int(round(w / 6.5)))
-    bay = w / n
-    pier = 1.15
-    r = (bay - pier) / 2 - 0.35
-    z = deck_h + 0.36
-    tier = 0
-    while z < h:
-        top = z + ARCH_TIER
-        spring = top - 0.9 - r - 0.55
-        for i in range(n + 1):
-            x = -w / 2 + i * bay
-            half = pier / 2
-            px = max(-w / 2 + half, min(w / 2 - half, x))
-            slab("pier", (px, -0.15, z + ARCH_TIER / 2), (pier, 0.8, ARCH_TIER), face, 0.05)
-            slab("impost", (px, -0.3, spring), (pier + 0.35, 0.95, 0.28), trim, 0.04)
-        for i in range(n):
-            cx = -w / 2 + (i + 0.5) * bay
-            arch_ring(cx, spring, r, 0.55, -0.63, 0.75, trim)
-            # spandrel: everything above the arch up to the cornice
-            outer = r + 0.55
-            arc = [(cx + math.cos(math.pi * k / 24) * outer, spring + math.sin(math.pi * k / 24) * outer) for k in range(25)]
-            pts = [(cx + bay / 2, spring), (cx + bay / 2, top), (cx - bay / 2, top), (cx - bay / 2, spring)] + arc[::-1]
-            poly_slab("spandrel", pts, -0.3, 0.55, face)
-            if tier % 2 == 1:        # a few small windows in the infill, for scale
-                slab("slit", (cx, 0.18, spring - 0.5), (0.45, 0.1, 1.4), M("slit", 0x1e1a16, 0.9), 0.03)
-        slab("cornice", (0, -0.45, top - 0.18), (w, 1.2, 0.36), trim, 0.06)
-        z = top
-        tier += 1
+    slab("deck", (0, -0.1, 0.72), (w, 1.0, 1.0), face, 0.04)
+    slab("lip", (0, -0.35, 0.13), (w, 1.1, 0.26), trim, 0.05)
+    slab("cornice", (0, -0.45, 1.33), (w, 1.3, 0.24), trim, 0.06)
+    # corbels under the cornice
+    n = max(2, int(w / 1.2))
+    for i in range(n + 1):
+        x = -w / 2 + 0.2 + (w - 0.4) * i / n
+        slab("corbel", (x, -0.7, 1.12), (0.22, 0.3, 0.2), trim, 0.03)
+    # open parapet: balusters (round for stone, brick piers for the viaduct) with sky between them
+    step = 1.5 if st["brick"] else 0.52
+    n = max(2, int(w / step))
+    for i in range(n + 1):
+        x = -w / 2 + 0.16 + (w - 0.32) * i / n
+        if st["brick"]:
+            slab("pillar", (x, -0.35, 1.82), (0.42, 0.45, 0.76), face, 0.03)
+        else:
+            prim("cyl", "baluster", (x, -0.45, 1.8), (0.17, 0.17, 0.74), mats=[trim], seg=10)
+            prim("sphere", "belly", (x, -0.45, 1.68), (0.27, 0.27, 0.34), mats=[trim], seg=10, rings=8)
+    slab("rail", (0, -0.4, 2.33), (w, 0.7, 0.3), trim, 0.07)
+    posts = max(1, int(round(w / 5.0)))
+    for i in range(posts + 1):
+        x = max(-w / 2 + 0.25, min(w / 2 - 0.25, -w / 2 + w * i / posts))
+        slab("newel", (x, -0.55, 1.95), (0.46, 0.55, 1.02), face, 0.05)
 
 
 def beam(name, a, b, size, y, depth, material):
@@ -469,108 +583,67 @@ def beam(name, a, b, size, y, depth, material):
     return poly_slab(name, pts, y, depth, material)
 
 
-def netting(w, z0, z1, colour):
-    """a thin veil behind the truss, so it reads as one closed structure"""
-    m = mat("veil%x" % colour, colour, rough=1.0, alpha=0.5)
-    poly_slab("veil", [(-w / 2 + 0.15, z0), (w / 2 - 0.15, z0), (w / 2 - 0.15, z1), (-w / 2 + 0.15, z1)], 1.4, 0.02, m)
-
-
 def rivets(x, z, material):
     prim("sphere", "rivet", (x, -0.75, z), (0.13, 0.08, 0.13), mats=[material], seg=8, rings=6)
 
 
-def steel_bridge(w_u, h_u):
-    w, h = w_u * U, h_u * U
+def steel_deck(w):
     paint = textured("paint", 0x466058, 0x6f8c80, scale=0.9, bump=0.15, rough=0.5)
-    back = M("paint-back", 0x2f423d, 0.6, metal=0.2)
     plate = textured("plate", 0x3c544c, 0x607c71, scale=1.4, bump=0.2, rough=0.55)
     knob = M("knob", 0x8da297, 0.35, metal=0.6)
     rust = M("rust", 0x7a4a30, 0.8)
-    netting(w, 2.2, h, 0x34453f)
     # plate girder under the roadway
-    slab("web", (0, -0.1, 1.15), (w, 0.8, 2.1), plate, 0.02)
-    for z in (0.12, 2.22):
-        slab("flange", (0, -0.35, z), (w, 1.1, 0.24), paint, 0.03)
-    n = int(w / 1.3)
+    slab("web", (0, -0.1, 0.74), (w, 0.8, 1.2), plate, 0.02)
+    for z in (0.12, 1.38):
+        slab("flange", (0, -0.35, z), (w, 1.1, 0.22), paint, 0.03)
+    n = int(w / 1.2)
     for i in range(n + 1):
         x = -w / 2 + 0.1 + (w - 0.2) * i / n
-        slab("stiffener", (x, -0.55, 1.15), (0.16, 0.14, 1.9), paint, 0.01)
-        for z in (0.12, 2.22):
+        slab("stiffener", (x, -0.55, 0.75), (0.14, 0.14, 1.06), paint, 0.01)
+        for z in (0.12, 1.38):
             rivets(x, z, knob)
     rng = hexrand(8)
     for i in range(9):
-        slab("run", (rng.uniform(-w / 2 + 0.4, w / 2 - 0.4), -0.52, rng.uniform(0.6, 1.3)), (rng.uniform(0.05, 0.14), 0.02, rng.uniform(0.5, 1.1)), rust, 0.0)
-    # truss above the roadway
-    cols = max(2, int(round(w / 5.0)))
-    xs = [-w / 2 + 0.35 + (w - 0.7) * i / cols for i in range(cols + 1)]
-    tier = 5.2
-    z = 2.34
-    while z < h:
-        top = z + tier
-        for a, b in zip(xs, xs[1:]):
-            beam("d1", (a, z), (b, top), 0.34, -0.45, 0.28, paint)
-            beam("d2", (a, top), (b, z), 0.34, -0.15, 0.28, paint)
-            mx = (a + b) / 2
-            poly_slab("gusset", [(mx - 0.4, z + tier / 2), (mx, z + tier / 2 - 0.4), (mx + 0.4, z + tier / 2), (mx, z + tier / 2 + 0.4)], -0.62, 0.15, plate)
-            rivets(mx, z + tier / 2, knob)
-            # a second truss further back, half a bay over: depth
-            beam("b1", (mx, z), (mx + (b - a) / 2, z + tier / 2), 0.22, 0.8, 0.2, back)
-            beam("b2", (mx, z), (mx - (b - a) / 2, z + tier / 2), 0.22, 0.8, 0.2, back)
-            beam("b3", (mx - (b - a) / 2, z + tier / 2), (mx, top), 0.22, 0.8, 0.2, back)
-            beam("b4", (mx + (b - a) / 2, z + tier / 2), (mx, top), 0.22, 0.8, 0.2, back)
-        slab("chord", (0, -0.35, top), (w, 0.6, 0.36), paint, 0.03)
-        for x in xs:
-            slab("post", (x, -0.4, z + tier / 2), (0.55, 0.55, tier), paint, 0.04)
-            poly_slab("joint", [(x - 0.55, top - 0.4), (x + 0.55, top - 0.4), (x + 0.3, top + 0.45), (x - 0.3, top + 0.45)], -0.72, 0.1, plate)
-            for dz in (-0.2, 0.2):
-                rivets(x - 0.18, top + dz, knob)
-                rivets(x + 0.18, top + dz, knob)
-        z = top
+        slab("run", (rng.uniform(-w / 2 + 0.4, w / 2 - 0.4), -0.52, rng.uniform(0.5, 0.9)), (rng.uniform(0.05, 0.12), 0.02, rng.uniform(0.3, 0.7)), rust, 0.0)
+    # open railing above the roadway
+    posts = max(2, int(w / 1.9))
+    for i in range(posts + 1):
+        x = -w / 2 + 0.1 + (w - 0.2) * i / posts
+        slab("post", (x, -0.45, 1.98), (0.13, 0.13, 1.0), paint, 0.02)
+    for z in (1.96, 2.43):
+        tube("rail", [(-w / 2, -0.5, z), (w / 2, -0.5, z)], 0.065, paint, 4)
 
 
-def timber_bridge(w_u, h_u):
-    w, h = w_u * U, h_u * U
+def timber_deck(w):
     woods = [textured("wood%d" % i, c1, c2, scale=2.0, stretch=(2.4, 2.4, 0.5), bump=0.5, rough=0.9, detail=9.0)
              for i, (c1, c2) in enumerate(((0x4e3522, 0x86603c), (0x5a3f29, 0x9a734a)))]
-    back = M("wood-back", 0x33241a, 0.95)
     iron = M("iron", 0x3a3633, 0.5, metal=0.7)
-    netting(w, 2.0, h, 0x34261c)
     rng = hexrand(21)
-    # deck: two stringers and the plank ends
-    slab("stringer", (0, -0.25, 0.42), (w, 0.7, 0.84), woods[0], 0.08)
+    slab("stringer", (0, -0.25, 0.38), (w, 0.7, 0.76), woods[0], 0.08)
     x = -w / 2 + 0.2
     while x < w / 2 - 0.2:
-        slab("plank", (x, -0.55, 1.08 + rng.uniform(-0.03, 0.03)), (0.34, 0.7, 0.46), woods[rng.randrange(2)], 0.04)
+        slab("plank", (x, -0.55, 1.02 + rng.uniform(-0.03, 0.03)), (0.34, 0.7, 0.42), woods[rng.randrange(2)], 0.04)
         x += 0.4
-    slab("rail", (0, -0.35, 1.5), (w, 0.55, 0.38), woods[1], 0.06)
-    cols = max(2, int(round(w / 3.8)))
-    xs = [-w / 2 + 0.35 + (w - 0.7) * i / cols for i in range(cols + 1)]
-    tier = 4.4
-    z = 1.7
-    k = 0
-    while z < h:
-        top = z + tier
-        for i, (a, b) in enumerate(zip(xs, xs[1:])):
-            beam("brace", (a, z + 0.15), (b, top - 0.15), 0.3, -0.3 - 0.02 * i, 0.2, woods[(i + k) % 2])
-            beam("brace2", (a, top - 0.15), (b, z + 0.15), 0.3, -0.02 + 0.01 * i, 0.2, woods[(i + k + 1) % 2])
-            beam("back", ((a + b) / 2, z), ((a + b) / 2 + rng.uniform(-0.2, 0.2), top), 0.3, 0.8, 0.3, back)
-            beam("backh", (a, z + tier / 2), (b, z + tier / 2 + rng.uniform(-0.15, 0.15)), 0.22, 0.9, 0.2, back)
-            prim("sphere", "bolt", ((a + b) / 2, -0.52, z + tier / 2), (0.2, 0.1, 0.2), mats=[iron], seg=8, rings=6)
-        slab("cap", (0, -0.45, top), (w, 0.5, 0.42), woods[k % 2], 0.07)
-        for x in xs:
-            prim("cyl", "post", (x + rng.uniform(-0.04, 0.04), -0.35, z + tier / 2), (0.56, 0.56, tier), mats=[woods[rng.randrange(2)]], seg=10)
-            slab("strap", (x, -0.72, top), (0.62, 0.06, 0.5), iron, 0.01)
-        z = top
-        k += 1
+    n = max(2, int(w / 2.2))
+    xs = [-w / 2 + 0.14 + (w - 0.28) * i / n for i in range(n + 1)]
+    for a, b in zip(xs, xs[1:]):
+        beam("brace", (a, 1.28), (b, 2.22), 0.13, -0.42, 0.12, woods[0])
+        beam("brace2", (a, 2.22), (b, 1.28), 0.13, -0.34, 0.12, woods[0])
+    for x in xs:
+        slab("post", (x, -0.5, 1.82), (0.24, 0.24, 1.2), woods[rng.randrange(2)], 0.04)
+        prim("sphere", "bolt", (x, -0.75, 0.45), (0.2, 0.1, 0.2), mats=[iron], seg=8, rings=6)
+    slab("rail", (0, -0.55, 2.36), (w, 0.35, 0.24), woods[1], 0.06)
 
 
 def bridge(w_u, h_u, kind):
+    # the deck reaches the middle of the piers (6 units beyond each end of the passage)
+    w = (w_u - 32 + 12) * U
     if kind in MASONRY:
-        masonry_bridge(w_u, h_u, kind)
+        masonry_deck(w, kind)
     elif kind == "timber":
-        timber_bridge(w_u, h_u)
+        timber_deck(w)
     else:
-        steel_bridge(w_u, h_u)
+        steel_deck(w)
 
 
 def bridge_pier(w_u, h_u, kind):
@@ -627,11 +700,11 @@ def build_masses(preview):
             continue
         key = "%s-%s" % (m["id"], p["id"])
         w = p["x1"] - p["x0"]
-        h_u = m["world"]["ceiling"] - p["roof"] + 12
+        h_u = m["world"]["ceiling"] - p["roof"] + 12 if p["kind"] == "tunnel" else DECK_UNITS
         if p["kind"] != "tunnel":
             kind = BRIDGE_KIND.get((m["id"], p["id"]), "stone")
             shoot(os.path.join(DIR, "mass-%s.png" % key), w + 32, h_u, lambda: bridge(w + 32, h_u, kind),
-                  samples=smp, key_rot=(55, 0, -42), key_energy=3.8, fill=0.9, sky=0.9)
+                  samples=smp, scale=3, key_rot=(55, 0, -42), key_energy=3.8, fill=0.9, sky=0.9)
             shoot(os.path.join(DIR, "pier-%s.png" % key), 44, p["roof"] + 40, lambda: bridge_pier(44, p["roof"] + 40, kind),
                   samples=smp, key_rot=(60, 0, -42), key_energy=3.4, sky=0.9)
             continue
@@ -648,6 +721,9 @@ def build_masses(preview):
         shoot(os.path.join(DIR, "interior-%s.png" % key), w, gap, lambda: interior(w, gap, pal, seed),
               samples=smp * 2, key_rot=(75, 0, -30), key_energy=0.25, fill=0.15, sky=0.22)
         shoot(os.path.join(DIR, "jamb-%s.png" % key), 26, gap, lambda: jamb(gap, pal), samples=smp, key_energy=3.0, sky=0.8)
+        for side, hanging in (("floor", 0), ("roof", 1)):
+            shoot(os.path.join(DIR, "narrow-%s-%s.png" % (m["id"], side)), NARROW_W, NARROW_H, lambda: narrow(pal, hanging, seed),
+                  samples=smp, scale=3, key_rot=(52, 0, -42), key_energy=3.4, fill=1.2, sky=1.0)
 
 
 # ---------------------------------------------------------------- shutter parts

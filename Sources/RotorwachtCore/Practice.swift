@@ -14,15 +14,15 @@ public struct PracticeCourse: Equatable, Sendable {
 
 public enum Practice {
     public static let courses: [PracticeCourse] = [
-        PracticeCourse(id: "unterfuehrung", title: "Unterführung", hint: "Unter der Brücke hindurch, Decke nicht berühren.", missionID: "altstadt", startX: 6350),
+        PracticeCourse(id: "unterfuehrung", title: "Brücke unterfliegen", hint: "Unten durch gibt Bonuspunkte, die Decke nicht berühren.", missionID: "altstadt", startX: 6350),
         PracticeCourse(id: "tunnel", title: "Tunnel mit Shuttern", hint: "Gelb warnt, Rot ist zu. Im Tor steckenbleiben verliert den Hubschrauber.", missionID: "vulkan", startX: 6900),
         PracticeCourse(id: "galerie", title: "Lawinengalerie", hint: "Shutter im Wind, dazu Lawinen vor dem Tunnel.", missionID: "gebirge", startX: 6800),
-        PracticeCourse(id: "bruecke", title: "Brücke über der Flut", hint: "Die Flut verengt die Öffnung unter der Brücke.", missionID: "hochwasser", startX: 4300),
+        PracticeCourse(id: "bruecke", title: "Brücke über der Flut", hint: "Die Flut verengt die Öffnung. Drüber geht immer.", missionID: "hochwasser", startX: 4300),
         PracticeCourse(id: "blitze", title: "Blitze", hint: "Roter Strahl, dann zur Seite fliegen.", missionID: "kueste", startX: 3000),
         PracticeCourse(id: "salven", title: "Trümmer und Nachbeben", hint: "Trümmer fallen, Plätze werden gesperrt.", missionID: "altstadt", startX: 2300),
-        PracticeCourse(id: "lava", title: "Lava und Lavabrocken", hint: "Gestrichelte Bahnen zeigen die Brocken.", missionID: "vulkan", startX: 4400),
+        PracticeCourse(id: "lava", title: "Lava und Lavabrocken", hint: "Gestrichelte Bahnen zeigen die Brocken. Wasser lässt die Lava erstarren.", missionID: "vulkan", startX: 4400),
         PracticeCourse(id: "lawine", title: "Lawinen und Seilwinde", hint: "Schwebe ruhig über dem Vorsprung, das Seil zieht hoch.", missionID: "gebirge", startX: 3700),
-        PracticeCourse(id: "flutwelle", title: "Flutwelle und Brücken", hint: "Unter den Brücken hindurch, die Welle kommt von hinten.", missionID: "staudamm", startX: 2800),
+        PracticeCourse(id: "flutwelle", title: "Flutwelle und Brücken", hint: "Die Welle kommt von hinten. Die Brücken kannst du über- oder unterfliegen.", missionID: "staudamm", startX: 2800),
         PracticeCourse(id: "eis", title: "Vereisung", hint: "Eis macht träge, an der Straßenmeisterei taut es ab.", missionID: "pass", startX: 3300),
         PracticeCourse(id: "sandsturm", title: "Sandsturm", hint: "Wenig Sicht, starker Wind: ruhig und hoch fliegen.", missionID: "wueste", startX: 4800),
         PracticeCourse(id: "deck", title: "Schwankende Decks", hint: "Sanft aufsetzen, der Hubschrauber fährt mit der Fläche.", missionID: "bohrinsel", startX: 6500),

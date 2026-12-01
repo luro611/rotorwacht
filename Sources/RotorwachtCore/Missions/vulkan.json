@@ -4,9 +4,9 @@
  "hazard": "volcano",
  "look": "volcano",
  "tagline": "Asche und Lava",
- "summary": "Asche nimmt die Sicht, Lavabrocken fliegen in Bögen, ein Lavastrom kriecht hangab. Der Treibstoff ist knapp, ein Tunnel hat Shutter.",
+ "summary": "Asche nimmt die Sicht, Lavabrocken fliegen in Bögen, ein Lavastrom kriecht hangab und lässt sich mit Wasser zum Erstarren bringen. Der Treibstoff ist knapp, ein Tunnel hat Shutter.",
  "title": "Vulkanausbruch auf der Insel",
- "briefing": "Der Vulkan ist ausgebrochen. Ascheregen nimmt die Sicht, Lavabrocken fliegen in hohen Bögen aus dem Krater (die Flugbahn wird angezeigt), und ein Lavastrom läuft den Osthang hinab auf die Siedlungen zu. Wo er hinkommt, ist alles verloren, hole zuerst die obersten Orte. Der Treibstoff ist knapp: Auf der Westseite wartet ein Außenposten zum Tanken.",
+ "briefing": "Der Vulkan ist ausgebrochen. Ascheregen nimmt die Sicht, Lavabrocken fliegen in hohen Bögen aus dem Krater (die Flugbahn wird angezeigt), und ein Lavastrom läuft den Osthang hinab auf die Siedlungen zu. Wo er hinkommt, ist alles verloren, hole zuerst die obersten Orte. Wasser aus dem Meer oder dem Lager (Leertaste) lässt die Lava für eine Weile erstarren: Dann kannst du dort wieder tief fliegen und landen. Der Treibstoff ist knapp: Auf der Westseite wartet ein Außenposten zum Tanken.",
  "world": {
   "width": 7800,
   "ceiling": 950
@@ -190,29 +190,7 @@
   }
  ],
  "passages": [
-  {
-   "id": "hangtunnel",
-   "kind": "tunnel",
-   "x0": 6060,
-   "x1": 6560,
-   "roof": 300,
-   "shutters": [
-    {
-     "x": 6085,
-     "period": 10,
-     "open": 6.0,
-     "phase": 0,
-     "warn": 1.5
-    },
-    {
-     "x": 6535,
-     "period": 10,
-     "open": 6.0,
-     "phase": 4.5,
-     "warn": 1.5
-    }
-   ]
-  }
+  {"id": "hangtunnel", "kind": "tunnel", "x0": 6060, "x1": 6560, "roof": 300, "shutters": [{"x": 6085, "period": 10, "open": 6.0, "phase": 0.0, "warn": 1.5}, {"x": 6535, "period": 10, "open": 6.0, "phase": 4.5, "warn": 1.5}], "narrows": [{"x0": 6180, "x1": 6225, "drop": 40}, {"x0": 6395, "x1": 6440, "rise": 36}], "levels": {"beginner": {"narrows": []}, "easy": {"narrows": [{"x0": 6290, "x1": 6345, "rise": 26}]}, "hard": {"narrows": [{"x0": 6180, "x1": 6225, "drop": 48}, {"x0": 6395, "x1": 6440, "rise": 44}]}, "pro": {"narrows": [{"x0": 6180, "x1": 6225, "drop": 55}, {"x0": 6395, "x1": 6440, "rise": 50}]}}}
  ],
  "obstacles": [
   {

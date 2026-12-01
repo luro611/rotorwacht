@@ -5,8 +5,17 @@ import Foundation
 public struct AutoPilot {
     /// Fight fires before rescuing anybody (used for demonstration screenshots).
     public var fireFirst = false
+    /// Fly under the bridges (for the bonus) instead of over them.
+    public var underBridges = false
     private let spec = HelicopterSpec.standard
-    public init(fireFirst: Bool = false) { self.fireFirst = fireFirst }
+    public init(fireFirst: Bool = false, underBridges: Bool = false) { self.fireFirst = fireFirst; self.underBridges = underBridges }
+
+    /// Highest thing to climb over on a stretch: obstacles, and bridges unless the pilot takes the way under them.
+    private func overTop(_ m: Mission, from x0: Double, to x1: Double) -> Double? {
+        let bridge = underBridges ? nil : m.bridgeTop(from: x0, to: x1)
+        guard let o = m.obstacleTop(from: x0, to: x1) else { return bridge }
+        return max(o, bridge ?? o)
+    }
 
     /// Seconds until a ground flow (lava, avalanche) reaches a rescue point, nil if none is on its way.
     private func flowEta(_ sim: MissionSimulation, point p: RescuePointSpec) -> Double? {
@@ -121,7 +130,7 @@ public struct AutoPilot {
         let wantY: Double
         if abs(dx) > 160 {
             let lo = min(h.x, p.x) - 80, hi = max(h.x, p.x) + 80
-            wantY = max(m.maxSurface(from: lo, to: hi) + 90, p.top + 90, (m.obstacleTop(from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
+            wantY = max(m.maxSurface(from: lo, to: hi) + 90, p.top + 90, (overTop(m, from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
         } else {
             wantY = max(floor, p.top + p.cableLength * 0.5)
         }
@@ -173,7 +182,7 @@ public struct AutoPilot {
         if h.vx < desiredVx - 12 { input.right = true } else if h.vx > desiredVx + 12 { input.left = true }
         let lo = min(h.x, targetX) - 80, hi = max(h.x, targetX) + 80
         let clear = abs(dx) > 250 ? m.maxSurface(from: lo, to: hi) + 90 : m.maxSurface(from: h.x - 70, to: h.x + 70) + 45
-        let over = (m.obstacleTop(from: abs(dx) > 250 ? lo : h.x - 70, to: abs(dx) > 250 ? hi : h.x + 70) ?? -1000) + Obstacle.clearMargin
+        let over = (overTop(m, from: abs(dx) > 250 ? lo : h.x - 70, to: abs(dx) > 250 ? hi : h.x + 70) ?? -1000) + Obstacle.clearMargin
         let wantY = max(clear, hoverY, over)
         let desiredVy = max(-110, min(110, (wantY - h.y) * 1.4))
         if desiredVy > h.vy + 8 { input.up = true } else if desiredVy < h.vy - 8 { input.down = true }
@@ -216,6 +225,9 @@ public struct AutoPilot {
     private static let stageDistance = 160.0
     private static let commitDistance = 130.0
     private static let crossSpeed = 190.0
+    private static let narrowSpeed = 130.0
+    private static let innerCommit = 90.0
+    private static let innerStage = 125.0
     private static let tailDistance = Passage.bodyHalfWidth + 30
 
     private func steer(_ sim: MissionSimulation, vx desiredVx: Double, y wantY: Double) -> PilotInput {
@@ -231,7 +243,7 @@ public struct AutoPilot {
     private func passageInput(_ sim: MissionSimulation, target: (x: Double, top: Double, pointIndex: Int?)) -> PilotInput? {
         let m = sim.mission, h = sim.heli
         let dir: Double = target.x > h.x ? 1 : -1
-        for (pi, p) in m.passageList.enumerated() {
+        for (pi, p) in m.passageList.enumerated() where p.isTunnel || underBridges {
             let entry = dir > 0 ? p.x0 : p.x1, exit = dir > 0 ? p.x1 : p.x0
             let before = (entry - h.x) * dir
             let past = (h.x - exit) * dir
@@ -240,44 +252,78 @@ public struct AutoPilot {
                 // Just out of the passage: climb slowly until the terrain ahead is cleared, then the normal flight takes over.
                 guard past < Self.tailDistance + 320 else { continue }
                 let lo = min(h.x, h.x + dir * 420) - 70, hi = max(h.x, h.x + dir * 420) + 70
-                let need = max(m.maxSurface(from: lo, to: hi) + 70, target.top + 70, (m.obstacleTop(from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
+                let need = max(m.maxSurface(from: lo, to: hi) + 70, target.top + 70, (overTop(m, from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
                 if h.y < need - 15 { return steer(sim, vx: dir * 70, y: need) }
                 continue
             }
             let floor = sim.passageFloor(pi)
             let limit = p.shutterList.compactMap(\.gap).min().map { floor + $0 } ?? p.roof
-            var y = p.corridorY(floor: floor, upTo: limit)
+            var top = min(p.roof, limit), bottom = floor
+            // The next narrow place not yet behind: keep the height that fits it.
+            let narrow = p.narrowList
+                .filter { ((dir > 0 ? $0.x1 : $0.x0) - h.x) * dir > -(Passage.bodyHalfWidth + 4) }
+                .min { ((dir > 0 ? $0.x0 : $0.x1) - h.x) * dir < ((dir > 0 ? $1.x0 : $1.x1) - h.x) * dir }
+            let close = narrow.map { ((dir > 0 ? $0.x0 : $0.x1) - h.x) * dir < 200 } ?? false
+            if close, let n = narrow { bottom += n.riseBy; top = min(top, p.roof - n.dropBy) }
+            var y = bottom + max(min(14, (top - bottom - Passage.heliHeight) / 2), (top - bottom - Passage.heliHeight) / 2)
             // A ground flow in front of the doors: fly and wait as high as the opening allows.
             let hot = m.flowList.enumerated().filter { fi, f in
                 guard let s = sim.hz.flows[fi].span else { return false }
                 return (f.kind == "lava" || f.kind == "surge") && s.hi > min(entry - dir * 260, exit) && s.lo < max(entry - dir * 260, exit)
             }
-            if let h = hot.map(\.element.clearance).max() { y = max(y, min(floor + h + 4, min(p.roof, limit) - Passage.heliHeight - 12)) }
-            let inBand = h.y >= floor + 10 && h.y + Passage.heliHeight <= min(p.roof, limit) - 6
-            if before <= Self.commitDistance {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
+            if let c = hot.map(\.element.clearance).max() { y = max(y, min(floor + c + 4, top - Passage.heliHeight - 12)) }
+            let inBand = h.y >= bottom + 4 && h.y + Passage.heliHeight <= top - 4
+            let speed = p.narrowList.isEmpty ? Self.crossSpeed : Self.narrowSpeed
+            // In a narrow place that does not match the height yet: get the height first.
+            func advance() -> PilotInput {
+                if close, let n = narrow, !inBand, ((dir > 0 ? n.x0 : n.x1) - h.x) * dir < 90, ((dir > 0 ? n.x0 : n.x1) - h.x) * dir > Passage.bodyHalfWidth {
+                    return steer(sim, vx: 0, y: y)
+                }
+                return steer(sim, vx: dir * speed, y: y)
             }
-            let stage = entry - dir * Self.stageDistance
-            let launching = before <= Self.stageDistance + 40
-            if launching, inBand,
-               p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time) {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
-            }
-            // Already accelerating into a window: go on, with narrower margins (narrow windows on the highest level).
-            if p.shutterList.contains(where: { $0.open < 5 }), launching, inBand, h.vx * dir > 18, before > Self.commitDistance - 5,
-               p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, lead: 0.2, before: 0.85, after: 0.85) {
-                return steer(sim, vx: dir * Self.crossSpeed, y: y)
-            }
+            // Doors are taken one at a time: the next one ahead, with a place to wait before it.
+            let ahead = p.shutterList
+                .filter { ($0.x - h.x) * dir > -(Passage.bodyHalfWidth + Shutter.halfThickness) }
+                .sorted { ($0.x - h.x) * dir < ($1.x - h.x) * dir }
             // Wait at the staging point, descending to the corridor height once the ground allows it.
-            // Close to it only the ground under the skids counts, else a roof beside the spot keeps the pilot too high.
-            let near = !p.shutterList.isEmpty && abs(h.x - stage) < 45
-            let lo = near ? h.x - spec.halfWidth - 2 : min(h.x, stage) - 70
-            let hi = near ? h.x + spec.halfWidth + 2 : max(h.x, stage) + 70
-            let wantY = max(y, m.maxSurface(from: lo, to: hi) + (near ? 4 : 30))
-            var vx = max(-110, min(110, (stage - h.x) * 0.7))
-            // Do not stop short of the spot (the controller ignores small speed differences).
-            if abs(stage - h.x) > 8, abs(vx) < 30 { vx = stage > h.x ? 30 : -30 }
-            return steer(sim, vx: vx, y: wantY)
+            func wait(at stage: Double, outside: Bool) -> PilotInput {
+                // Close to it only the ground under the skids counts, else a roof beside the spot keeps the pilot too high.
+                let near = !p.shutterList.isEmpty && abs(h.x - stage) < 45
+                let lo = near ? h.x - spec.halfWidth - 2 : min(h.x, stage) - 70
+                let hi = near ? h.x + spec.halfWidth + 2 : max(h.x, stage) + 70
+                let wantY = outside ? max(y, m.maxSurface(from: lo, to: hi) + (near ? 4 : 30)) : y
+                var vx = max(-110, min(110, (stage - h.x) * 0.7))
+                // Do not stop short of the spot (the controller ignores small speed differences).
+                if abs(stage - h.x) > 8, abs(vx) < 30 { vx = stage > h.x ? 30 : -30 }
+                return steer(sim, vx: vx, y: wantY)
+            }
+            guard let door = ahead.first else {
+                // No door ahead (a bridge, or past the last one): line up outside, then fly through.
+                if before <= Self.commitDistance || (before <= Self.stageDistance + 40 && inBand) { return advance() }
+                return wait(at: entry - dir * Self.stageDistance, outside: true)
+            }
+            let first = !p.shutterList.contains { (door.x - $0.x) * dir > 1 }
+            let distance = (door.x - h.x) * dir
+            // Distances to the door: the entrance is approached from outside, doors inside from closer.
+            let lead = first ? (door.x - entry) * dir : 0
+            let commit = first ? lead + Self.commitDistance : Self.innerCommit
+            let stageAt = first ? lead + Self.stageDistance : Self.innerStage
+            let stage = door.x - dir * stageAt
+            func clear(lead: Double, before: Double, after: Double) -> Bool {
+                p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, speed: speed,
+                           lead: lead, before: before, after: after, doors: [door])
+            }
+            if distance <= commit {
+                // Close to the door: go on, unless it is about to close and there is still room to stop.
+                if first || distance < 55 || clear(lead: 0, before: 0.2, after: 0.35) { return advance() }
+                return steer(sim, vx: 0, y: y)
+            }
+            let launching = distance <= stageAt + 40
+            if launching, inBand || !first, clear(lead: 0.4, before: 1.0, after: 1.0) { return advance() }
+            // Already accelerating into a window: go on, with narrower margins (narrow windows on the highest level).
+            if door.open < 5, launching, inBand || !first, h.vx * dir > 18, distance > commit - 5,
+               clear(lead: 0.2, before: 0.85, after: 0.85) { return advance() }
+            return wait(at: stage, outside: first)
         }
         return nil
     }
@@ -288,11 +334,16 @@ public struct AutoPilot {
     /// then the normal flight goes on (it cruises above obstacles too).
     private func obstacleInput(_ sim: MissionSimulation, target: (x: Double, top: Double, pointIndex: Int?)) -> PilotInput? {
         let m = sim.mission, h = sim.heli
-        // Under a roof there is no way up; the passage logic leads out first.
-        guard abs(target.x - h.x) > 1, m.passageIndex(at: h.x) == nil else { return nil }
+        guard abs(target.x - h.x) > 1 else { return nil }
         let dir: Double = target.x > h.x ? 1 : -1
-        for o in m.obstacleList {
-            let e = o.envelope(in: m)
+        // Under a roof there is no way up: the passage logic leads out of a tunnel; under a bridge fly on until clear.
+        if !underBridges, let p = m.passageList.first(where: { $0.isBridge && $0.isUnder(x: h.x, y: h.y) }) {
+            return steer(sim, vx: dir * 110, y: min(h.y, p.roof - Passage.heliHeight - 14))
+        }
+        if let pi = m.passageIndex(at: h.x), m.passageList[pi].isTunnel || h.y < m.passageList[pi].roof { return nil }
+        var envelopes = m.obstacleList.map { $0.envelope(in: m) }
+        if !underBridges { envelopes += m.passageList.filter(\.isBridge).map { (x0: $0.x0 - 12, x1: $0.x1 + 12, top: $0.deckTop) } }
+        for e in envelopes {
             let entry = dir > 0 ? e.x0 : e.x1, exit = dir > 0 ? e.x1 : e.x0
             let before = (entry - h.x) * dir, past = (h.x - exit) * dir
             guard (target.x - entry) * dir > 0, past < 70, before < 420 else { continue }
@@ -313,7 +364,7 @@ public struct AutoPilot {
         if let d = dodge(sim) { return d }
         if !h.onGround, let f = fightInput(sim) { return f }
         let target = pickTarget(sim)
-        if !h.onGround, !m.obstacleList.isEmpty, let o = obstacleInput(sim, target: target) { return o }
+        if !h.onGround, !m.obstacleList.isEmpty || !m.passageList.isEmpty, let o = obstacleInput(sim, target: target) { return o }
         if !h.onGround, !m.passageList.isEmpty, let p = passageInput(sim, target: target) { return p }
         if let pi = target.pointIndex, m.rescuePoints[pi].isWinch, !(h.onGround && !h.inWater && sim.people.contains { $0.state == .boarding || $0.state == .leaving }) {
             if h.onGround { return PilotInput(up: true) }
@@ -342,12 +393,18 @@ public struct AutoPilot {
         let landingZone = abs(dx) < 50
         // Cruise altitude: clear everything between here and the target.
         let lo = min(h.x, target.x) - 60, hi = max(h.x, target.x) + 60
-        let overObstacles = (m.obstacleTop(from: lo, to: hi) ?? -1000) + Obstacle.clearMargin
+        let overObstacles = (overTop(m, from: lo, to: hi) ?? -1000) + Obstacle.clearMargin
         let cruise = max(m.maxSurface(from: lo, to: hi) + 100, target.top + 90, overObstacles)
         let surfaceHere = max(m.maxSurface(from: h.x - 45, to: h.x + 45), sim.floodLevel)
 
         var desiredVx = max(-260, min(260, dx * 0.9))
         if abs(dx) < 300 { desiredVx = max(-110, min(110, dx * 0.7)) }
+        // A wall right ahead (between houses, at a cliff): straight up first.
+        if abs(dx) > 150 {
+            let ahead = dx > 0 ? m.maxSurface(from: h.x, to: h.x + 90) : m.maxSurface(from: h.x - 90, to: h.x)
+            // Only a real step, not a slope one can fly up.
+            if ahead > h.y - 4, ahead - m.maxSurface(from: h.x - 20, to: h.x + 20) > 150 { desiredVx = 0 }
+        }
         // Wind pushes; the proportional controller below compensates.
         var input = PilotInput()
         if h.vx < desiredVx - 12 { input.right = true }

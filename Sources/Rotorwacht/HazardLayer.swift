@@ -12,6 +12,8 @@ final class HazardLayer: SKNode {
     private var flowShapes: [SKShapeNode] = []
     private var flowGlow: [SKShapeNode] = []
     private var flowPuff: [Double] = []
+    private let crustShape = SKShapeNode(), crackShape = SKShapeNode()
+    private let crustLabel = SKLabelNode()
     private var clock = 0.0
     private var boltTextures: [SKTexture] = []
 
@@ -42,6 +44,18 @@ final class HazardLayer: SKNode {
             flowGlow.append(glow)
             flowPuff.append(0)
         }
+        crustShape.fillColor = SKColor(red: 0.16, green: 0.13, blue: 0.13, alpha: 1)
+        crustShape.strokeColor = SKColor(white: 0.62, alpha: 0.9)
+        crustShape.lineWidth = 2
+        crustShape.zPosition = 2.7
+        crackShape.strokeColor = SKColor(red: 1, green: 0.5, blue: 0.12, alpha: 1)
+        crackShape.lineWidth = 1.5
+        crackShape.zPosition = 2.8
+        crustLabel.fontName = "GeistMono-Regular"
+        crustLabel.fontSize = 13
+        crustLabel.fontColor = .white
+        crustLabel.zPosition = 3
+        for n in [crustShape, crackShape, crustLabel] { n.isHidden = true; addChild(n) }
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -60,6 +74,7 @@ final class HazardLayer: SKNode {
         syncObjects(sim, dt: dt)
         syncRubble(sim)
         syncFlows(sim, dt: dt, camX: camX)
+        syncCrust(sim, camX: camX)
     }
 
     // MARK: Lightning
@@ -233,6 +248,42 @@ final class HazardLayer: SKNode {
                 puff.run(.sequence([.group([.moveBy(x: CGFloat.random(in: -20...20) + (lava ? 0 : (f.x1 >= f.x0 ? 60 : -60)), y: lava ? 90 : 60, duration: 1.6),
                                             .fadeOut(withDuration: 1.6), .scale(to: 2.2, duration: 1.6)]), .removeFromParent()]))
             }
+        }
+    }
+
+    /// The solid crust water made on the lava: dark slabs, cracks that glow brighter as it melts, seconds left.
+    private func syncCrust(_ sim: MissionSimulation, camX: CGFloat) {
+        let slabs = CGMutablePath(), cracks = CGMutablePath()
+        var nearest: (d: Double, x: Double, left: Double)?
+        for (i, cell) in sim.hz.lava where cell.until > sim.time {
+            let x = LavaCrust.center(of: i), w = LavaCrust.cellWidth / 2
+            guard abs(x - Double(camX)) < 900 else { continue }
+            let left = cell.until - sim.time
+            let ys = [x - w, x, x + w].map { mission.surfaceHeight(at: $0) }
+            slabs.move(to: CGPoint(x: x - w, y: ys[0] - 3))
+            slabs.addLine(to: CGPoint(x: x - w, y: ys[0] + 17))
+            slabs.addLine(to: CGPoint(x: x - w / 3, y: ys[1] + 20))
+            slabs.addLine(to: CGPoint(x: x + w, y: ys[2] + 17))
+            slabs.addLine(to: CGPoint(x: x + w, y: ys[2] - 3))
+            slabs.closeSubpath()
+            if left < 12 {
+                cracks.move(to: CGPoint(x: x - w + 6, y: ys[0] + 6))
+                cracks.addLine(to: CGPoint(x: x - 4, y: ys[1] + 14))
+                cracks.addLine(to: CGPoint(x: x + 5, y: ys[1] + 3))
+                cracks.addLine(to: CGPoint(x: x + w - 5, y: ys[2] + 11))
+            }
+            let d = abs(x - sim.heli.x)
+            if nearest == nil || d < nearest!.d { nearest = (d, x, left) }
+        }
+        crustShape.path = slabs
+        crackShape.path = cracks
+        crackShape.alpha = CGFloat(0.65 + 0.35 * sin(clock * 9))
+        crustShape.isHidden = nearest == nil
+        crackShape.isHidden = nearest == nil
+        crustLabel.isHidden = nearest == nil
+        if let n = nearest {
+            crustLabel.text = "fest \(Int(n.left.rounded(.up))) s"
+            crustLabel.position = CGPoint(x: n.x, y: mission.surfaceHeight(at: n.x) + 64)
         }
     }
 

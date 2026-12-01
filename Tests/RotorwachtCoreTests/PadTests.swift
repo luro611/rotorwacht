@@ -65,7 +65,13 @@ import Foundation
             .appendingPathComponent("Sources/Rotorwacht/Renders/passages")
         for m in try all() {
             for p in m.passageList {
-                #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("mass-\(m.id)-\(p.id).png").path), "Bild fehlt: \(m.id)/\(p.id)")
+                var names = ["mass-\(m.id)-\(p.id)"]
+                names += (p.isTunnel ? ["flank", "interior", "jamb"] : ["pier"]).map { "\($0)-\(m.id)-\(p.id)" }
+                let narrows = Difficulty.allCases.flatMap { m.scaled(for: $0).passages!.flatMap(\.narrowList) }
+                if p.isTunnel, !narrows.isEmpty { names += ["narrow-\(m.id)-floor", "narrow-\(m.id)-roof"] }
+                for n in names {
+                    #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("\(n).png").path), "Bild fehlt: \(n)")
+                }
             }
         }
     }

@@ -139,6 +139,10 @@ struct MiniMap: View {
                 let r = CGRect(x: x(sp.lo), y: midY - 4, width: max(3, x(sp.hi) - x(sp.lo)), height: 8)
                 ctx.fill(Path(r), with: .color(sp.lava ? Theme.accentStrong : Theme.muted))
             }
+            for cx in hud.crusts {
+                let w2 = x(LavaCrust.cellWidth) / 2 + 0.5
+                ctx.fill(Path(CGRect(x: x(cx) - w2, y: midY - 4, width: w2 * 2, height: 8)), with: .color(Theme.muted))
+            }
             for ox in hud.outposts {
                 ctx.stroke(Path(CGRect(x: x(ox) - 5, y: midY - 5, width: 10, height: 10)), with: .color(Theme.ink), lineWidth: 1.2)
             }
@@ -246,10 +250,11 @@ struct ResultOverlay: View {
                     if let l = lostLabel { row(l, "\(result.lost)") }
                     row(fireMission ? "Vom Feuer verletzt oder nicht abgeholt" : "Verletzt oder nicht abgeholt", "\(result.injured + (lostLabel == nil && !fireMission ? result.lost : 0))")
                     row("Hubschrauber verloren", "\(result.helicoptersLost)")
-                    if result.timeBonus + result.comboBonus + result.flightBonus > 0 {
+                    if result.timeBonus + result.comboBonus + result.flightBonus + result.bridgeBonus > 0 {
                         row("Bonus Zeit", "+\(result.timeBonus)")
                         row("Bonus Kombo (längste Serie ×\(result.bestCombo))", "+\(result.comboBonus)")
                         if result.flightBonus > 0 { row("Bonus Flüge", "+\(result.flightBonus)") }
+                        if result.bridgeBonus > 0 { row("Bonus Brücken", "+\(result.bridgeBonus)") }
                     }
                     row("Zeit", String(format: "%d:%02d", Int(result.timeUsed) / 60, Int(result.timeUsed) % 60))
                 }

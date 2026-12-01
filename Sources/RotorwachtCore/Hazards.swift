@@ -66,6 +66,8 @@ public struct Flow: Codable, Equatable, Sendable {
     /// Helicopter damage per second when it is inside the band and lower than `clearance` above the ground.
     public var damagePerSecond: Double
     public var clearance: Double
+    /// Lava only: seconds a crust made with water holds. Nil: `LavaCrust.defaultSeconds`.
+    public var crust: Double? = nil
 }
 
 public struct Outpost: Codable, Equatable, Sendable {
@@ -184,6 +186,10 @@ public struct HazardState: Equatable, Sendable {
     public var winch: WinchState?
     /// Shaking of the ground, 0...1 (aftershock, eruption).
     public var tremor = 0.0
+    /// Cooling lava per cell index (see `Lava.swift`).
+    public var lava: [Int: LavaCell] = [:]
+    var lavaSaid = false
+    var outpostCoveredSaid = false
     var nextStrike: [Int]
     var spawned: [Int]
     var warnedGroup: [Int]
@@ -193,6 +199,12 @@ public struct HazardState: Equatable, Sendable {
     var flowHurtTimer = 0.0
     var refuelSaid = false
     var passageContactCooldown = 0.0
+    /// Direction (+1 or -1) of a running flight under a bridge, per passage index.
+    var underRun: [Int: Int] = [:]
+    var lastHeliX: Double?
+    /// Bridges already paid in this flight (passage index * 2 + direction), and payments per bridge in all.
+    var bridgePaid: Set<Int> = []
+    var bridgePayments: [Int: Int] = [:]
     var obstacleCooldown = 0.0
     var weatherWarned: Set<Int> = []
     var shutterWarnCycle: [Int: Int] = [:]
