@@ -2,6 +2,37 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [1.0.0] – 2026-12-01
+
+Der erste fertige Stand (Rückmeldung von Lutz zu 0.10, Planung `docs/planung/10 Erster fertiger Stand 1.0.md`).
+
+### Brücken sind offen
+- Eine Brücke ist nur noch ihr niedriges Deck (40 Einheiten mit Geländer) auf Pfeilern: darüber, dahinter und darunter ist Himmel. **Drüberfliegen geht immer.** Auf dem Deck setzt der Hubschrauber auf, von unten ist es eine Decke, an den Enden eine Wand. Die Tunnel durch Berge bleiben Pflichtwege.
+- **Bonus Brücken:** Wer unten von einem Ende zum anderen durchfliegt, bekommt 75 Punkte (je Richtung einmal pro Flug, nach einer Landung wieder; höchstens viermal je Brücke). Ein „+75“ unter dem Deck zeigt es an; die Wertungskarte hat die Zeile „Bonus Brücken“.
+- Neue Bilder für alle vier Brücken (Steinviadukt, Stahlträger, Ziegelviadukt, Holzbrücke) als flaches Deck mit durchbrochenem Geländer.
+
+### Lava ist löschbar
+- Wasser, das auf einen Lavastrom fällt, lässt die Stelle erstarren: eine dunkle Kruste mit glühenden Rissen und „fest 42 s“ darüber (Anfänger länger, Profi kürzer). Auf der Kruste gibt es keine Hitze, man kann tief fliegen und landen, danach schmilzt sie wieder. Die Übersichtsleiste zeigt Krusten grau. Wasser gibt es im Meer und im Lager; ein Hinweis erklärt es beim ersten Lavastrom.
+- Ein Außenposten unter flüssiger Lava tankt nicht mehr (Hinweis), unter einer Kruste wieder.
+- Geprüft: Lager und Außenposten von Vulkan, Pass und Wüste werden auf allen fünf Stufen nie von Lava oder Flutwelle bedeckt (`LavaTests.fuelStaysReachable`). Im Vulkan-Einsatz endet der Lavastrom bei x=6000, das Lager beginnt bei 6690: Er deckt den Weg zum Tunnel zu, nicht den Tankplatz selbst.
+
+### Tunnel sind verschieden
+- **Engstellen:** Felszacken von der Decke, Buckel und Schneewehen vom Boden, mit Warnstreifen. Treffen wie an Decke und Wand.
+- **Je Stufe eigene Abschnitte:** Anzahl der Tore und der Engstellen wachsen von Anfänger bis Profi (Daten `levels` an der Durchfahrt).
+- **Je Einsatz eigene Bauart:** Vulkan als Lavaröhre (roher Fels, Stahlbögen, glühende Risse, rotes Licht), Gebirge als offene Betongalerie mit Fensterfeldern und Tageslicht, Pass als **1000 Einheiten langer** Scheiteltunnel (gemauertes Ziegelgewölbe, gelbe Lampen) mit **vier Toren** (2 mehr als bisher) und auf Anfänger und Leicht drei.
+- Der Autopilot nimmt die Tore einzeln, wartet zwischen ihnen und hält die Höhe an Engstellen; alle Einsätze bleiben auf allen Stufen und im Endlosmodus ohne Treffer lösbar.
+
+### Hintergründe
+- Fernberge mit schrägen Graten und Gesteinsstruktur statt senkrechter Falten, Talnebel zwischen den Bergketten, feinere Netze, höhere Auflösung (1,5 Pixel je Einheit). Weiterhin nur eigene Blender-Grafik.
+
+### Weiteres
+- Nach der Prüfung 0.10: Die Unterkante der Shutter-Tore springt nicht mehr; Tunnelberge liegen hinter dem Hubschrauber; Bildtest prüft alle Tunnel- und Brückenbilder; `CLAUDE.md` nennt die Größe der Bilder (jetzt etwa 120 MB).
+- Der Autopilot steigt erst senkrecht, wenn eine Wand voraus liegt (Hauswände in der Altstadt).
+- Entwicklungshilfe: `ROTORWACHT_AGE=<s>` und `ROTORWACHT_POUR=<x>` spulen die Zeit vor und werfen Wasser ab (für Fotos).
+
+### Ungeprüft
+Spielgefühl von Brückendeck, Engstellen, den vier Toren und der Lava-Kruste mit echter Hand; Schwierigkeit der neuen Tunnelstufen; Wirkung der neuen Hintergründe im Spiel (Lesbarkeit); Bildrate auf anderen Macs.
+
 ## [0.10.0] – 2026-11-27
 
 Nur Grafik (Rückmeldung zu 0.9, Planung `docs/planung/09 Grafik 0.10.md`). Spielregeln, Einsatzdaten und Kollisionsmaße sind unverändert.

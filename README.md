@@ -7,18 +7,23 @@
 
 Eigenes Hubschrauber-Rettungsspiel für den Mac (Swift, SpriteKit, SwiftUI): nach Naturkatastrophen Menschen von Dächern und Anhöhen holen und ins Lager bringen, bevor Wetter, Wasser oder Treibstoff dir einen Strich durch die Rechnung machen.
 
-**Status:** Version 0.10.0 (zehn Einsätze, fünf Stufen, Gamepad, Musik, Durchfahrten mit Shuttern, Bestenliste, Hindernisse, Wetterwechsel, Zeitbonus, Kombos und Endlosmodus; Grafik aus gerenderten 3D-Modellen, in 0.10 neu: Hintergründe, Tunnel, Brücken, Shutter, größere Personen). Nur zum eigenen Gebrauch, unnotarisiert.
+**Status:** Version 1.0.0, der erste fertige Stand (zehn Einsätze, fünf Stufen, Gamepad, Musik, offene Brücken und Tunnel mit Shuttern und Engstellen, löschbare Lava, Bestenliste, Hindernisse, Wetterwechsel, Zeitbonus, Kombos und Endlosmodus; Grafik aus gerenderten 3D-Modellen). Nur zum eigenen Gebrauch, unnotarisiert.
 
 **Lizenz:** MIT für den Code, CC BY 4.0 für eigene Grafik und Ton (siehe `LICENSE`, `LICENSE-ASSETS.md`)
 
 ![Startbildschirm mit zehn Einsätzen und fünf Stufen](docs/bilder/start-0.9.png)
-![Tunnel durch den Berg mit Shutter und Ampeln](docs/bilder/tunnel-0.10.png)
-![Hochwasser: neue Berge, Wolken und größere Personen](docs/bilder/hochwasser-0.10.png)
-![Aquädukt als Unterführung in der Altstadt](docs/bilder/bruecke-0.10.png)
-![Vulkan mit Aschewolke](docs/bilder/vulkan-0.10.png)
-![Nacht an der Küste](docs/bilder/kueste-0.10.png)
+![Brücke im Hochwasser: offenes Deck, Himmel darüber und darunter](docs/bilder/bruecke-hochwasser-1.0.png)
+![Viadukt in der Altstadt, unten durch gibt Bonuspunkte](docs/bilder/bruecke-altstadt-1.0.png)
+![Holzbrücke in der Schlucht](docs/bilder/bruecke-staudamm-1.0.png)
+![Lavaröhre im Vulkan-Einsatz mit Engstellen und Shuttern](docs/bilder/tunnel-vulkan-1.0.png)
+![Lawinengalerie im Gebirge, offene Betongalerie mit Tageslicht](docs/bilder/tunnel-gebirge-1.0.png)
+![Scheiteltunnel am Pass mit vier Toren](docs/bilder/tunnel-pass-1.0.png)
+![Lava mit Wasser gelöscht: Kruste mit Restzeit](docs/bilder/lava-kruste-1.0.png)
+![Hochwasser mit neuen Bergen](docs/bilder/hochwasser-1.0.png)
+![Vulkan mit Hafen und Aschewolke](docs/bilder/vulkan-1.0.png)
+![Nacht an der Küste](docs/bilder/kueste-1.0.png)
+![Wüste](docs/bilder/wueste-1.0.png)
 ![Bohrinsel im Sturm](docs/bilder/bohrinsel-0.10.png)
-![Wüste](docs/bilder/wueste-0.10.png)
 ![Sturmnacht an der Küste, heller als zuvor](docs/bilder/sturmnacht-0.8.png)
 ![Hochwasser mit ruhigeren Fernbergen](docs/bilder/hochwasser-0.8.png)
 ![Tunnel mit Shuttern im Vulkan-Einsatz](docs/bilder/tunnel-0.6.png)
@@ -47,7 +52,7 @@ scripts/build.sh --run
 
 Das baut `build/Rotorwacht.app` (ad hoc signiert) und startet sie. Beim ersten Start einer unnotarisierten App: Rechtsklick auf die App, „Öffnen“.
 
-Tests (Swift Testing, 208 Tests für Flugphysik, Landen, Ein-/Aussteigen, Tank, Feuer, Blitz, Trümmer, Lava, Lawinen, Seilwinde, Durchfahrten, Hindernisse, Wetterwechsel, Punkte, Endlosmodus, Übungsmodus, Bestenliste, Fortschritt und Autopilot-Proben aller zehn Einsätze auf allen fünf Stufen):
+Tests (Swift Testing, 222 Tests für Flugphysik, Landen, Ein-/Aussteigen, Tank, Feuer, Blitz, Trümmer, Lava, Lawinen, Seilwinde, Durchfahrten, Hindernisse, Wetterwechsel, Punkte, Endlosmodus, Übungsmodus, Bestenliste, Fortschritt und Autopilot-Proben aller zehn Einsätze auf allen fünf Stufen):
 
 ```bash
 scripts/test.sh
@@ -72,11 +77,11 @@ Einsätze und Stufen: Auf dem Startbildschirm wählst du Anfänger, Leicht, Mitt
 
 Neue Gefahren: Blitze kündigen sich mit rotem Strahl und Kreis an, dann zur Seite fliegen. Nachbeben lassen Trümmer fallen und sperren Landeplätze für eine Weile. Lavabrocken fliegen auf gestrichelten Bahnen, der Lavastrom und Lawinen nehmen Rettungspunkte. Außenposten (Symbol in der Übersichtsleiste) betanken den Hubschrauber.
 
-Durchfahrten (Einsätze 1, 4, 5, 6): Unter Brücken und durch Tunnel musst du hindurch, darüber geht es nicht. Die Decke nicht berühren, nicht von der Seite hineinfliegen. Tunnel haben Shutter, die im Takt auf- und zugehen: **grün** offen, **gelb blinkend** mit Klacken kurz vor dem Schließen, **rot** zu. Zwischen den Toren darfst du warten, aber wer im Tor getroffen wird oder stecken bleibt, verliert diesen Hubschrauber. Im Tunnel leuchtet dein Scheinwerfer.
+Brücken (Einsätze 1, 4, 8): Brücken sind niedrige offene Decks. Drüberfliegen geht immer; wer unten von einem Ende zum anderen durchfliegt, bekommt **75 Bonuspunkte** (je Richtung einmal pro Flug). Das Deck ist fest: Decke und Enden nicht berühren.
+
+Tunnel (Einsätze 5, 6, 9): Durch Berge geht es nur hindurch. Tunnel haben Shutter, die im Takt auf- und zugehen: **grün** offen, **gelb blinkend** mit Klacken kurz vor dem Schließen, **rot** zu. Zwischen den Toren darfst du warten, aber wer im Tor getroffen wird oder stecken bleibt, verliert diesen Hubschrauber. Dazu **Engstellen** (Felszacken, Buckel, Schneewehen mit Warnstreifen): höher oder tiefer ausweichen. Jeder Tunnel ist anders gebaut, und je höher die Stufe, desto mehr Tore und Engstellen; der Scheiteltunnel am Pass ist der längste mit vier Toren. Im Tunnel leuchtet dein Scheinwerfer.
 
 Neue Einsätze 7 bis 10: Auf der Bohrinsel schwanken Schiff und Floß (sanft aufsetzen, der Hubschrauber fährt mit). In der Schlucht läuft eine Flutwelle vom gebrochenen Damm. Am Pass vereist der Hubschrauber im Flug und wird träge; im Lager oder an der Straßenmeisterei taut er ab. In der Wüste kostet Hitze Treibstoff und Steigkraft, Sandstürme nehmen die Sicht.
-
-Durchfahrten auch in den Einsätzen 8 und 9.
 
 Hindernisse (in jedem Einsatz): Hochspannungsleitungen, Kräne mit schwenkendem Ausleger, Seilbahnen mit fahrender Gondel und Windräder stehen im Weg, immer so, dass man darüber hinwegfliegen kann. Drähte und Seile berühren kostet Haltbarkeit (Funken), feste Teile (Flügel, Ausleger, Gondel, Turm) zerstören den Hubschrauber. Wer unten durch oder zwischen den Flügeln hindurch will, geht ein Risiko ein.
 
@@ -84,15 +89,15 @@ Wetterwechsel: Im Einsatz drehen sich Wind und Wetter. Zuerst kommt die Vorwarnu
 
 Bestenliste: Je Einsatz und Stufe die zehn besten Ergebnisse, im Startmenü (Knopf neben den Stufen) und auf der Wertungskarte. Den Namen gibst du beim ersten Eintrag an, später änderst du ihn in den Einstellungen (Cmd+,).
 
-Punkte: 100 je Gerettetem, dazu Zeitbonus (bis 40 je Gerettetem, je mehr Restzeit desto mehr), Kombo (je Gerettetem 5 mehr für jeden Geretteten in Folge, höchstens 50; bricht bei Schaden am Hubschrauber oder verlorenen Menschen) und Flugbonus (50 für eine volle Kabine, 300 für alle Menschen eines Einsatzes in einem Flug). Die Sterne hängen weiter nur an den Geretteten und den verlorenen Hubschraubern.
+Punkte: 100 je Gerettetem, dazu Brückenbonus (75 fürs Unterfliegen), Zeitbonus (bis 40 je Gerettetem, je mehr Restzeit desto mehr), Kombo (je Gerettetem 5 mehr für jeden Geretteten in Folge, höchstens 50; bricht bei Schaden am Hubschrauber oder verlorenen Menschen) und Flugbonus (50 für eine volle Kabine, 300 für alle Menschen eines Einsatzes in einem Flug). Die Sterne hängen weiter nur an den Geretteten und den verlorenen Hubschraubern.
 
 Endlos: Der Knopf „Endlos“ startet einen Lauf aus zufällig zusammengesetzten Einsätzen, einer nach dem anderen und immer schwerer. Du hast auf „mittel“ 5 Hubschrauber (je Stufe 7 bis 3) für den ganzen Lauf (nach je 3 geschafften Stufen kommt einer dazu). Eine Stufe ist geschafft, wenn mindestens die Hälfte gerettet ist; sonst endet der Lauf. Eigene Bestenliste je Stufe, nach Stufennummer und Punkten.
 
-Üben: Der Knopf „Üben“ im Startmenü bietet dreizehn kurze Strecken (Unterführung, Tunnel, Galerie, Brücke, Blitze, Trümmer, Lava, Lawinen mit Seilwinde, Flutwelle, Vereisung, schwankende Decks, Sandsturm, Löschen) mit Stufenwahl und „Langsamer“. Unbegrenzt Hubschrauber, sofort weiter am Start, keine Wertung und keine Bestenliste.
+Üben: Der Knopf „Üben“ im Startmenü bietet dreizehn kurze Strecken (Brücke unterfliegen, Tunnel, Galerie, Brücke, Blitze, Trümmer, Lava, Lawinen mit Seilwinde, Flutwelle, Vereisung, schwankende Decks, Sandsturm, Löschen) mit Stufenwahl und „Langsamer“. Unbegrenzt Hubschrauber, sofort weiter am Start, keine Wertung und keine Bestenliste.
 
 Seilwinde (Einsatz 6): Auf Felsvorsprüngen nicht landen. Schwebe ruhig über dem Vorsprung, nicht höher als das Seil (Pfeil runter holt es näher): Die Winde zieht eine Person nach der anderen hoch. Zu viel Bewegung lässt das Seil die Person wieder verlieren.
 
-Löschen: Den Tank füllst du im Tiefflug über See, Fluss oder Flut (und im Lager). Die Leertaste wirft Tropfen ab, die deine Fluggeschwindigkeit mitnehmen. Wasser löscht Flammen und macht den Boden nass; nasser Boden brennt nicht, ein Streifen vor der Flammenfront hält das Feuer auf. Feuer läuft bergauf und mit dem Wind schneller, bedroht Wartende, Rauch nimmt die Sicht und Hitze kostet Haltbarkeit.
+Löschen: Den Tank füllst du im Tiefflug über See, Fluss, Meer oder Flut (und im Lager). Die Leertaste wirft Tropfen ab, die deine Fluggeschwindigkeit mitnehmen. Wasser löscht Flammen und macht den Boden nass; nasser Boden brennt nicht, ein Streifen vor der Flammenfront hält das Feuer auf. Feuer läuft bergauf und mit dem Wind schneller, bedroht Wartende, Rauch nimmt die Sicht und Hitze kostet Haltbarkeit. **Auch Lava** lässt sich löschen: Wasser, das auf den Lavastrom fällt, macht eine Kruste, auf der du eine Weile tief fliegen und landen kannst (auch am Außenposten zum Tanken); „fest 42 s“ zeigt, wie lange sie hält.
 
 ## Musik und Ton
 
