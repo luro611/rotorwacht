@@ -26,7 +26,7 @@ Der erste fertige Stand (Rückmeldung von Lutz zu 0.10, Planung `docs/planung/10
 - Fernberge mit schrägen Graten und Gesteinsstruktur statt senkrechter Falten, Talnebel zwischen den Bergketten, feinere Netze, höhere Auflösung (1,5 Pixel je Einheit). Weiterhin nur eigene Blender-Grafik.
 
 ### Weiteres
-- Nach der Prüfung 0.10: Die Unterkante der Shutter-Tore springt nicht mehr; Tunnelberge liegen hinter dem Hubschrauber; Bildtest prüft alle Tunnel- und Brückenbilder; `CLAUDE.md` nennt die Größe der Bilder (jetzt etwa 120 MB).
+- Nach der Prüfung 0.10: Die Unterkante der Shutter-Tore springt nicht mehr; Tunnelberge liegen hinter dem Hubschrauber; Bildtest prüft alle Tunnel- und Brückenbilder; `CLAUDE.md` nennt die Größe der Bilder (jetzt etwa 130 MB).
 - Der Autopilot steigt erst senkrecht, wenn eine Wand voraus liegt (Hauswände in der Altstadt).
 - Entwicklungshilfe: `ROTORWACHT_AGE=<s>` und `ROTORWACHT_POUR=<x>` spulen die Zeit vor und werfen Wasser ab (für Fotos).
 
