@@ -51,7 +51,8 @@ final class PassageLayer: SKNode {
             }
             mass.anchorPoint = CGPoint(x: 0.5, y: 0)
             mass.position = CGPoint(x: cx, y: roof)
-            mass.zPosition = 0.5
+            // Behind the helicopter: beside the portal it flies in front of the rock, never into it.
+            mass.zPosition = p.isTunnel ? -0.2 : 0.5
             addChild(mass)
 
             // Shadow under the roof (both kinds).
@@ -252,12 +253,13 @@ final class PassageLayer: SKNode {
                 let n = doors[pi][si]
                 let open = sim.shutterOpenness(passage: pi, shutter: si)
                 let bottom = floor + CGFloat(min(s.gap ?? Double(roof - floor), Double(roof - floor))) * CGFloat(open)
-                let full = roof - bottom
                 let barHeight = Self.barSize.height
-                let showDoor = full > barHeight + 1
-                n.door.isHidden = !showDoor
-                if showDoor {
-                    let length = full - barHeight
+                // Fully open, the bar rests just under the housing so the door can be seen from afar; it follows the
+                // lower edge only once that has dropped below. The curtain always reaches down to the bar.
+                let barY = min(bottom, roof - Self.housingSize.height - barHeight)
+                let length = roof - barY - barHeight
+                n.door.isHidden = length <= 1
+                if length > 1 {
                     if let t = Render.texture("passages", "shutter-door") {
                         // The lower part of the curtain: it comes out of the housing.
                         n.door.texture = SKTexture(rect: CGRect(x: 0, y: 0, width: 1, height: min(1, length / Self.doorPictureHeight)), in: t)
@@ -266,9 +268,7 @@ final class PassageLayer: SKNode {
                     }
                     n.door.size = CGSize(width: Self.doorWidth, height: length)
                 }
-                // Fully open, the bar stays just under the housing so the door can be seen from afar.
-                n.bar.position = CGPoint(x: s.x, y: Double(min(bottom, roof - Self.housingSize.height - barHeight)))
-                if showDoor { n.bar.position.y = bottom }
+                n.bar.position = CGPoint(x: s.x, y: Double(barY))
                 let light = sim.shutterLight(passage: pi, shutter: si)
                 let blink = Int(clock * 5) % 2 == 0
                 let on: Bool = light == .amber ? blink : true
