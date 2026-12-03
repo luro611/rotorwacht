@@ -154,10 +154,10 @@ public enum EndlessGenerator {
     static let proofStock = 2
 
     /// Whether the scripted pilot gets at least one star (half of the people) and keeps a helicopter.
-    public static func isSolvable(_ mission: Mission, base: String) -> Bool {
+    public static func isSolvable(_ mission: Mission, base: String, feel: FlightFeel = .classic) -> Bool {
         var m = mission
         m.helicopters = proofStock
-        var sim = MissionSimulation(mission: m)
+        var sim = MissionSimulation(mission: m, feel: feel)
         let pilot = AutoPilot(fireFirst: base == "waldbrand")
         var t = 0.0
         while !sim.isFinished && t < m.timeLimit + 10 { sim.step(input: pilot.input(for: sim), dt: 1.0 / 60); t += 1.0 / 60 }

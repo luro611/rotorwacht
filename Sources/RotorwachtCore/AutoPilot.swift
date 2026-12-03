@@ -10,6 +10,17 @@ public struct AutoPilot {
     private let spec = HelicopterSpec.standard
     public init(fireFirst: Bool = false, underBridges: Bool = false) { self.fireFirst = fireFirst; self.underBridges = underBridges }
 
+    /// Keys for a wanted horizontal speed. With the delay of the refined flight the pilot looks at the speed he will
+    /// have once the thrust has caught up (`vx + thrust · lag`), so that he lets go early enough. Classic: plain `vx`.
+    private func horizontalKeys(_ sim: MissionSimulation, desiredVx: Double, into input: inout PilotInput) {
+        let h = sim.heli
+        var vp = h.vx
+        let lag = sim.feel.thrustLag
+        if lag > 0 { vp += h.cmdX * spec.horizontalAcceleration * lag }
+        let band = lag > 0 ? 8.0 : 12.0
+        if vp < desiredVx - band { input.right = true } else if vp > desiredVx + band { input.left = true }
+    }
+
     /// Highest thing to climb over on a stretch: obstacles, and bridges unless the pilot takes the way under them.
     private func overTop(_ m: Mission, from x0: Double, to x1: Double) -> Double? {
         let bridge = underBridges ? nil : m.bridgeTop(from: x0, to: x1)
@@ -119,12 +130,17 @@ public struct AutoPilot {
         let near = abs(dx) < 140
         if near {
             // Critically damped hover with the wind worked out: thrust = wanted acceleration - what wind and drag do anyway.
-            let wanted = 1.44 * dx - 2.4 * h.vx
-            let thrust = wanted - (sim.wind - 0.5 * h.vx)
-            if thrust > 35 { input.right = true } else if thrust < -35 { input.left = true }
+            // With the delay of the refined flight: position and speed as they will be once the thrust has caught up.
+            let lag = sim.feel.thrustLag
+            let vxP = lag > 0 ? h.vx + h.cmdX * spec.horizontalAcceleration * lag : h.vx
+            let dxP = lag > 0 ? dx - vxP * lag : dx
+            let wanted = 1.44 * dxP - 2.4 * vxP
+            let thrust = wanted - (sim.wind - 0.5 * vxP)
+            let limit = lag > 0 ? 45.0 : 35.0
+            if thrust > limit { input.right = true } else if thrust < -limit { input.left = true }
         } else {
             let desiredVx = max(-230, min(230, dx * 0.9))
-            if h.vx < desiredVx - 12 { input.right = true } else if h.vx > desiredVx + 12 { input.left = true }
+            horizontalKeys(sim, desiredVx: desiredVx, into: &input)
         }
         let floor = m.maxSurface(from: h.x - 60, to: h.x + 60) + 40
         let wantY: Double
@@ -139,6 +155,19 @@ public struct AutoPilot {
         return input
     }
 
+    /// Whether an obstacle (or bridge deck) lies ahead within reach that the helicopter would not clear at its height.
+    private func blocked(_ sim: MissionSimulation, direction dir: Double) -> Bool {
+        let m = sim.mission, h = sim.heli
+        var envelopes = m.obstacleList.map { $0.envelope(in: m) }
+        if !underBridges { envelopes += m.passageList.filter(\.isBridge).map { (x0: $0.x0 - 12, x1: $0.x1 + 12, top: $0.deckTop) } }
+        for e in envelopes {
+            let entry = dir > 0 ? e.x0 : e.x1, exit = dir > 0 ? e.x1 : e.x0
+            let before = (entry - h.x) * dir, past = (h.x - exit) * dir
+            if before < 320, past < 0, h.y < e.top + Obstacle.clearMargin - 25 { return true }
+        }
+        return false
+    }
+
     /// Step aside from an announced lightning strike.
     private func dodge(_ sim: MissionSimulation) -> PilotInput? {
         for s in sim.hz.strikes where s.age == nil {
@@ -146,7 +175,10 @@ public struct AutoPilot {
             let d = sim.heli.x - s.x
             if abs(d) < cell.radius + 60 {
                 var input = PilotInput()
-                if d >= 0 { input.right = true } else { input.left = true }
+                var away: Double = d >= 0 ? 1 : -1
+                // Refined flight (the pilot coasts further): not into an obstacle on the way out, the other way instead.
+                if sim.feel.thrustLag > 0, blocked(sim, direction: away), !blocked(sim, direction: -away) { away = -away }
+                if away > 0 { input.right = true } else { input.left = true }
                 let want = sim.mission.maxSurface(from: sim.heli.x - 70, to: sim.heli.x + 70) + 60
                 if sim.heli.y < want { input.up = true }
                 return input
@@ -179,7 +211,9 @@ public struct AutoPilot {
         var input = PilotInput()
         var desiredVx = max(-maxSpeed, min(maxSpeed, dx * 0.9))
         if abs(dx) < 250 { desiredVx = max(-110, min(110, dx * 0.7)) }
-        if h.vx < desiredVx - 12 { input.right = true } else if h.vx > desiredVx + 12 { input.left = true }
+        // Refined flight coasts further: below the top of an obstacle ahead, climb first.
+        if sim.feel.thrustLag > 0, abs(dx) > 1, blocked(sim, direction: dx > 0 ? 1 : -1) { desiredVx = 0 }
+        horizontalKeys(sim, desiredVx: desiredVx, into: &input)
         let lo = min(h.x, targetX) - 80, hi = max(h.x, targetX) + 80
         let clear = abs(dx) > 250 ? m.maxSurface(from: lo, to: hi) + 90 : m.maxSurface(from: h.x - 70, to: h.x + 70) + 45
         let over = (overTop(m, from: abs(dx) > 250 ? lo : h.x - 70, to: abs(dx) > 250 ? hi : h.x + 70) ?? -1000) + Obstacle.clearMargin
@@ -195,6 +229,8 @@ public struct AutoPilot {
         let h = sim.heli
         let threats = threatened(sim)
         guard let worst = threats.first else { return nil }
+        // Refined flight: keep the fuel for the way home (the fire fight alone would empty the tank far from the camp).
+        if sim.feel.thrustLag > 0, !h.onGround, h.fuel < abs(m.base.x - h.x) / 170 * sim.fuelBurn * 1.5 + 8 { return nil }
         // Someone is about to be hurt: collect them if there is room, instead of fighting on.
         if !fireFirst {
             if sim.fireExposure[worst.index] > 4.5, sim.aboardCount < m.capacity { return nil }
@@ -233,7 +269,7 @@ public struct AutoPilot {
     private func steer(_ sim: MissionSimulation, vx desiredVx: Double, y wantY: Double) -> PilotInput {
         let h = sim.heli
         var input = PilotInput()
-        if h.vx < desiredVx - 12 { input.right = true } else if h.vx > desiredVx + 12 { input.left = true }
+        horizontalKeys(sim, desiredVx: desiredVx, into: &input)
         let desiredVy = max(-110, min(110, (wantY - h.y) * 1.4))
         if desiredVy > h.vy + 8 { input.up = true } else if desiredVy < h.vy - 8 { input.down = true }
         return input
@@ -251,6 +287,8 @@ public struct AutoPilot {
             if past >= Self.tailDistance {
                 // Just out of the passage: climb slowly until the terrain ahead is cleared, then the normal flight takes over.
                 guard past < Self.tailDistance + 320 else { continue }
+                // Refined flight: the pilot drifts a little around the landing spot; no climbing away from it again.
+                if sim.feel.thrustLag > 0, abs(target.x - h.x) < 120, target.pointIndex == nil || h.y < target.top + 150 { continue }
                 let lo = min(h.x, h.x + dir * 420) - 70, hi = max(h.x, h.x + dir * 420) + 70
                 let need = max(m.maxSurface(from: lo, to: hi) + 70, target.top + 70, (overTop(m, from: lo, to: hi) ?? 0) + Obstacle.clearMargin)
                 if h.y < need - 15 { return steer(sim, vx: dir * 70, y: need) }
@@ -306,12 +344,16 @@ public struct AutoPilot {
             let distance = (door.x - h.x) * dir
             // Distances to the door: the entrance is approached from outside, doors inside from closer.
             let lead = first ? (door.x - entry) * dir : 0
-            let commit = first ? lead + Self.commitDistance : Self.innerCommit
+            // Refined flight: the pilot is still coasting when he reaches the staging point, so he commits later.
+            let trim = sim.feel.thrustLag > 0 ? 35.0 : 0
+            let commit = (first ? lead + Self.commitDistance : Self.innerCommit) - trim
             let stageAt = first ? lead + Self.stageDistance : Self.innerStage
             let stage = door.x - dir * stageAt
             func clear(lead: Double, before: Double, after: Double) -> Bool {
-                p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, speed: speed,
-                           lead: lead, before: before, after: after, doors: [door])
+                // The delay of the thrust costs time before the door (refined flight); the margins stay as they are.
+                let extra = sim.feel.thrustLag * 1.25
+                return p.canCross(in: m, flood: sim.floodLevel, from: h.x, direction: dir, at: sim.time, speed: speed,
+                           lead: lead + extra, before: before, after: after, doors: [door])
             }
             if distance <= commit {
                 // Close to the door: go on, unless it is about to close and there is still room to stop.
@@ -390,7 +432,9 @@ public struct AutoPilot {
         }
 
         let dx = target.x - h.x
-        let landingZone = abs(dx) < 50
+        // Refined flight drifts a little around the spot: once low over it the zone is wider (no climbing away again).
+        let lowOver = sim.feel.thrustLag > 0 && h.y - max(m.maxSurface(from: h.x - 45, to: h.x + 45), sim.floodLevel) < 100
+        let landingZone = abs(dx) < (lowOver ? 68 : 50)
         // Cruise altitude: clear everything between here and the target.
         let lo = min(h.x, target.x) - 60, hi = max(h.x, target.x) + 60
         let overObstacles = (overTop(m, from: lo, to: hi) ?? -1000) + Obstacle.clearMargin
@@ -407,13 +451,16 @@ public struct AutoPilot {
         }
         // Wind pushes; the proportional controller below compensates.
         var input = PilotInput()
-        if h.vx < desiredVx - 12 { input.right = true }
-        else if h.vx > desiredVx + 12 { input.left = true }
+        horizontalKeys(sim, desiredVx: desiredVx, into: &input)
 
         var desiredVy: Double
         if landingZone && abs(h.vx) < 35 {
             let height = h.y - surfaceHere
             desiredVy = -max(18, min(70, height * 1.0))
+            // Refined flight: a pad that the flood has reached is not landed on (the helicopter would drown on it).
+            if sim.feel.thrustLag > 0, target.pointIndex != nil, sim.floodLevel > target.top - 1 {
+                desiredVy = max(-110, min(110, (sim.floodLevel + 45 - h.y) * 1.4))
+            }
         } else {
             let corridor = m.maxSurface(from: min(h.x, target.x) - 70, to: max(h.x, target.x) + 70) + 60
             let wantY = abs(dx) < 300 ? max(target.top + 70, surfaceHere + 40, corridor, overObstacles) : cruise
