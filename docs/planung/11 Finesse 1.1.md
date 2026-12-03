@@ -52,3 +52,240 @@ Reihenfolge: a zuerst (Grundlage), b und c danach nacheinander oder parallel in 
 ## Version
 
 1.1.0, wenn alle vier Blöcke fertig, geprüft und gemergt sind; Zwischenstände ohne Tag.
+
+---
+
+# Detailentwurf 1.1a Flug
+
+Stand: 03.12.2026, Entwurf von Sonnet, **zur Prüfung durch Opus vor dem Bau**. Entscheidungen von Lutz: Standard „verfeinert“ mit Schalter zurück auf „klassisch“; Funk nur Text; Blöcke nacheinander. Im Entwurf wurde kein Code geändert.
+
+## 1. Ist-Stand der Physik (Dateien und Funktionen)
+
+- **`HelicopterPhysics.step(_:input:dt:wind:waterLevel:mission:fuelBurnPerSecond:spec:)`** (`HelicopterPhysics.swift`), ein Schritt je `MissionSimulation.stepHelicopter`, fester Zeitschritt 1/60 s (Tests, Autopilot, App).
+  - Waagrecht: `vx += (dir·horizontalAcceleration + wind − vx·drag)·dt` (260, drag 0,5, Grenze 1,15 · 280). `dir` kommt **sofort** aus der Eingabe (`PilotInput.horizontal`: Tastatur −1/0/1, Stick stufenlos). Es gibt keine Verzögerung der Eingabe.
+  - Senkrecht: `vy` folgt einem Sollwert (`climbSpeed` 120, `descendSpeed` 140 mal `vertical`) mit `verticalResponse` 2,6/s; ohne Treibstoff Sinken 150 mit 0,8/s.
+  - Boden: Berührung bei `y <= floor` (`floor = max(Gelände unter der Rumpfbreite, Wasserstand)`). Aufprall `impact = −vy` vor dem Schritt. Schaden `vExcess·0,3 + hExcess·0,15 + tiltExcess·60`, Grenzen `safeVerticalSpeed` 75, `safeHorizontalSpeed` 80, `safeTilt` 0,25, über `crashVerticalSpeed` 320 Totalschaden. Ereignis `PhysicsEvent.touchdown(verticalSpeed:damage:)` (Schaden 0 = weich). Wasser: weicher Boden, aber nass.
+  - **Neigung `tilt` ist heute reine Folge von `vx`**, sie treibt die Bewegung nicht an: `tiltTarget = vx/280·0,42 + dir·0,10`, erster Ordnung mit 5/s. Sie geht nur über `tiltExcess` in den Landeschaden ein (Sicherheit: beim Aufsetzen mit Tempo über rund 150 steigt die Neigung über 0,25).
+  - Wind: `MissionSimulation.step` setzt `wind = mission.windAcceleration(at: time)` (`Mission.swift`: Grundwind, `gusts`, `weatherWind` aus `Weather.swift`, dazu Dauerturbulenz `10·sin(0,9 t) + 6·sin(2,3 t + 1)`); nur eine Beschleunigung auf `vx`.
+- **`MissionSimulation`** (`MissionSimulation.swift`): `flownSpec` (Vereisung/Hitze in `Climate.swift`), `rideDeck()` setzt `heli.y` auf schwankende Decks, Landung gilt als `onGround && !inWater && |vx| < 1`; Rauch am Hubschrauber `smoke = fire.smoke(atX:y:)` (nur Sicht-Schleier in der App, kein Einfluss auf Rettung/Schaden), Hitze `heat` kostet Haltbarkeit.
+- **Punkte** (`Scoring.swift`): `ScoreTally` (Zeit, Kombo, Flug, Brücke), `livePoints`, `MissionResult` mit Standardwerten für neue Felder. Sterne hängen nicht an Bonuspunkten.
+- **`AutoPilot.swift`** (426 Zeilen): fünf Stellen vergleichen `vx` mit Soll ± 12 (`cruise`, `steer`, `input` Hauptzweig u. a.), senkrecht Soll ± 8; Landeanflug `desiredVy = −max(18, min(70, Höhe))` bei `|vx| < 35` im Landebereich (|dx| < 50). Der Autopilot kennt keine Verzögerung, er ist ein Zweipunktregler.
+- **`Endless.isSolvable`** (`Endless.swift:157`) lässt den Autopiloten jeden erzeugten Einsatz fliegen und entschärft ihn, wenn er scheitert (`generate(verified:)`). Tests: `EndlessTests` (Zeile ~52 alle Basen/Stufen/Seeds), `RescueTests`, `HazardTests`, `ObstacleTests`, `PassageTests`, `ForestFireMissionTests`, `PhysicsTests`, `LandingTests`.
+- **App:** Kamera `GameScene.updateCamera` (Vorausschau `vx·0,55`, Glättung 3,5/s waagrecht, Ziel `y + 120` mit 2,5/s senkrecht, Grenzen 640/360…760), Rotorwind-Staub `spawnWash` (Aufruf in der Zeile „Rotor wash near the floor“, alle 0,04 s unter 110 Einheiten), Neigung `heliRoot.zRotation = −tilt`, Windsack, Landestoß `handle(.touchdown)`: Ton, Schütteln, Meldung bei Schaden.
+- Einstellungen: `AppModel.sound` mit `UserDefaults` (JSON, Schlüssel „sound“), Ansicht `SoundSettingsView` im `StartView`.
+
+## 2. Struktur `FlightFeel`
+
+Neue Datei `Sources/RotorwachtCore/FlightFeel.swift`. Reiner Wert (`Equatable, Sendable`), wird **nicht** in Einsatzdateien gespeichert.
+
+```swift
+public enum FlightMode: String, Codable, Sendable { case classic, refined }
+
+public struct FlightFeel: Equatable, Sendable {
+    // Trägheit (Abschnitt 5)
+    public var thrustLag: Double          // s, Verzögerung des Schubbefehls waagrecht
+    public var tiltOmega: Double          // 1/s, Eigenfrequenz der Neigung (0 = altes Verhalten 1. Ordnung)
+    public var tiltDamping: Double        // Dämpfungsgrad ζ
+    public var classicTiltRate: Double    // 5 (heutiger Wert, nur für klassisch)
+    // Bodeneffekt, Federung (Abschnitt 4)
+    public var groundEffectHeight: Double // Einheiten über Grund, ab hier Polster
+    public var groundCushion: Double      // Anteil, um den die Sinkgeschwindigkeit am Boden gedämpft wird
+    public var gearOmega: Double, gearDamping: Double, gearImpulse: Double   // Federung (nur Darstellung)
+    public var smoothSpeed: Double, smoothSideSpeed: Double, smoothTilt: Double // Grenzen „weich“
+    // Böen (nur Darstellung)
+    public var gustWobble: Double         // rad bei 150 Einheiten/s² Böenanteil
+    public var gustOmega: Double, gustDamping: Double
+    // Rotorabwind (Abschnitt 3)
+    public var washHeight: Double         // Einheiten
+    public var washSmokeClear: Double     // Anteil, um den der Rauch am Hubschrauber abnimmt
+    public var thrustWash: Bool           // Abwind hängt vom Schub ab (verfeinert) oder nur von der Höhe (klassisch)
+    // Kamera (Abschnitt 6)
+    public var cameraLookX: Double, cameraLookCmd: Double, cameraLookMax: Double, cameraFollowX: Double
+    public var cameraLookY: Double, cameraLookYMax: Double, cameraFollowY: Double, cameraYOffset: Double
+    public var landingBonus: Int          // 0 = keine Landewertung in Punkten
+
+    public static let classic = FlightFeel(…)
+    public static let refined = FlightFeel(…)
+    public static func of(_ mode: FlightMode, cameraLookAhead: Bool = true) -> FlightFeel
+}
+```
+
+**Voreinstellungen (Startwerte, im Bau mit den Tests aus Abschnitt 8 zu bestätigen):**
+
+| Parameter | klassisch | verfeinert |
+|---|---|---|
+| `thrustLag` | **0** | 0,16 |
+| `tiltOmega` / `tiltDamping` | 0 (→ 1. Ordnung, `classicTiltRate` 5) | 7,0 / 0,75 |
+| `groundEffectHeight` / `groundCushion` | 0 / 0 | 170 / 0,30 |
+| `gearOmega` / `gearDamping` / `gearImpulse` | 0 (aus) | 14 / 0,35 / 1/150 |
+| `smoothSpeed` / `smoothSideSpeed` / `smoothTilt` | – | 30 / 15 / 0,08 |
+| `gustWobble` / `gustOmega` / `gustDamping` | 0 | 0,07 / 9 / 0,4 |
+| `washHeight` / `washSmokeClear` / `thrustWash` | 110 / 0 / false | 110 / 0,45 / true |
+| `cameraLookX` / `cameraLookCmd` / `cameraLookMax` / `cameraFollowX` | 0,55 / 0 / ∞ (keine Grenze) / 3,5 | 0,75 / 60 / 260 / 2,2 |
+| `cameraLookY` / `cameraLookYMax` / `cameraFollowY` / `cameraYOffset` | 0 / 0 / 2,5 / 120 | 0,35 / 70 / 2,5 / 120 |
+| `landingBonus` | 0 | 10 |
+
+Der Kamera-Teil der verfeinerten Werte gilt nur bei eingeschalteter Kamera-Vorausschau (Abschnitt 7); sonst nimmt `FlightFeel.of(.refined, cameraLookAhead: false)` die Kamerawerte von `classic`.
+
+**Einbindung (nirgends eine Pflicht für bestehenden Aufruf):**
+- `HelicopterPhysics.step(…, spec:, feel: FlightFeel = .classic)`: neues letztes Argument mit Standardwert, alle bestehenden Aufrufe und Tests bleiben unverändert.
+- `MissionSimulation.init(mission:spec:feel: FlightFeel = .classic)`, `public let feel`. Die **Standardwerte bleiben klassisch**, damit kein bestehender Test und keine bestehende Seed-Prüfung sich ändert. Die **App** setzt den Wert aus den Einstellungen, neue Tests setzen `.refined` ausdrücklich.
+- Neue Zustandsfelder in `HelicopterState` (alle mit Anfangswert 0, bei klassisch bleiben sie 0): `cmdX` (geglätteter Schubbefehl −1…1), `tiltVel`, `gear`, `gearVel`, `wobble`, `wobbleVel`, `windSlow`. `HelicopterState` bleibt `Equatable`; die vorhandenen Vergleiche in Tests (z. B. Respawn) prüfen den Neustart mit Anfangswerten.
+- Der Feel gilt für **einen Durchlauf**: Wechsel der Einstellung wirkt ab dem nächsten Einsatzstart (auch Üben, Endlos), nicht mitten im Flug.
+
+**Klassisch ist exakt das heutige Verhalten**, weil bei `.classic`: `thrustLag == 0` → `cmdX = dir` im selben Schritt (keine Gleitung, kein Zwischenzustand), `tiltOmega == 0` → alter Pfad `tilt += (target − tilt)·min(1, 5·dt)`, Bodeneffekt/Federung/Böenwackeln/Landewertung übersprungen (`guard feel.… > 0`), Kamerakonstanten = die heutigen. Der Beweis ist ein Referenztest (Abschnitt 8, Test 1).
+
+## 3. Rotorabwind
+
+Ein Kennwert im Core, damit er getestet werden kann: `MissionSimulation.rotorWash: Double` (0…1), eine reine Funktion des Zustands:
+
+```
+h      = heli.y − Boden unter dem Hubschrauber       // wie die App heute: max(Gelände, Wasser)
+w_h    = clamp(1 − h / washHeight, 0, 1)
+w_t    = thrustWash ? 0,7 + 0,3·clamp(max(vy,0)/climbSpeed, 0, 1) : 1
+rotorWash = (Motor an) ? w_h · w_t : 0
+```
+Im klassischen Modus ist das genau `1 − h/110` wie heute in `spawnWash` (`power`). Reichweite für die Darstellung: `washReach = 90 + 60·rotorWash` Einheiten seitlich.
+
+**Reine Darstellung (kein Einfluss auf Simulation, nicht in Tests des Spielstands):**
+- Teilchen unter dem Hubschrauber nach Untergrund: Staub (Standard), Gischt (Wasser/Flut), Gras/Laub, Schnee, Sand. Wahl aus `Look.of(mission)` (`ArtLooks.swift`, Bodenfarbe) und Wasserstand. Menge und Geschwindigkeit steigen mit `rotorWash`; Höchstzahl Teilchen fest (z. B. 120), damit die Bildrate (1.1b) nicht leidet.
+- Feuer: bei Zellen in `washReach` mehr Funken (Rate · (1 + 2·`rotorWash`)), Flammen neigen sich vom Hubschrauber weg.
+- Wartende (`sim.people`, Zustand `.waiting`): Haare/Kleidung (leichte Schräge), kleiner Schritt zur Seite (höchstens 6 px, weicher Rücklauf nach 0,4 s). Die Position gehört nur dem Szenenknoten, **nicht** der Simulation; Einstieg, Laufzeiten, Rettung bleiben unverändert.
+
+**Getesteter Einfluss (einziger):** `smoke = fire.smoke(…) · (1 − washSmokeClear · rotorWash)`; verfeinert 0,45. Der Rauch ist heute nur der Sicht-Schleier in der App (`smokeOverlay`), Hitze (`heat`, Haltbarkeit) und Feuerausbreitung bleiben unberührt.
+
+**Ausdrücklich ausgeschlossen:** keine Kraft auf den Hubschrauber, keine Wirkung auf Löschwassertropfen (`WaterDrop`, würde das Löschen verändern), keine Wirkung auf Feuerzellen-Zustand (`FireField.step`), keine Wirkung auf Einstieg oder Haltbarkeit der Wartenden. Damit bleibt jeder Spielstand außer dem Rauch-Schleier mit „klassisch“ identisch.
+
+## 4. Bodeneffekt, Federung, Landewertung, Punktebonus
+
+**Bodeneffekt (echte Physik, nur beim Sinken).** Der Rotordurchmesser ist rund 2 · `halfWidth` = 84 Einheiten, „zwei Durchmesser“ ≈ 170 (`groundEffectHeight`).
+
+```
+g = clamp(1 − h/groundEffectHeight, 0, 1)²           // 0 oben … 1 am Boden, h wie in Abschnitt 3
+Sinken: target = descendSpeed · v · (1 − groundCushion · g)       // nur wenn target < 0 und Motor an
+```
+Steigen und Schweben bleiben unverändert (kein Zusatzauftrieb, der Schwebeflug und Reiseflug des Autopiloten stört). Am Boden sinkt der Hubschrauber also höchstens mit 140·0,7 = 98 statt 140 Einheiten/s, in 30 Einheiten Höhe mit rund 0,9 des Wertes. `h` wird **vor** der Höhenbewegung aus dem Boden unter der aktuellen Position berechnet (ein zusätzlicher `maxSurface`-Aufruf je Schritt; messen, ob die Endlos-Prüfung merklich langsamer wird). Auf schwankenden Decks gilt `live` wie bisher.
+
+**Federung (nur Darstellung, im Core für Determinismus und Test).** Zustand `gear` (Einfederung 0…1) und `gearVel`:
+```
+Beim Aufsetzen (Ereignis touchdown, auch weich): gearVel += impact · gearImpulse
+jeden Schritt am Boden: gearAcc = −gearOmega²·gear − 2·gearDamping·gearOmega·gearVel; integrieren, gear in 0…1
+in der Luft: gear → 0 mit 8/s
+```
+Mit ω 14 und ζ 0,35 sind es rund 2 bis 3 sichtbare Schwingungen in 0,6 s. `y` des Hubschraubers wird **nicht** verändert (keine Folge für Landung, Einstieg, Brücken). Die App verschiebt nur den Rumpf um `gear·5` Pixel und neigt ihn leicht. Beim Aufsetzen auf schwankendem Deck gilt dasselbe.
+
+**Landewertung.** `enum LandingGrade { smooth, normal, hard }` in `FlightFeel.swift`. Das Ereignis `PhysicsEvent.touchdown(…)` bleibt **unverändert** (Muster in der App und in Tests bleiben gültig). `MissionSimulation` leitet daraus, nur wenn `feel.landingBonus > 0` oder `feel.smoothSpeed > 0`, ein neues `SimEvent.landed(grade:verticalSpeed:)` ab:
+- `hard`: Schaden > 0 (wie bisher folgt der Haltbarkeitsverlust, Meldung „Harte Landung“).
+- `smooth`: Schaden 0 und `impact ≤ smoothSpeed` (30) und |vx| ≤ `smoothSideSpeed` (15) und |tilt| ≤ `smoothTilt` (0,08).
+- `normal`: sonst. Wasserlandung wird nicht gewertet.
+Meldung bei `smooth`: „Sanfte Landung“ (HUD-Hinweis, kleiner Ton, Staubring), bei `normal` nichts. Klassisch sendet das Ereignis nicht, sodass kein bestehender Ereignisvergleich bricht.
+
+**Punktebonus.** `Scoring.softLandingBonus = 10`, `Scoring.softLandingLimit = 10` je Einsatz (höchstens 100 Punkte, ein Rettungspunkt ist 100). Nur Landungen, die „Arbeit“ haben: auf dem Lager (`inBaseZone`), an einem Rettungspunkt (`rescuePointUnderHelicopter() != nil`) oder einer Außenstelle, geprüft im Schritt nach dem Aufsetzen, sobald `onGround && !inWater` (Bezug: Stelle in `stepHelicopter` nach `landed`). Neue Felder `ScoreTally.landingBonus`, `MissionResult.landingBonus = 0` (Standardwert im `init`, in `livePoints` eingerechnet), Anzeige in der Wertung neben Brücken-/Flugbonus. **Sterne ändern sich nicht.** Die Bestenlisten speichern heute Gesamtpunkte; Prüfen: `HighScores.swift`/`EndlessScores.swift` auf Felder, die den neuen Wert brauchen (Codable-Standardwert 0, keine Migration).
+Der Autopilot setzt mit `max(18, …)` Sinkgeschwindigkeit fast immer unter 30 auf und würde den Bonus bekommen; das ist für Tests unkritisch, Test für Punkte-Obergrenzen bleibt über das Limit begrenzt.
+
+**Harte Landung:** Schadensformel und Grenzen unverändert (`vExcess·0,3 + …`), nur dass der Bodeneffekt die Sinkgeschwindigkeit dicht über dem Boden dämpft, wodurch weniger Landungen hart werden. Keine Strafe, kein neuer Schaden.
+
+## 5. Trägheit und Böen, Wirkung auf den Autopiloten
+
+**Trägheit des Schubs (echte Physik).** Neuer Zustand `cmdX` (−1…1), der der Eingabe `dir` mit Verzögerung folgt:
+```
+cmdX += (dir − cmdX) · min(1, dt / thrustLag)       // thrustLag 0 → cmdX = dir
+Schub waagrecht: accel = engine ? cmdX · horizontalAcceleration : 0       // statt dir
+Am Boden und ohne Motor: cmdX = 0
+```
+Verbrennung, `heading` und `facing` nutzen weiter `dir` (die Absicht des Piloten), nicht `cmdX`. Wirkung: Tippen/Loslassen wirkt etwa 0,16 s weicher; 90 % des Schubs nach 0,37 s. Der Stick wird ebenso geglättet.
+
+**Neigung zweiter Ordnung (Darstellung plus Landeschaden).** Das Ziel bleibt die alte Formel, nur mit `cmdX` statt `dir` (die Nase senkt sich also sichtbar *bevor* das Tempo kommt):
+```
+target = clamp(vx/maxHorizontalSpeed·maxTilt + cmdX·0,10, ±maxTilt)
+tiltVel += (tiltOmega²·(target − tilt) − 2·tiltDamping·tiltOmega·tiltVel)·dt
+tilt   += tiltVel·dt;  tilt auf ±maxTilt begrenzen; am Boden: tilt = 0, tiltVel = 0
+```
+Überschwingen bei ζ 0,75 etwa 3 %. `tilt` geht weiter nur über `tiltExcess` in den Landeschaden ein; bei den langsamen Landungen des Autopiloten (|vx| < 35) bleibt es klein (< 0,06), Gefahr für Landeschaden daher gering (Test 9).
+
+**Böen am Rumpf (nur Darstellung).** Der Windwert und die Böenformeln (`Mission.windAcceleration`) bleiben **unverändert**, ebenso ihre Wirkung auf `vx`. Neuer Zustand:
+```
+windSlow += (wind − windSlow)·min(1, dt/2)             // langsamer Mittelwert
+gustPart = wind − windSlow                             // der schnelle Anteil
+wobbleTarget = clamp(gustPart/150, −1.5, 1.5)·gustWobble
+Feder zweiter Ordnung wie bei tilt (gustOmega, gustDamping) → wobble
+```
+Die App addiert `wobble` auf `heliRoot.zRotation` und ±2 Pixel senkrechtes Rütteln am Rumpf, gleichzeitig dezentes Kamera-Rütteln (höchstens 1,5 px) bei starker Böe und eine Stoßstärke für den Rotorton (Weitergabe an `AudioEngine`, Feinschliff in 1.1c). **`wobble` fließt in keine Berechnung ein** (nicht in `tilt`, nicht in Schaden), damit Lösbarkeit und Landung unberührt bleiben.
+
+### Autopilot anpassen
+
+Ursache des Problems: Der Zweipunktregler (Soll ± 12) schaltet bei verzögertem Schub zu spät ab, die Geschwindigkeit überschwingt um `horizontalAcceleration · thrustLag ≈ 42` und im Landebereich (|vx| < 35) pendelt er. Lösung, **ohne klassisches Verhalten zu ändern**:
+1. Neue private Hilfe `horizontalKeys(_ h: HelicopterState, desiredVx: Double, spec:, feel:) -> (left: Bool, right: Bool)`. Sie vergleicht die **vorhergesagte** Geschwindigkeit `vp = h.vx + h.cmdX · spec.horizontalAcceleration · feel.thrustLag` mit Soll ± 12. Bei `thrustLag == 0` ist `vp == vx`, das Verhalten ist bitgleich.
+2. Alle fünf Stellen mit `h.vx < desiredVx − 12 …` (per `grep "vx <\|vx >" AutoPilot.swift`) rufen die Hilfe auf: `cruise`, `steer`, Hauptzweig `input(for:)`, Brückendurchflug/Durchfahrten (`passageInput`: Wartepunkte vor Toren), Seilwinde (`winchInput`: ruhig halten, |vx| gering) und Hindernisse/Ausweichen (`dodge`, `obstacleInput`). Der Autopilot liest `sim.feel`, `sim.heli.cmdX`.
+3. Senkrecht bleibt alles gleich (kein Verzug in der senkrechten Antwort). Der Bodeneffekt verlängert den Landeanflug nur geringfügig; der Autopilot reagiert über `h.vy` ohnehin als Regelkreis.
+4. Landebereich: Bedingung `abs(h.vx) < 35` bleibt, weil der Autopilot dort durch die Vorhersage nicht mehr pendelt.
+5. Annahme zur Prüfung: mit `thrustLag 0,16` löst der Autopilot alle Einsätze. Wenn nicht, Reihenfolge der Gegenmaßnahmen: (a) `deadband` ± 12 auf ± 16 bei Verzögerung, (b) `thrustLag` 0,12, (c) Verzögerung nur für Tastatur, nicht für Stick, (d) Vorhersage mit Luftwiderstand `vp = vx + cmdX·A·lag − vx·drag·lag`. Nicht erlaubt: Einsatzdateien (Zeiten, Menschen, Brennstoff) lockern, nur um den Test grün zu bekommen.
+
+**Lösbarkeit sichern.**
+- Neuer Test über alle Einsätze der `MissionLibrary` × fünf Stufen (`Difficulty.allCases`, `Mission.scaled(for:)`) mit `feel: .refined`: Ergebnis nicht `failed`, Sterne ≥ Sterne des gleichen Laufs mit `.classic`, genutzte Zeit höchstens das 1,15-Fache, höchstens so viele verlorene Hubschrauber (`helicoptersLost`). Gleiche Gerüste wie die vorhandenen Autopilot-Tests (`RescueTests`/`HazardTests`).
+- **Endlos:** `EndlessGenerator.isSolvable(_:base:feel:)` bekommt `feel` (Standard `.classic`). `generate(verified: true)` prüft **beide** Feels (zuerst `.classic` wie heute, dann `.refined`); erst wenn beide bestehen, wird der Einsatz ausgegeben. Dadurch bleibt der Seed → Einsatz-Zuordnung wie in 1.0.0, außer wo „verfeinert“ scheitert (dann greift die vorhandene Entschärfung). Mehrkosten: höchstens die doppelte Prüfzeit; im Bau messen (Ziel: Erzeugung eines Einsatzes unter ~2 s). Rückfall bei zu großer Verlangsamung: Prüfung nur mit `.classic` zur Laufzeit und die `.refined`-Prüfung als Test-Durchlauf über viele Seeds (Test 7), mit dem Wissen, dass ein einzelner, vom Autopiloten nicht lösbarer Seed dann möglich ist.
+- Die Reihenfolge der Würfel und Zufallszahlen im Generator darf sich nicht ändern (keine neuen `random`-Aufrufe), damit alte Seeds gleich bleiben.
+
+## 6. Kamera-Vorausschau (nur App, `GameScene.updateCamera`)
+
+Heute: Ziel-x = `x + vx·0,55`, Glättung `1 − exp(−3,5·dt)`, Ziel-y = `y + 120` (Glättung 2,5/s).
+
+Verfeinert (Konstanten aus `FlightFeel`, mit eingeschalteter Vorausschau):
+```
+lookX  = clamp(vx·cameraLookX + cmdX·cameraLookCmd, ±cameraLookMax)      // 0,75 · vx + 60·cmdX, höchstens ±260
+lookY  = clamp(vy·cameraLookY, ±cameraLookYMax)                          // 0,35 · vy, höchstens ±70 (beim Sinken schaut die Kamera nach unten voraus)
+tx = clamp(x + lookX, 640, world.width − 640);  ty = clamp(y + cameraYOffset + lookY, 360, 760)
+Glättung waagrecht 1 − exp(−cameraFollowX·dt) mit 2,2/s (weicher, kein Ruckeln bei Richtungswechsel)
+```
+Der Hubschrauber bleibt dadurch mindestens rund 380 px vom Bildrand (Bildbreite 1280). Bei Fahrt gegen eine Wand (Geschwindigkeit fällt auf 0) kehrt die Kamera sanft zurück. Das Rütteln `shake` und `DebugShots.cameraOverride` bleiben, ebenso die Grenzen 640 und 360…760. `applyCamera` (Parallax) ändert sich nicht. Weil `cmdX` aus dem Core kommt, steht die Vorausschau auf dem Absicht-Signal, nicht auf der erst später folgenden Geschwindigkeit.
+
+Prüfen im Bau: HUD-Minikarte und Wegweiser verwenden die Kamera-Position nicht für Logik (`grep camPos`); die Kamera darf nie die Spielbarkeit verschlechtern (Wartende oder Hindernis bleiben im Bild: Kontrolle mit `DebugShots` auf `tunnel`- und `obstacle`-Einsätzen).
+
+## 7. Einstellung „Flugverhalten: klassisch / verfeinert“
+
+- **Datenmodell (Core, testbar):** `public struct FlightSettings: Equatable, Codable, Sendable { var mode: FlightMode = .refined; var cameraLookAhead = true; var feel: FlightFeel { .of(mode, cameraLookAhead: cameraLookAhead) } }`, Standard **verfeinert**, Vorausschau an.
+- **Speicherung** wie `sound`: `AppModel.flight` als `@Published` mit `didSet` (JSON in `UserDefaults`, Schlüssel `"flight"`), beim Start Standard bei fehlendem oder unlesbarem Wert (`?? FlightSettings()`).
+- **Oberfläche:** `FlightSettingsView` neben `SoundSettingsView` im `StartView` (ähnliche Form, Designsprache lurohome): Segmentschalter „Flugverhalten: klassisch | verfeinert“, darunter ein Satz („Verfeinert: Hubschrauber reagiert weicher, Böen sind spürbar, Landungen werden gewertet. Klassisch: wie in 1.0.“), Schalter „Kamera schaut voraus“. Die Einstellung gilt ab dem nächsten Einsatz.
+- **Weitergabe:** `GameScene` (und Üben, Endlos, `DebugShots`) legt `MissionSimulation(mission:, feel: model.flight.feel)` an. `DebugShots` bekommt `ROTORWACHT_FEEL=classic|refined` (Standard `refined`), damit Bilder vergleichbar sind.
+- **Bestenlisten:** Ein Eintrag trägt den Modus **nicht**; Landebonus (höchstens 100 Punkte) ist klein gegenüber den Rettungspunkten. Wenn Lutz getrennte Listen will, wäre das eine neue Frage, nicht Teil von 1.1a (siehe Risiko 3).
+
+## 8. Testplan (Swift Testing, `scripts/test.sh` im Hintergrund)
+
+Neue Datei `Tests/RotorwachtCoreTests/FlightFeelTests.swift` und Ergänzungen in `RescueTests`/`EndlessTests`:
+
+1. **`classicMatchesLegacy` (Rückfall-Beweis):** *Vor* der Änderung werden aus dem heutigen Code Referenzwerte erzeugt (Schritt 0 im Bau, `git stash` nicht nutzen: kleines Hilfsprogramm oder einmaliger Testlauf, Zahlen in die Testdatei eintragen): für drei Einsätze (Hochwasser, Waldbrand, Tunnel/Brücken) lässt der Autopilot 60 s fliegen, aufgezeichnet werden x, y, vx, vy, tilt, fuel jeder 60. Schritt. Der Test fliegt dasselbe mit `.classic` und verlangt Gleichheit (Genauigkeit 1e-9). Dazu ein Test, dass `PilotInput`-Sequenzen (Tippen, Halten, Wechsel) gleich bleiben.
+2. **`thrustLagDelaysAcceleration`:** verfeinert: 0,1 s nach Druck ist `vx` kleiner als klassisch, nach 2 s beinahe gleich (Differenz < 8 %). `cmdX` erreicht nach 0,37 s mindestens 0,9.
+3. **`tiltNeverExceedsMaxAndSettles`:** Neigung bleibt ≤ `maxTilt` · 1,0, Überschwingen < 5 %, Ruhe nach Stopp in 1,5 s < 0,02.
+4. **`groundEffectSlowsDescentNearGround`:** Fall aus 25 Einheiten mit `down`: Aufprallgeschwindigkeit verfeinert < klassisch; aus 400 Einheiten Höhe zu Beginn gleich schnell wie klassisch bis 170 Einheiten über dem Boden; Steigen und Schweben unverändert (`hoversWithoutInput` bleibt grün).
+5. **`softLandingGrades`:** Aufsetzen mit vy −20 (sanft), −60 (normal), −120 (hart, Schaden > 0); mit seitlichem Tempo 40 oder Neigung 0,2 nicht sanft; Wasser wird nicht gewertet; klassisch sendet kein `.landed`.
+6. **`softLandingBonusIsLimitedAndNeedsWork`:** Bonus nur im Lager, an Rettungspunkt oder Außenstelle; nicht in der freien Landschaft; höchstens `softLandingLimit` Zahlungen je Einsatz; `livePoints` und `MissionResult.landingBonus` stimmen; Sterne gleich mit und ohne Bonus.
+7. **`autopilotSolvesAllMissionsRefined`:** alle Einsätze der `MissionLibrary` × fünf Stufen mit `.refined` (Kriterien oben). Zusätzlich `autopilotSolvesEndlessSeedsRefined`: dasselbe Muster wie `EndlessTests` Zeile ~52 (alle Basen, mehrere Stufen, die dort verwendeten Seeds) mit `isSolvable(…, feel: .refined)`.
+8. **`generationIsIndependentOfFeelSetting`:** `generate(seed:stage:…)` liefert denselben Einsatz (gleiche JSON-Darstellung) mit und ohne die neue Prüfung, solange beide Feels bestehen (Seeds aus `EndlessTests`).
+9. **`autopilotLandingsStayWithoutDamage`:** Beim Autopiloten treten in `.refined` keine `.touchdown`-Ereignisse mit Schaden > 0 auf (alle Einsätze, Stufe mittel).
+10. **`gearIsPurelyVisual`:** zwei Läufe mit Federung an und aus (nur `gearOmega` verändert) liefern gleiche `heli.x/y/vx/vy`, gleiche Ereignisse; `gear` klingt innerhalb 1 s unter 0,02 ab.
+11. **`gustWobbleIsPurelyVisual`:** gleiche Läufe mit `gustWobble` 0 und 0,07 haben identische Flugbahn und Schaden; `wobble` zeigt bei Böen Amplitude > 0.01 rad und bleibt ≤ 0,12 rad.
+12. **`washClearsSmokeOnly`:** `rotorWash` am Boden mit Motor = 1 (klassisch gleich `1 − h/110` für alle h); verfeinert bei h ≥ 110 gleich 0, ohne Motor 0; `smoke` verfeinert < klassisch bei Rauch und Wash > 0; `heat`, `fire.cells`, `drops`, Personenzustände identisch zu klassisch bei gleichem Eingabeverlauf (**Beweis „nie die Flugbahn“**).
+13. **`flightSettingsRoundTrip`:** `FlightSettings` Codable hin und zurück; fehlender Schlüssel ergibt Standard (verfeinert, Vorausschau an); `FlightFeel.of(.refined, cameraLookAhead: false)` hat Kamera-Konstanten gleich `classic`.
+14. **Kamera:** die Kameraformel liegt als reine Funktion `CameraLook.target(heli:feel:…)` im Core (testbar): klassisch gleich der heutigen Formel; verfeinert hält |lookX| ≤ 260 und lässt den Hubschrauber im Bild.
+15. **Manuell/Bilder (nicht automatisierbar):** `DebugShots` mit `ROTORWACHT_FEEL=classic|refined` auf drei Einsätzen, Abwindbilder je Untergrund, Federung (Folge von Bildern beim Aufsetzen), Kamera an Tunnel und Brücke. **Spielgefühl** prüft Lutz mit der Hand (Tastatur und Gamepad); dafür der Schalter.
+
+Alle bestehenden Tests (222) müssen unverändert grün bleiben, ohne dass ein Wert in ihnen angepasst wird.
+
+## 9. Risiken und Rückfall
+
+1. **Autopilot gegen Trägheit (höchstes Risiko).** Pendeln im Landebereich oder zu langsames Warten an Toren kann Einsätze auf einer der 50 Kombinationen kippen. Gegenmaßnahmen in fester Reihenfolge (Abschnitt 5, Punkt 5); Messgröße ist Test 7. **Rückfall:** `thrustLag` auf 0 setzen (nur Zahl in `refined`) → bitgleich zu klassisch bei sonst weiter vorhandenem Bodeneffekt, Federung, Wackeln.
+2. **Endlos-Seeds und Prüfkosten.** Die doppelte Prüfung verlangsamt die Erzeugung und kann Seeds, die unter „verfeinert“ scheitern, entschärfen, sodass derselbe Seed anders aussieht als in 1.0 (Bestenliste-Vergleichbarkeit der Endlos-Stufen). **Rückfall:** Laufzeitprüfung nur mit `.classic` (Seeds identisch zu 1.0.0), `.refined`-Prüfung nur als Test über viele Seeds.
+3. **Spielgefühl nicht per Test prüfbar und Vergleichbarkeit der Punkte.** Werte wie 0,16 s, 0,30, ω 14 sind geschätzt; ob es „besser“ ist, entscheidet nur die Hand (Lutz), per Schalter jederzeit klassisch. Der Landebonus gilt nur in „verfeinert“ (höchstens 100 Punkte), Bestenlisten mischen die Modi. **Rückfall:** `landingBonus` auf 0 setzen oder Modus in der Liste sichtbar machen (Entscheidung von Lutz).
+4. Kleinere Risiken: Bodeneffekt verlängert den Landeanflug leicht (Zeit-Test, Faktor 1,15); zusätzlicher `maxSurface`-Aufruf je Schritt (Endlos-Prüfung messen); Abwind-Teilchen und Funken kosten Bildrate (Teilchenobergrenze, Feinschliff und Effektstufe in 1.1b); `HelicopterState`-Vergleiche in Tests wegen neuer Felder (Standard 0 lässt sie unverändert); Kamera-Vorausschau gegen Wand kann Wartende aus dem Bild nehmen (Kontrolle mit Bildern).
+
+## 10. Reihenfolge im Bau (für die Bau-Sitzung)
+
+0. Referenzwerte für Test 1 aus dem **heutigen** Code erzeugen und einchecken (Test zuerst, ergibt grün).
+1. `FlightFeel`, `FlightSettings`, Zustandsfelder, `feel`-Parameter mit Standard `.classic`; Test 1 bleibt grün.
+2. Trägheit (Schub, Neigung) + Tests 2, 3; Autopilot-Vorhersage; Test 7 (zunächst nur wenige Einsätze, dann alle).
+3. Bodeneffekt, Federung, Landewertung, Bonus + Tests 4, 5, 6, 9, 10.
+4. Böenwackeln, Abwind-Kennwert und Rauch + Tests 11, 12.
+5. Endlos-Prüfung beider Feels + Tests 7 (Seeds), 8; Zeit messen.
+6. App: Einstellung, `FlightSettingsView`, Kamera, Rumpf-Darstellung, Abwind-Teilchen, Landemeldung; Test 13, 14; Bilder (Test 15).
+7. `CHANGELOG.md` (ohne Versionsnummer, als 1.1.0-Zwischenstand), `CLAUDE.md`-Abschnitt „Flug“ kurz ergänzen, `scripts/test.sh` komplett im Hintergrund.
+Opus prüft danach den Diff (ein Durchlauf je Block).
