@@ -72,6 +72,9 @@ final class GameScene: SKScene {
     private var camPos = CGPoint(x: 640, y: 360)
     private var shake: CGFloat = 0
     private var spawnTimer = 0.0
+    private var sparkTimer = 0.0
+    /// How far the rotor wash has pushed each waiting person aside, 0...1 (display only).
+    private var personPush: [Int: CGFloat] = [:]
     private var hudTimer = 0.0
     private var clock = 0.0
     private var messages: [(text: String, until: Double)] = []
@@ -85,9 +88,9 @@ final class GameScene: SKScene {
         required init?(coder: NSCoder) { fatalError() }
     }
 
-    init(mission: Mission) {
+    init(mission: Mission, feel: FlightFeel = .classic) {
         self.mission = mission
-        self.sim = MissionSimulation(mission: mission)
+        self.sim = MissionSimulation(mission: mission, feel: feel)
         super.init(size: Self.viewSize)
         scaleMode = .aspectFit
         backgroundColor = SKColor(red: 0.36, green: 0.45, blue: 0.53, alpha: 1)
@@ -671,6 +674,14 @@ final class GameScene: SKScene {
                 case "fog": say("Nebelbank zieht auf (\(s) s): Die Sicht wird schlecht, Gelände und Hindernisse im Kopf behalten.", seconds: 7)
                 default: say("Gewitter zieht auf (\(s) s): Blitze im Anflug, auf die roten Kreise achten.", seconds: 7)
                 }
+            case .landed(let grade, _):
+                if grade == .smooth {
+                    audio.play(.ding)
+                    say("Sanfte Landung", seconds: 2)
+                    spawnWash(x: sim.heli.x, y: sim.heli.y, wet: false, power: 1)
+                }
+            case .landingBonus(let points):
+                say("Sanfte Landung bei der Arbeit: +\(points) Punkte", seconds: 3)
             case .bridgeBonus(let points, let pi):
                 audio.play(.ding)
                 passages?.celebrate(pi)
@@ -692,8 +703,14 @@ final class GameScene: SKScene {
         let crashed: Bool = { if case .crashed = sim.phase { return true } else { return false } }()
         let finished = sim.isFinished
         heliRoot.isHidden = crashed || (finished && sim.heli.durability <= 0)
-        heliRoot.position = CGPoint(x: h.x, y: h.y)
-        heliRoot.zRotation = CGFloat(-h.tilt)
+        // Refined flight: the landing gear gives under the hull, gusts shake it (both only for show).
+        var buffet: CGFloat = 0
+        if h.wobble != 0 {
+            buffet = CGFloat(sin(clock * 47) * min(1, abs(h.wobble) / 0.07) * 2.0)
+            if abs(h.wobble) > 0.06, !h.onGround { shake = max(shake, 1.6) }
+        }
+        heliRoot.position = CGPoint(x: h.x, y: h.y + buffet - CGFloat(h.gear) * 7)
+        heliRoot.zRotation = CGFloat(-h.tilt + h.wobble)
         let engineOn = h.fuel > 0 && !crashed
         spool += ((engineOn ? 1 : 0) - spool) * CGFloat(min(1, dt * (engineOn ? 1.6 : 0.5)))
         heliSprite.update(facing: h.facing, engineOn: engineOn, spool: spool, time: clock)
@@ -756,6 +773,18 @@ final class GameScene: SKScene {
                 node.position = CGPoint(x: p.spotX, y: gy)
                 fig.show("wave", phase: clock * 1.15 + Double(p.id) * 0.37)
                 node.xScale = p.spotX < h.x ? 1 : -1
+                if sim.feel.thrustWash {
+                    // The wash bends the people away from the rotor and pushes them a small step aside.
+                    let d = abs(p.spotX - h.x), reach = sim.washReach
+                    let target: CGFloat = d < reach ? CGFloat(sim.rotorWash * (1 - d / reach)) : 0
+                    let push = (personPush[p.id] ?? 0) + (target - (personPush[p.id] ?? 0)) * CGFloat(min(1, dt * 3))
+                    personPush[p.id] = push
+                    let away: CGFloat = p.spotX >= h.x ? 1 : -1
+                    node.position.x += away * 6 * push
+                    node.zRotation = -away * 0.16 * push
+                } else {
+                    node.zRotation = 0
+                }
             case .boarding:
                 node.isHidden = false
                 let t = CGFloat(p.progress)
@@ -831,17 +860,19 @@ final class GameScene: SKScene {
         sock.zRotation = (1 - strength) * -1.1 * dir * dir // droops when calm
         sock.yScale = 0.7 + 0.3 * strength
 
-        // Rotor wash near the floor
+        // Rotor wash near the floor: dust in the colour of the ground, spray over water. Refined: the strength follows the thrust.
         spawnTimer -= dt
         let surfaceUnder = sim.live.maxSurface(from: h.x - 40, to: h.x + 40)
         let waterUnder = mission.waterLevel(from: h.x - 40, to: h.x + 40, flood: sim.floodLevel)
         let floor = max(surfaceUnder, waterUnder)
         let above = h.y - floor
-        if !h.onGround || above < 4, engineOn, above < 110, spawnTimer <= 0, !gamePaused {
+        let wash = sim.rotorWash
+        if !h.onGround || above < 4, engineOn, above < sim.feel.washHeight, spawnTimer <= 0, !gamePaused, effects.children.count < 260 {
             spawnTimer = 0.04
             let wet = waterUnder > surfaceUnder
-            spawnWash(x: h.x, y: floor, wet: wet, power: 1 - above / 110)
+            spawnWash(x: h.x, y: floor, wet: wet, power: wash)
         }
+        if sim.feel.thrustWash, engineOn, wash > 0.15, !gamePaused { washSparks(wash: wash, dt: dt) }
 
         // Wind streaks during gusts
         windStreakTimer -= dt
@@ -1042,12 +1073,13 @@ final class GameScene: SKScene {
 
     private func updateCamera(dt: Double) {
         let h = sim.heli
-        let look = CGFloat(h.vx) * 0.55
-        let tx = min(max(CGFloat(h.x) + look, 640), CGFloat(mission.world.width) - 640)
-        let ty = min(max(CGFloat(h.y) + 120, 360), 760)
-        let k = CGFloat(1 - exp(-3.5 * dt))
+        let feel = sim.feel
+        let want = CameraLook.target(x: h.x, y: h.y, vx: h.vx, vy: h.vy, cmdX: h.cmdX, feel: feel)
+        let tx = min(max(CGFloat(want.x), 640), CGFloat(mission.world.width) - 640)
+        let ty = min(max(CGFloat(want.y), 360), 760)
+        let k = CGFloat(1 - exp(-feel.cameraFollowX * dt))
         camPos.x += (tx - camPos.x) * k
-        camPos.y += (ty - camPos.y) * CGFloat(1 - exp(-2.5 * dt))
+        camPos.y += (ty - camPos.y) * CGFloat(1 - exp(-feel.cameraFollowY * dt))
         if let c = DebugShots.cameraOverride { camPos = CGPoint(x: min(max(c.x, 640), CGFloat(mission.world.width) - 640), y: c.y) }
         shake *= CGFloat(exp(-6 * dt))
         applyCamera()
@@ -1069,7 +1101,7 @@ final class GameScene: SKScene {
             let p = SKSpriteNode(texture: Art.puff())
             let s = CGFloat.random(in: 0.5...1.0) * CGFloat(0.5 + power)
             p.size = CGSize(width: 32 * s, height: 32 * s)
-            p.color = wet ? SKColor(red: 0.85, green: 0.93, blue: 0.95, alpha: 1) : SKColor(red: 0.62, green: 0.55, blue: 0.42, alpha: 1)
+            p.color = wet ? SKColor(red: 0.85, green: 0.93, blue: 0.95, alpha: 1) : groundDust
             p.colorBlendFactor = wet ? 0.1 : 0.8
             p.alpha = CGFloat(0.25 + 0.35 * power)
             let dir: CGFloat = Bool.random() ? 1 : -1
@@ -1078,6 +1110,39 @@ final class GameScene: SKScene {
             p.run(.sequence([
                 .group([.moveBy(x: dir * CGFloat.random(in: 60...150), y: CGFloat.random(in: 6...26), duration: 0.7),
                         .fadeOut(withDuration: 0.7), .scale(to: 1.8, duration: 0.7)]),
+                .removeFromParent()]))
+        }
+    }
+
+    /// Colour of the dust: the top layer of the landscape's ground, lightened a little.
+    private lazy var groundDust: SKColor = {
+        guard let g = Look.of(mission).ground.first else { return SKColor(red: 0.62, green: 0.55, blue: 0.42, alpha: 1) }
+        let hex = g.1
+        let r = CGFloat((hex >> 16) & 0xFF) / 255, gr = CGFloat((hex >> 8) & 0xFF) / 255, b = CGFloat(hex & 0xFF) / 255
+        return SKColor(red: min(1, r * 1.15 + 0.05), green: min(1, gr * 1.15 + 0.05), blue: min(1, b * 1.15 + 0.05), alpha: 1)
+    }()
+
+    /// More sparks from flames the wash blows at (display only; the fire itself is not touched).
+    private func washSparks(wash: Double, dt: Double) {
+        sparkTimer -= dt
+        guard sparkTimer <= 0, mission.fire != nil else { return }
+        sparkTimer = 0.08
+        let h = sim.heli
+        let reach = sim.washReach + 160
+        for (i, c) in sim.fire.cells.enumerated() where c.burning {
+            let cx = sim.fire.center(of: i)
+            let d = abs(cx - h.x)
+            guard d < reach, Double.random(in: 0...1) < 0.35 * wash * (1 - d / reach) + 0.02 else { continue }
+            let s = SKSpriteNode(texture: Art.puff())
+            s.size = CGSize(width: 7, height: 7)
+            s.color = SKColor(red: 1, green: 0.62, blue: 0.2, alpha: 1)
+            s.colorBlendFactor = 1
+            s.blendMode = .add
+            s.position = CGPoint(x: cx, y: sim.live.surfaceHeight(at: cx) + 30)
+            effects.addChild(s)
+            let away: CGFloat = cx >= h.x ? 1 : -1
+            s.run(.sequence([
+                .group([.moveBy(x: away * CGFloat.random(in: 30...110), y: CGFloat.random(in: 50...130), duration: 0.9), .fadeOut(withDuration: 0.9), .scale(to: 0.3, duration: 0.9)]),
                 .removeFromParent()]))
         }
     }

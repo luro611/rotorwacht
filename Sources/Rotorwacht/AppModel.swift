@@ -63,6 +63,13 @@ final class AppModel: ObservableObject {
             scene?.audio.volume = Float(sound.effectsVolume)
         }
     }
+    /// Flight behaviour (classic / refined) and the camera look-ahead, stored in the user defaults; applies from the next Einsatz.
+    @Published var flight: FlightSettings {
+        didSet {
+            guard !DebugShots.active else { return }
+            if let data = try? JSONEncoder().encode(flight) { UserDefaults.standard.set(data, forKey: "flight") }
+        }
+    }
     private let music = MusicPlayer()
     private var intensity = IntensityTracker()
     private var lastMusicUpdate: Date?
@@ -99,6 +106,8 @@ final class AppModel: ObservableObject {
         progress = DebugShots.active ? PlayerProgress() : PlayerProgress.load(from: Self.progressURL)
         difficulty = Difficulty(rawValue: UserDefaults.standard.string(forKey: "difficulty") ?? "") ?? .medium
         sound = (UserDefaults.standard.data(forKey: "sound").flatMap { try? JSONDecoder().decode(SoundSettings.self, from: $0) } ?? SoundSettings()).clamped
+        flight = UserDefaults.standard.data(forKey: "flight").flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) } ?? FlightSettings()
+        if let f = ProcessInfo.processInfo.environment["ROTORWACHT_FEEL"], let m = FlightMode(rawValue: f) { flight.mode = m }
         InputController.shared.start()
         setupGamepad()
         if !DebugShots.active {
@@ -242,7 +251,7 @@ final class AppModel: ObservableObject {
         practicing = practice
         missionID = id
         mission = m
-        let s = GameScene(mission: m)
+        let s = GameScene(mission: m, feel: flight.feel)
         s.onHUD = { [weak self] snap in
             DispatchQueue.main.async { self?.hud = snap; self?.feedMusic(snap) }
         }

@@ -2,6 +2,35 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [Unreleased] – Block 1.1a (Flug)
+
+Erster Block der Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch ohne Tag und ohne neue Versionsnummer.
+
+### Flugverhalten „klassisch / verfeinert“
+- Neue Einstellung im Startmenü: **Flugverhalten klassisch | verfeinert**, Standard **verfeinert**; dazu der Schalter „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz. **Klassisch ist exakt das Verhalten von 1.0.0** (ein eingefrorener Nachbau der alten Physik im Test vergleicht Schritt für Schritt). Der Modus wird in den Bestenlisten nicht vermerkt.
+- Alle Werte stehen in `FlightFeel` (`Sources/RotorwachtCore/FlightFeel.swift`).
+
+### Steuerung mit Gefühl
+- **Trägheit:** Der waagrechte Schub folgt Tasten und Stick mit 0,16 s Verzögerung; die Neigung ist eine gedämpfte Feder und senkt die Nase schon, wenn der Schub kommt.
+- **Böen am Rumpf:** Der schnelle Anteil des Windes lässt den Rumpf zittern (nur Darstellung, die Flugbahn bleibt gleich), dazu ein leises Rütteln der Kamera.
+- **Kamera schaut voraus:** Sie schaut in Flugrichtung (und beim Sinken nach unten), weicher und mit Grenze; ausschaltbar.
+
+### Weicheres Landen
+- **Bodeneffekt:** Beim Sinken dicht über dem Boden (unter etwa zwei Rotordurchmessern) dämpft ein Luftpolster die Sinkgeschwindigkeit um bis zu 30 %. Steigen und Schweben bleiben gleich.
+- **Federung:** Das Fahrwerk federt beim Aufsetzen ein und wippt nach (nur Darstellung).
+- **Landewertung:** sanft, normal, hart. „Sanfte Landung“ (bis 30 Einheiten/s, kaum seitliches Tempo, gerade) wird gemeldet; bei der Arbeit (Einsteigen, Aussteigen, Tanken) gibt es **10 Punkte** (höchstens zehnmal je Einsatz, nur nach mindestens 80 Einheiten Höhe seit der letzten Landung; Zeile „Bonus sanfte Landungen“ in der Wertung). Sterne bleiben unberührt, harte Landungen schaden wie bisher.
+
+### Rotorabwind
+- Staub in der Farbe des Bodens, Gischt über Wasser; Stärke nach Höhe und Schub, mit Obergrenze für die Teilchen. Funken fliegen von den Flammen weg, Wartende neigen sich und treten einen kleinen Schritt zur Seite (nur Darstellung).
+- Einziger Einfluss auf das Spiel: weniger Rauch-Schleier am Hubschrauber (bis 45 %). Hitze, Feuer, Löschwasser und Rettung bleiben gleich.
+
+### Autopilot
+- Rechnet mit der Verzögerung (sagt die Geschwindigkeit voraus), hält über der Seilwinde mit Vorhersage, gibt vor den Toren mehr Vorlauf, weicht Blitzen nicht in Hindernisse hinein aus, steigt vor Hindernissen erst und kreist nach dem Tunnel nicht mehr um den Landeplatz. Im klassischen Flug fliegt er unverändert.
+- `EndlessGenerator.isSolvable(_:base:feel:)` kennt das Flugverhalten (Standard klassisch, damit die Seeds wie in 1.0.0 bleiben).
+
+### Tests
+- `FlightFeelTests` (Physik, Landewertung, Bonus, Darstellung, Abwind, Einstellungen, Kamera) und `AutopilotFeelTests` (alle Einsätze auf allen Stufen mit verfeinertem Flug); Nachbau der alten Physik in `LegacyPhysics.swift`.
+
 ## [1.0.0] – 2026-12-01
 
 Der erste fertige Stand (Rückmeldung von Lutz zu 0.10, Planung `docs/planung/10 Erster fertiger Stand 1.0.md`).

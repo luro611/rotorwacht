@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/build.sh
-VERSION=$(grep -m1 '^## \[' CHANGELOG.md | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "0.0.0")
+VERSION=$(grep -m1 '^## \[[0-9]' CHANGELOG.md | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "0.0.0")
 STAGE=build/pack/Rotorwacht
 ZIP="build/Rotorwacht-$VERSION-mac.zip"
 rm -rf build/pack "$ZIP"
