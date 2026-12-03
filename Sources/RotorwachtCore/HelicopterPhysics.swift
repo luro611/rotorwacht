@@ -60,6 +60,19 @@ public struct HelicopterState: Equatable, Sendable {
     public var inWater = false
     /// Last non-zero horizontal direction the pilot asked for.
     public var heading = 1.0
+    // Flight feel (see FlightFeel.swift); all stay 0 in the classic flight behaviour, except `cmdX` = the pilot's direction.
+    /// Thrust command following the keys with a delay, -1...1.
+    public var cmdX = 0.0
+    public var tiltVel = 0.0
+    /// Compression of the landing gear -0.3...1 (negative = rebound) and its speed (display only).
+    public var gear = 0.0
+    public var gearVel = 0.0
+    /// Hull shaking in gusts in rad and its speed (display only).
+    public var wobble = 0.0
+    public var wobbleVel = 0.0
+    /// Speed across and tilt in the step of the last touchdown (before they were reset), for the landing rating.
+    public var touchVx = 0.0
+    public var touchTilt = 0.0
 
     public init(x: Double, y: Double, fuel: Double, durability: Double = 100) {
         self.x = x; self.y = y; self.fuel = fuel; self.durability = durability
@@ -91,7 +104,8 @@ public enum HelicopterPhysics {
         waterLevel: Double,
         mission: Mission,
         fuelBurnPerSecond: Double,
-        spec: HelicopterSpec = .standard
+        spec: HelicopterSpec = .standard,
+        feel: FlightFeel = .classic
     ) -> [PhysicsEvent] {
         var events: [PhysicsEvent] = []
         let hadFuel = s.fuel > 0
@@ -117,9 +131,14 @@ public enum HelicopterPhysics {
             }
         }
 
+        // Thrust command: follows the keys with a delay (refined), else the keys themselves.
+        let lag = feel.lag(for: input)
+        if s.onGround || !engine { s.cmdX = lag > 0 ? 0 : dir }
+        else { s.cmdX = lag > 0 ? s.cmdX + (dir - s.cmdX) * min(1, dt / lag) : dir }
+
         if !s.onGround {
             // Horizontal: acceleration, drag, wind. Without engine the pilot has no authority.
-            let accel = engine ? dir * spec.horizontalAcceleration : 0
+            let accel = engine ? (lag > 0 ? s.cmdX : dir) * spec.horizontalAcceleration : 0
             s.vx += (accel + wind - s.vx * spec.drag) * dt
             s.vx = min(max(s.vx, -spec.maxHorizontalSpeed * 1.15), spec.maxHorizontalSpeed * 1.15)
 
@@ -129,6 +148,11 @@ public enum HelicopterPhysics {
             if engine {
                 let v = input.vertical
                 if v > 0 { target = spec.climbSpeed * v } else if v < 0 { target = spec.descendSpeed * v }
+                // Ground effect: a cushion of air under the rotor slows the descent near the ground.
+                if target < 0, feel.groundEffectHeight > 0 {
+                    let near = min(max(1 - (s.y - max(mission.maxSurface(from: s.x - spec.halfWidth, to: s.x + spec.halfWidth), waterLevel)) / feel.groundEffectHeight, 0), 1)
+                    target *= 1 - feel.groundCushion * near * near
+                }
             } else {
                 target = -spec.glideFallSpeed
                 response = 0.8
@@ -169,6 +193,11 @@ public enum HelicopterPhysics {
                     let tiltExcess = max(0, abs(s.tilt) - spec.safeTilt)
                     let vExcess = max(0, impact - spec.safeVerticalSpeed)
                     let hExcess = max(0, abs(s.vx) - spec.safeHorizontalSpeed)
+                    if !s.onGround, feel.smoothSpeed > 0 {
+                        s.touchVx = s.vx
+                        s.touchTilt = s.tilt
+                        s.gearVel += impact * feel.gearImpulse
+                    }
                     var damage = vExcess * 0.3 + hExcess * 0.15 + tiltExcess * 60
                     if impact > spec.crashVerticalSpeed { damage = s.durability + 1 }
                     if !s.onGround {
@@ -218,7 +247,31 @@ public enum HelicopterPhysics {
         let tiltTarget: Double = s.onGround
             ? 0
             : min(max(s.vx / spec.maxHorizontalSpeed * spec.maxTilt + dir * 0.10, -spec.maxTilt), spec.maxTilt)
-        s.tilt += (tiltTarget - s.tilt) * min(1, 5 * dt)
+        if feel.tiltOmega > 0 {
+            // Refined: the nose dips with the thrust command, a damped spring (semi-implicit Euler).
+            let target = s.onGround
+                ? 0
+                : min(max(s.vx / spec.maxHorizontalSpeed * spec.maxTilt + s.cmdX * 0.10, -spec.maxTilt), spec.maxTilt)
+            let w = feel.tiltOmega
+            s.tiltVel += (w * w * (target - s.tilt) - 2 * feel.tiltDamping * w * s.tiltVel) * dt
+            s.tilt = min(max(s.tilt + s.tiltVel * dt, -spec.maxTilt), spec.maxTilt)
+            if s.onGround { s.tilt = 0; s.tiltVel = 0 }
+        } else {
+            s.tilt += (tiltTarget - s.tilt) * min(1, feel.classicTiltRate * dt)
+        }
+
+        // Landing gear: a damped spring on the ground (display only), relaxes in the air.
+        if feel.gearOmega > 0 {
+            if s.onGround {
+                let w = feel.gearOmega
+                s.gearVel += (-w * w * s.gear - 2 * feel.gearDamping * w * s.gearVel) * dt
+                // Below 0 the gear stretches a little beyond its rest length: the rebound.
+                s.gear = min(max(s.gear + s.gearVel * dt, -0.3), 1)
+            } else {
+                s.gear *= exp(-8 * dt)
+                s.gearVel = 0
+            }
+        }
 
         // Facing: turns towards the pilot's direction, faces the viewer when standing still.
         let facingTarget: Double

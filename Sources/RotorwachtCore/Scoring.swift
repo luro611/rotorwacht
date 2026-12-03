@@ -22,6 +22,8 @@ public enum Scoring {
     public static let bridgeBonus = 75
     /// Payments per bridge and Einsatz at most, so that flying back and forth does not pay for ever.
     public static let bridgeLimit = 4
+    /// Smooth landings at work (refined flight): payment per landing is `FlightFeel.landingBonus`; at most this many per Einsatz.
+    public static let softLandingLimit = 10
     /// A broken chain is only announced from this length on.
     public static let announceBreakFrom = 3
 }
@@ -32,6 +34,7 @@ public struct ScoreTally: Equatable, Sendable {
     public var comboBonus = 0
     public var flightBonus = 0
     public var bridgeBonus = 0
+    public var landingBonus = 0
     /// Rescues in a row without damage or loss.
     public var combo = 0
     public var bestCombo = 0
@@ -41,7 +44,7 @@ extension MissionSimulation {
     /// Points as shown during the flight: what the result will show, without the end-of-Einsatz seconds.
     public var livePoints: Int {
         max(0, rescuedCount * Scoring.perPerson - (mission.helicopters - helicoptersLeft) * Scoring.perHelicopterLost
-            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus)
+            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus)
     }
 
     mutating func awardRescue(_ events: inout [SimEvent]) {
