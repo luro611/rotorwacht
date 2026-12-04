@@ -4,7 +4,7 @@
  "hazard": "blizzard",
  "look": "blizzard",
  "tagline": "Whiteout und Eis",
- "summary": "Eingeschneite Autos und Hütten am Pass. Der Hubschrauber vereist, Whiteout nimmt die Sicht, eine Galerie hat Shutter.",
+ "summary": "Eingeschneite Autos und Hütten am Pass. Der Hubschrauber vereist, Whiteout nimmt die Sicht, eine Galerie hat Shutter. Mitten im Einsatz geht eine zweite Meldung vom Passhaus ein.",
  "title": "Schneesturm am Pass",
  "briefing": "Der Pass ist eingeschneit: Menschen warten in Autos und Berghütten. Im Flug setzt sich Eis an, der Hubschrauber wird träge. Im Lager oder an der Straßenmeisterei taut er auf und tankt. Whiteout nimmt die Sicht, und vor dem Lager führt der Weg durch eine Lawinengalerie mit Shuttern.",
  "world": {"width": 7800, "ceiling": 1050},
@@ -47,5 +47,8 @@
   {"kind": "windShift", "start": 170, "duration": 50, "warn": 8, "strength": 80},
   {"kind": "fog", "start": 260, "duration": 70, "warn": 10, "density": 0.8, "tint": "snow"},
   {"kind": "fog", "start": 420, "duration": 60, "warn": 8, "density": 0.75, "tint": "snow"}
+ ],
+ "waves": [
+  {"id": "zweiter-ruf", "points": ["passhaus"], "time": 150, "text": "Zweite Meldung: Das Passhaus meldet Eingeschlossene."}
  ]
 }

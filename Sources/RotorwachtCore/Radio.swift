@@ -109,6 +109,12 @@ public struct RadioDirector: Sendable {
                 case "windShift": out.append(RadioMessage("Windwechsel gemeldet.", priority: .calm, key: "shift"))
                 default: break
                 }
+            case .objectiveStarted(let i, let text):
+                out.append(RadioMessage(text, priority: .notice, key: "objective\(i)", seconds: 6))
+            case .objectiveDone(let i, let text, _):
+                out.append(RadioMessage(text, priority: .notice, key: "objectivedone\(i)", seconds: 6))
+            case .waveCalled(let i, let text):
+                out.append(RadioMessage(text, priority: .urgent, key: "wave\(i)", seconds: 6))
             case .tankEmpty:
                 out.append(RadioMessage("Tank leer.", priority: .calm, key: "tank"))
             case .helicopterLost(let remaining):

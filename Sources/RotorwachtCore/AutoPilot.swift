@@ -68,6 +68,10 @@ public struct AutoPilot {
             let r = refuelPlace(sim, from: heli.x)
             return (r.x, r.top, nil)
         }
+        // A step of the Einsatz (stand on a spot): nothing aboard, so go there first.
+        if settled == 0, let oi = sim.activeLandObjective, let ox = sim.mission.objectiveList[oi].x {
+            return refuelOr(sim, (ox, m.surfaceHeight(at: ox), nil))
+        }
         if full || open.isEmpty {
             return refuelOr(sim, (m.base.x, m.baseSurface, nil))
         }
@@ -417,12 +421,15 @@ public struct AutoPilot {
         if h.onGround && !h.inWater {
             let busy = sim.people.contains { $0.state == .boarding || $0.state == .leaving }
             if busy { return PilotInput() }
+            if sim.objectiveWorking != nil { return PilotInput() }
             if sim.outpostUnderHelicopter() != nil, h.fuel < m.fuel.capacity * 0.97 || sim.ice > 0.1 { return PilotInput() }
             if sim.inBaseZone, sim.ice > 0.1 { return PilotInput() }
             if sim.inBaseZone {
                 let aboard = sim.aboardCount > 0
                 let needFuel = h.fuel < m.fuel.capacity * 0.97
-                if aboard || needFuel { return PilotInput() }
+                // Nobody left to fetch but a wave still to come: wait in the camp.
+                let waitForWave = sim.pendingCount > 0 && !sim.people.contains { $0.state == .waiting || $0.state == .hoisting }
+                if aboard || needFuel || waitForWave { return PilotInput() }
             }
             if let pi = sim.rescuePointUnderHelicopter() {
                 let waiting = sim.people.contains { $0.pointIndex == pi && $0.state == .waiting }

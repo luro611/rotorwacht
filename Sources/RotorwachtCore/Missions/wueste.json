@@ -4,7 +4,7 @@
  "hazard": "sandstorm",
  "look": "desert",
  "tagline": "Sand und Hitze",
- "summary": "Verschüttete Karawane und Forschungsstation. Sandstürme nehmen die Sicht, die Hitze frisst Treibstoff.",
+ "summary": "Verschüttete Karawane und Forschungsstation. Sandstürme nehmen die Sicht, die Hitze frisst Treibstoff. Erst den Funkmast am Lager instand setzen, dann kommen weitere Notrufe.",
  "title": "Wüste mit Sandsturm",
  "briefing": "Ein Sandsturm hat eine Karawane und eine Forschungsstation verschüttet. Die Hitze kostet Treibstoff und Steigkraft: Tanke an den Außenposten. Wenn der Sturm heraufzieht, siehst du kaum die eigenen Kufen und der Wind schiebt dich zur Seite.",
  "world": {"width": 8000, "ceiling": 900},
@@ -47,5 +47,13 @@
   {"kind": "windShift", "start": 90, "duration": 60, "warn": 10, "strength": 110},
   {"kind": "fog", "start": 260, "duration": 70, "warn": 10, "density": 0.85, "tint": "sand"},
   {"kind": "windShift", "start": 260, "duration": 70, "warn": 10, "strength": -110}
- ]
+ ],
+ "objectives": [
+  {"id": "funk", "kind": "land", "title": "Funkmast instand setzen", "x": 6650, "width": 140, "seconds": 5,
+   "start": "Funkmast ausgefallen. Am Lager landen und instand setzen.", "done": "Funk steht wieder. Zwei weitere Notrufe gehen ein."}
+ ],
+ "waves": [
+  {"id": "notrufe", "points": ["jeep", "brunnen"], "after": "funk", "delay": 4, "text": "Zwei neue Notrufe: Jeeps und Brunnen."}
+ ],
+ "variation": {"skies": ["day", "night"], "fogMax": 0.3, "gustMax": 30}
 }

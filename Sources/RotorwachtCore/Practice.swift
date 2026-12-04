@@ -73,7 +73,7 @@ extension Mission {
 
     /// The Einsatz as a practice course on a level: no time limit, no fuel burn, restart at the course start.
     public func practiced(course: PracticeCourse, level: Difficulty, slow: Bool) -> Mission {
-        var m = scaled(for: level)
+        var m = scaled(for: level).withoutGoals()
         if slow { m = m.slowed() }
         m.practice = true
         m.startX = course.startX
