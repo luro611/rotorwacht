@@ -800,14 +800,16 @@ final class GameScene: SKScene {
                 // With the helicopter close and low, the waiting run a few steps towards it (display only; boarding starts from there).
                 var runDX: CGFloat = 0
                 var eager: CGFloat = 0
-                if effectBudget.runners, engineOn, !sim.isBlocked(p.pointIndex), p.pointIndex < mission.rescuePoints.count, !mission.rescuePoints[p.pointIndex].isWinch {
+                if effectBudget.runners, engineOn, p.pointIndex < mission.rescuePoints.count, !sim.isBlocked(p.pointIndex), !mission.rescuePoints[p.pointIndex].isWinch {
                     let spec = mission.rescuePoints[p.pointIndex]
                     let dxh = CGFloat(h.x - p.spotX)
                     let alt = CGFloat(h.y - spec.top)
                     if abs(dxh) < 320, alt < 190 {
                         eager = (1 - abs(dxh) / 320) * (1 - max(0, alt) / 190)
-                        let room = max(0, CGFloat(spec.width) / 2 - 14)
-                        runDX = max(-min(30, room), min(min(30, room), dxh * 0.35)) * min(1, eager * 2.5)
+                        // The target stays on the landing surface (8 px from the edge), however the people stand on it.
+                        let want = CGFloat(p.spotX) + max(-30, min(30, dxh * 0.35)) * min(1, eager * 2.5)
+                        let lo = CGFloat(spec.x - spec.width / 2) + 8, hi = CGFloat(spec.x + spec.width / 2) - 8
+                        runDX = max(lo, min(hi, want)) - CGFloat(p.spotX)
                     }
                 }
                 let prev = runOffset[p.id] ?? 0
@@ -1103,6 +1105,7 @@ final class GameScene: SKScene {
             node.scorch.isHidden = !near
             node.glow?.isHidden = !near
             node.sparks?.isHidden = !near
+            if !near { node.sparks?.particleBirthRate = 0 }
             guard near else { continue }
             if c.burning {
                 let cx = sim.fire.center(of: i)

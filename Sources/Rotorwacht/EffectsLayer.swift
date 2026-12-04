@@ -22,10 +22,14 @@ final class EffectsLayer: SKNode {
         piers = list
         super.init()
         zPosition = 11.6
+        addChild(pierLayer)
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    private var hasRoom: Bool { children.count < budget.maxNodes }
+    /// Foam of the piers lives in its own container with its own limit.
+    private let pierLayer = SKNode()
+    private var hasRoom: Bool { children.count - 1 < budget.maxNodes }
+    private var pierRoom: Bool { pierLayer.children.count < budget.maxPierNodes }
 
     // MARK: Water that lands
 
@@ -91,14 +95,14 @@ final class EffectsLayer: SKNode {
             guard beat > 0.35 else { continue }
             let over = water > pier.roof - 10     // reaches the deck: spray goes over the road
             let count = Int(Double(over ? 3 : 2) * Double(swell))
-            for _ in 0..<count where hasRoom {
+            for _ in 0..<count where pierRoom {
                 let side: CGFloat = Bool.random() ? 1 : -1
                 let s = SKSpriteNode(texture: Art.puff())
                 let size = CGFloat.random(in: 14...26) * swell
                 s.size = CGSize(width: size, height: size)
                 s.alpha = 0.7
                 s.position = CGPoint(x: pier.x + side * CGFloat.random(in: 14...24), y: water + 2)
-                addChild(s)
+                pierLayer.addChild(s)
                 let up = CGFloat.random(in: 14...38) * swell * (over ? 1.6 : 1)
                 s.run(.sequence([
                     .group([.moveBy(x: side * CGFloat.random(in: 6...26), y: up, duration: 0.55),
@@ -106,11 +110,11 @@ final class EffectsLayer: SKNode {
                     .removeFromParent()]))
             }
             // Foam collar at the waterline of the pier.
-            if hasRoom {
+            if pierRoom {
                 let collar = SKSpriteNode(texture: Art.rotorHaze(), size: CGSize(width: 70, height: 10))
                 collar.alpha = 0.75
                 collar.position = CGPoint(x: pier.x, y: water + 1)
-                addChild(collar)
+                pierLayer.addChild(collar)
                 collar.run(.sequence([.group([.scaleX(to: 1.5, duration: 0.5), .fadeOut(withDuration: 0.5)]), .removeFromParent()]))
             }
         }

@@ -9,6 +9,8 @@ public enum EffectLevel: String, Codable, Sendable, CaseIterable {
 public struct EffectBudget: Equatable, Sendable {
     /// Upper limit of living sprites in the effect layer (splashes, steam, foam).
     public var maxNodes: Int
+    /// Separate limit for the foam on bridge piers, so that it never uses up the room of splashes and steam.
+    public var maxPierNodes: Int
     /// Warm glow around flames and on the helicopter, rising sparks.
     public var fireLight: Bool
     public var sparks: Bool
@@ -24,9 +26,9 @@ public struct EffectBudget: Equatable, Sendable {
     public var splashDroplets: Int
     public var steamPuffs: Int
 
-    public static let high = EffectBudget(maxNodes: 160, fireLight: true, sparks: true, softRotor: true, headlightBeam: true,
+    public static let high = EffectBudget(maxNodes: 160, maxPierNodes: 50, fireLight: true, sparks: true, softRotor: true, headlightBeam: true,
                                           lightningLight: true, pierWaves: true, runners: true, splashDroplets: 7, steamPuffs: 4)
-    public static let low = EffectBudget(maxNodes: 60, fireLight: false, sparks: false, softRotor: false, headlightBeam: false,
+    public static let low = EffectBudget(maxNodes: 60, maxPierNodes: 0, fireLight: false, sparks: false, softRotor: false, headlightBeam: false,
                                          lightningLight: false, pierWaves: false, runners: true, splashDroplets: 2, steamPuffs: 1)
 
     public static func of(_ level: EffectLevel) -> EffectBudget { level == .high ? .high : .low }

@@ -20,6 +20,17 @@ import Foundation
         #expect(hi.maxNodes <= 200)
     }
 
+    @Test func pierFoamHasItsOwnLimit() {
+        #expect(EffectBudget.high.maxPierNodes > 0)
+        #expect(EffectBudget.low.maxPierNodes == 0)
+    }
+
+    @Test func unknownLevelDoesNotDecode() {
+        // AppModel falls back to the default (high) when decoding fails.
+        let bad = Data(#"{"level":"ultra"}"#.utf8)
+        #expect((try? JSONDecoder().decode(EffectSettings.self, from: bad)) == nil)
+    }
+
     @Test func roundTripsThroughJSON() throws {
         var s = EffectSettings()
         s.level = .low

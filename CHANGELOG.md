@@ -7,7 +7,7 @@ Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch ohne Tag und ohne neue Versionsnummer.
 
 ### Block 1.1b: Effekte (nur Darstellung)
-- Neue Einstellung im Startmenü: **Effekte hoch | niedrig**, Standard hoch, gilt ab dem nächsten Einsatz (`EffectSettings`, Schlüssel `effects`). Niedrig lässt Feuerschein, Funken, weichen Rotor, Scheinwerferkegel, Blitzlicht und Pfeilerwellen weg und begrenzt die Teilchen (60 statt 160 kurzlebige Sprites). Die Simulation kennt die Stufe nicht.
+- Neue Einstellung im Startmenü: **Effekte hoch | niedrig**, Standard hoch, gilt ab dem nächsten Einsatz (`EffectSettings`, Schlüssel `effects`). Niedrig lässt Feuerschein, Funken, weichen Rotor, Scheinwerferkegel, Blitzlicht und Pfeilerwellen weg und begrenzt die Teilchen (60 statt 160 kurzlebige Sprites, Pfeilerschaum hat ein eigenes Limit); die Lauf-Animation der Wartenden bleibt auch bei niedrig an. Die Simulation kennt die Stufe nicht.
 - **Wasser und Feuer:** Löschwasser spritzt (Tropfen auf Flugbahn), über Flammen, Lava und feuchtem Boden steigt Dampf auf; Flammen werfen warmes, flackerndes Licht (nachts stärker) auf Umgebung und Hubschrauberrumpf; Funken steigen auf und treiben im Wind.
 - **Rotor und Licht:** weicher Rotorschleier als zusätzliche Bewegungsunschärfe; sichtbarer Scheinwerferkegel in der Nacht (heller bei Regen und Nebel); Blitze hellen den Rumpf kurz auf.
 - **Kleine Details:** Wartende rennen bei nahem, tiefem Hubschrauber ein paar Schritte auf ihn zu (höchstens 30 Pixel, nur auf der Landefläche, beim Einsteigen ohne Sprung) und winken schneller; Wellen schlagen an Brückenpfeiler (Schaum, Gischt, über das Deck bei hohem Wasser).
