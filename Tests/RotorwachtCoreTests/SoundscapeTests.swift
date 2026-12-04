@@ -102,6 +102,13 @@ import Foundation
             return Self.rms(Self.render(s, seconds: 8)[Int(5 * Self.sr)...])
         }
         let dry = level(SoundBed(rain: 0, surf: 0, wind: 0))
+        // Rain alone stays below the rotor (about 0.07) and never reaches the limiter.
+        let rainOnly = Soundscape(sampleRate: Self.sr)
+        rainOnly.setInputs({ var i = SoundscapeInputs(); i.height = 500; return i }())
+        rainOnly.setBed(SoundBed(rain: 1, surf: 0, wind: 0))
+        let r = Self.render(rainOnly, seconds: 8)[Int(5 * Self.sr)...]
+        #expect(Self.rms(r) < 0.09)
+        #expect(r.map { abs($0) }.max()! < 0.95)
         #expect(level(SoundBed(rain: 1, surf: 0, wind: 0)) > 0.03)
         #expect(level(SoundBed(rain: 0, surf: 1, wind: 0)) > 0.02)
         #expect(dry < 0.005)

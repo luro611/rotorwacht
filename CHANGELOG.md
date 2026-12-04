@@ -12,6 +12,7 @@ Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch
 - **Funk** (`Radio.swift`, Core): kurze Textmeldungen aus Simulationsereignissen („Person an Bord.“, „Treibstoff knapp.“, „Brandmeldung eingegangen.“, „Zweite Meldung eingegangen: neuer Brand.“, „Sanft aufgesetzt.“, „Einsatz beendet. 8 von 10 gerettet.“ u. a.), mit Mindestabstand, ohne Wiederholung, höchstens drei in der Warteschlange, Dringendes zuerst. Einblendung „FUNK“ unter der Übersichtskarte (`RadioStrip`), dazu Knack, Rauschen, Knack. Die Simulation wird nur gelesen, nicht verändert (Test).
 - **Einstellungen:** „Funk an/aus“ und Lautstärke „Funk“ im Ton-Bereich, Standard an, gespeichert wie die anderen (`SoundSettings`; ältere gespeicherte Einstellungen bleiben lesbar).
 - Nach der Prüfung: „Funk aus“ blendet auch die Einblendung aus; Regen und Brandung lauter (Regen prasselt jetzt), gemeinsame Obergrenze für Wind, Regen, Brandung, Feuer und Wasser; Einsatzende-Meldung geht allen anderen vor; Aufnahme- und Abladezähler werden nicht mehr verschluckt; Einblendung mit Zeilenbegrenzung und Überblendung.
+- Zweite Prüfung: Regen leiser (unter dem Rotor, Spitze unter dem Limiter).
 - 25 neue Tests (Meldelogik, Mischwerte, Offline-Rendern mit Pegel, Stille, Fade ohne Sprung, Limiter). **Wie es klingt, ist nicht geprüft** (nur Kennzahlen).
 
 ### Block 1.1b: Effekte (nur Darstellung)

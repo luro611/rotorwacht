@@ -112,7 +112,6 @@ public final class Soundscape {
     public var isSilent: Bool { lock.lock(); defer { lock.unlock() }; return master < 0.0005 && !pending.active }
 
     /// Test aid only (the game makes a new engine for each Einsatz): not to be called while the audio thread renders.
-    /// Test aid only (the game makes a new engine for each Einsatz): not to be called while the audio thread renders.
     /// Clears all filter state and levels: a new Einsatz starts without remains of the last one.
     public func reset() {
         lock.lock()
@@ -214,7 +213,7 @@ public final class Soundscape {
             rainLP += (n - rainLP) * 0.35
             rainSlow += (n - rainSlow) * 0.002
             let hiss = n - rainLP
-            s += hiss * sRain * (0.10 + 25 * abs(rainSlow)) * 0.75
+            s += hiss * sRain * (0.10 + 25 * abs(rainSlow)) * 0.25
         }
 
         // Surf: slow swell of low noise.
