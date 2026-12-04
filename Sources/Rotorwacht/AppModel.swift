@@ -287,6 +287,7 @@ final class AppModel: ObservableObject {
     private func applySound(to a: AudioEngine) {
         a.volume = Float(sound.effectsVolume)
         a.radioOn = sound.radioOn
+        scene?.radioEnabled = sound.radioOn
         a.radioVolume = Float(sound.radioVolume)
     }
 

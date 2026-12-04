@@ -76,6 +76,8 @@ import Foundation
         let x = Self.render(s, seconds: 6)
         #expect(x.allSatisfy { $0.isFinite })
         #expect(Self.rms(x[Int(3 * Self.sr)...]) > 0.02)
+        // Even with everything at maximum the bed stays near the limiter's range instead of being squashed by it.
+        #expect(x.map { abs($0) }.max()! < 1.0)
         let limited = x.map(SoftLimiter.process)
         #expect(limited.map { abs($0) }.max()! <= SoftLimiter.ceiling)
     }
@@ -100,8 +102,9 @@ import Foundation
             return Self.rms(Self.render(s, seconds: 8)[Int(5 * Self.sr)...])
         }
         let dry = level(SoundBed(rain: 0, surf: 0, wind: 0))
-        #expect(level(SoundBed(rain: 1, surf: 0, wind: 0)) > dry + 0.005)
-        #expect(level(SoundBed(rain: 0, surf: 1, wind: 0)) > dry + 0.005)
+        #expect(level(SoundBed(rain: 1, surf: 0, wind: 0)) > 0.03)
+        #expect(level(SoundBed(rain: 0, surf: 1, wind: 0)) > 0.02)
+        #expect(dry < 0.005)
     }
 
     @Test func pauseFadesToSilenceWithoutClicksAndResumes() {

@@ -111,6 +111,8 @@ public final class Soundscape {
     /// True when everything has faded out (after `active = false`).
     public var isSilent: Bool { lock.lock(); defer { lock.unlock() }; return master < 0.0005 && !pending.active }
 
+    /// Test aid only (the game makes a new engine for each Einsatz): not to be called while the audio thread renders.
+    /// Test aid only (the game makes a new engine for each Einsatz): not to be called while the audio thread renders.
     /// Clears all filter state and levels: a new Einsatz starts without remains of the last one.
     public func reset() {
         lock.lock()
@@ -200,6 +202,9 @@ public final class Soundscape {
         whinePhase += sWhineHz * dt; if whinePhase > 1 { whinePhase -= 1 }
         s += sinf(2 * .pi * whinePhase) * sWhine
 
+        // Wind, rain, surf, fire and water share one bus: the more of them at once, the more each is held back.
+        let rotorPart = s
+        s = 0
         // Wind
         windLP += (n - windLP) * (0.02 + 0.02 * min(1, sWind))
         s += windLP * sWind * 0.6
@@ -209,7 +214,7 @@ public final class Soundscape {
             rainLP += (n - rainLP) * 0.35
             rainSlow += (n - rainSlow) * 0.002
             let hiss = n - rainLP
-            s += hiss * sRain * (0.10 + 1.2 * abs(rainSlow)) * 0.5
+            s += hiss * sRain * (0.10 + 25 * abs(rainSlow)) * 0.75
         }
 
         // Surf: slow swell of low noise.
@@ -219,7 +224,7 @@ public final class Soundscape {
             surfLP += (n - surfLP) * 0.012
             surfLP2 += (surfLP - surfLP2) * 0.05
             let swell = 0.55 + 0.3 * sinf(2 * .pi * swellPhase) + 0.15 * sinf(2 * .pi * swell2Phase + 1)
-            s += (surfLP2 * 2.4 + (n - surfLP) * 0.05 * swell) * swell * sSurf * 0.5
+            s += (surfLP2 * 2.4 + (n - surfLP) * 0.05 * swell) * swell * sSurf * 1.8
         }
 
         // Fire: low roar plus sharp crackles at random moments.
@@ -235,6 +240,9 @@ public final class Soundscape {
             let hiss = n - sprayLP
             s += hiss * sSpray * 0.22 + (sprayLP * 0.5 + hiss * 0.2) * sFill * 0.14
         }
-        return s * master
+        let crowd = sWind + sRain + sSurf + sFire + 0.5 * (sSpray + sFill)
+        if crowd > 1 { s /= crowd.squareRoot() }
+        // The whole mix gives way a little when much is going on, so the limiter has little to do.
+        return (rotorPart + s) * master / (1 + 0.15 * crowd)
     }
 }

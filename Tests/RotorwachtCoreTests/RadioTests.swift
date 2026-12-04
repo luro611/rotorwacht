@@ -50,6 +50,22 @@ import Foundation
         #expect(d.messages(for: [.finished], status: t).first?.text == "Zeit abgelaufen. Einsatz beendet.")
     }
 
+    @Test func theEndOfTheEinsatzComesBeforeOlderUrgentMessages() {
+        var d = RadioDirector()
+        d.enqueue(RadioMessage("old", priority: .urgent))
+        d.enqueue(RadioMessage("older", priority: .urgent))
+        var s = status(rescued: 3, total: 4); s.outcome = .completed
+        d.feed([.finished], status: s)
+        #expect(d.advance(dt: RadioDirector.gap)?.text == "Einsatz beendet. 3 von 4 gerettet.")
+    }
+
+    @Test func nextBoardingsAreNotSwallowed() {
+        var d = RadioDirector()
+        d.feed([.boarded(personID: 1)], status: status(aboard: 1))
+        d.feed([.boarded(personID: 2)], status: status(aboard: 2))
+        #expect(d.queue.count == 2)
+    }
+
     @Test func messagesAreSpacedAndUrgentFirst() {
         var d = RadioDirector()
         d.enqueue(RadioMessage("a", priority: .calm))

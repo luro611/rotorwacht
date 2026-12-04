@@ -3,6 +3,8 @@ import Foundation
 /// How urgent a radio message is. Calm messages are dropped first when several pile up.
 public enum RadioPriority: Int, Comparable, Sendable {
     case calm = 0, notice = 1, urgent = 2
+    /// The end of the Einsatz: goes before everything else.
+    case final = 3
     public static func < (a: RadioPriority, b: RadioPriority) -> Bool { a.rawValue < b.rawValue }
 }
 
@@ -70,17 +72,17 @@ public struct RadioDirector: Sendable {
             case .boarded:
                 if !firstBoardSent {
                     firstBoardSent = true
-                    out.append(RadioMessage("Person an Bord.", priority: .calm, key: "board"))
+                    out.append(RadioMessage("Person an Bord.", priority: .calm, key: "board1"))
                 } else if status.aboard >= status.capacity {
                     break // cabin full says it better
                 } else {
-                    out.append(RadioMessage("\(status.aboard) an Bord.", priority: .calm, key: "board"))
+                    out.append(RadioMessage("\(status.aboard) an Bord.", priority: .calm, key: "board\(status.aboard)"))
                 }
             case .cabinFull:
                 out.append(RadioMessage("Kabine voll. Zurück ins Lager.", key: "cabin"))
             case .rescued:
                 if status.total > 0 {
-                    out.append(RadioMessage("Im Lager abgesetzt. \(status.rescued) von \(status.total) gerettet.", priority: .calm, key: "rescued"))
+                    out.append(RadioMessage("Im Lager abgesetzt. \(status.rescued) von \(status.total) gerettet.", priority: .calm, key: "rescued\(status.rescued)"))
                 }
             case .lost:
                 out.append(RadioMessage("Menschen verloren.", priority: .urgent, key: "lost"))
@@ -129,7 +131,7 @@ public struct RadioDirector: Sendable {
                 case .failed?: text = "Einsatz abgebrochen."
                 case nil: text = "Einsatz beendet."
                 }
-                out.append(RadioMessage(text, priority: .urgent, key: "end", seconds: 4))
+                out.append(RadioMessage(text, priority: .final, key: "end", seconds: 4))
             default:
                 break
             }

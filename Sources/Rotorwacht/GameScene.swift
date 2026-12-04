@@ -95,6 +95,8 @@ final class GameScene: SKScene {
     private var radio = RadioDirector()
     private var radioShown: (text: String, until: Double, id: Int)?
     private var radioCount = 0
+    /// Radio switched off in the settings: no message, no sound.
+    var radioEnabled = true
     private var windStreakTimer = 0.0
 
     final class PersonNode: SKNode {
@@ -526,6 +528,7 @@ final class GameScene: SKScene {
     // MARK: Radio
 
     private func feedRadio(_ events: [SimEvent], dt: Double) {
+        guard radioEnabled else { radioShown = nil; return }
         var st = RadioStatus()
         let h = sim.heli
         st.fuel = h.fuel / mission.fuel.capacity

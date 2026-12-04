@@ -316,12 +316,15 @@ struct RadioStrip: View {
         HStack(spacing: 10) {
             Text("FUNK").font(Theme.mono(11)).tracking(1.6).foregroundColor(Theme.accent)
             Text(text).font(Theme.textMedium(14)).foregroundColor(Theme.ink)
+                .lineLimit(2).multilineTextAlignment(.leading)
         }
+        .frame(maxWidth: 460)
         .padding(.horizontal, 14).padding(.vertical, 7)
         .background(Theme.bg.opacity(0.88))
         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
         .id(id)
         .transition(.opacity)
+        .animation(.easeOut(duration: 0.2), value: id)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Funk: \(text)")
     }
