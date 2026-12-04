@@ -69,6 +69,10 @@ public enum SimEvent: Equatable, Sendable {
     case flightBonus(points: Int, people: Int, all: Bool)
     /// Flown under a bridge from one end to the other.
     case bridgeBonus(points: Int, passage: Int)
+    /// Touched down (refined flight only; hard landings still come with `physics(.touchdown)` and their damage).
+    case landed(grade: LandingGrade, verticalSpeed: Double)
+    /// A smooth landing at work was paid.
+    case landingBonus(points: Int)
     // Obstacles and weather
     case obstacleHit(kind: String, damage: Double, x: Double, y: Double)
     /// Half a coat of ice has built up / the helicopter is free of ice again.
@@ -98,17 +102,20 @@ public struct MissionResult: Equatable, Sendable {
     public var comboBonus: Int
     public var flightBonus: Int
     public var bridgeBonus: Int
+    /// Points for smooth landings (refined flight only).
+    public var landingBonus: Int
     /// Longest chain of rescues without damage or loss.
     public var bestCombo: Int
 
     public init(outcome: MissionOutcome, total: Int, rescued: Int, lost: Int, injured: Int, timeUsed: Double,
                 helicoptersLost: Int, score: Int, stars: Int,
-                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0, bridgeBonus: Int = 0) {
+                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0, bridgeBonus: Int = 0, landingBonus: Int = 0) {
         self.outcome = outcome; self.total = total; self.rescued = rescued; self.lost = lost
         self.injured = injured; self.timeUsed = timeUsed; self.helicoptersLost = helicoptersLost
         self.score = score; self.stars = stars
         self.timeBonus = timeBonus; self.comboBonus = comboBonus; self.flightBonus = flightBonus; self.bestCombo = bestCombo
         self.bridgeBonus = bridgeBonus
+        self.landingBonus = landingBonus
     }
 }
 
@@ -143,6 +150,8 @@ public struct MissionSimulation {
     /// Heat of the day, 0...1.
     public internal(set) var swelter = 0.0
     public let spec: HelicopterSpec
+    /// Flight behaviour of this run (classic = as in 1.0.0).
+    public let feel: FlightFeel
     public internal(set) var heli: HelicopterState
     public internal(set) var people: [Person]
     public private(set) var time = 0.0
@@ -162,6 +171,9 @@ public struct MissionSimulation {
     /// Bonus points and the current chain of rescues (see `Scoring.swift`).
     public internal(set) var tally = ScoreTally()
     var flightPaid = false
+    /// Slow average of the wind (for the gust part that shakes the hull), starts at the wind of the moment.
+    var windSlow = 0.0
+    var landing = LandingFlow()
     /// Durability at the end of the last step: any drop since then counts as damage.
     var durabilityMark = 0.0
     private var dropAccumulator = 0.0
@@ -180,8 +192,10 @@ public struct MissionSimulation {
     var cabinFullSent = false
     private var strandedTimer = 0.0
 
-    public init(mission: Mission, spec: HelicopterSpec = .standard) {
+    public init(mission: Mission, spec: HelicopterSpec = .standard, feel: FlightFeel = .classic) {
         self.mission = mission
+        self.feel = feel
+        self.windSlow = mission.windAcceleration(at: 0)
         self.live = mission.swayed(at: 0)
         self.swelter = mission.swelter(at: 0)
         self.spec = spec
@@ -248,6 +262,7 @@ public struct MissionSimulation {
         wind = mission.windAcceleration(at: time)
         if mission.heaves { rideDeck() }
         stepClimate(dt: dt, &events)
+        if feel.gustWobble > 0 { stepWobble(dt: dt) }
 
         updateFlood(&events)
         updateFire(dt: dt, &events)
@@ -284,8 +299,9 @@ public struct MissionSimulation {
         let pe = HelicopterPhysics.step(
             &heli, input: input, dt: dt, wind: wind,
             waterLevel: mission.waterLevel(from: heli.x - spec.halfWidth, to: heli.x + spec.halfWidth, flood: floodLevel),
-            mission: live, fuelBurnPerSecond: fuelBurn, spec: flownSpec)
+            mission: live, fuelBurnPerSecond: fuelBurn, spec: flownSpec, feel: feel)
         events += pe.map { .physics($0) }
+        if feel.smoothSpeed > 0 { rateLanding(pe, &events) }
 
         // Out of fuel on the ground away from the camp: no way to take off again, so write it off.
         if heli.fuel <= 0, heli.onGround, !inBaseZone, outpostUnderHelicopter() == nil {
@@ -321,8 +337,10 @@ public struct MissionSimulation {
             boardTimer = 0
             disembarkTimer = 0
             flightPaid = false
+            if feel.smoothSpeed > 0 { trackFlight() }
             return
         }
+        if feel.smoothSpeed > 0 { payLandingIfWorked(&events) }
 
         if !inBaseZone { flightPaid = false }
         if inBaseZone {
@@ -498,6 +516,7 @@ public struct MissionSimulation {
             }
         }
         smoke = fire.smoke(atX: heli.x, y: heli.y)
+        if feel.washSmokeClear > 0 { smoke *= 1 - feel.washSmokeClear * rotorWash }
     }
 
     private mutating func applyHeat(dt: Double, _ events: inout [SimEvent]) {
@@ -541,6 +560,8 @@ public struct MissionSimulation {
             x: sx, y: mission.surfaceHeight(at: sx),
             fuel: mission.fuel.capacity, durability: spec.maxDurability)
         heli.water = mission.tankSpec.capacity
+        windSlow = wind
+        landing = LandingFlow()
         ice = 0
         hz.winchProgress = Array(repeating: 0, count: mission.rescuePoints.count)
         hz.winchHolding = false
@@ -573,7 +594,7 @@ public struct MissionSimulation {
         let injured = injuredCount + people.filter { [.waiting, .aboard, .boarding, .hoisting].contains($0.state) }.count
         let heliLost = mission.helicopters - helicoptersLeft
         var score = rescued * Scoring.perPerson - heliLost * Scoring.perHelicopterLost
-            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus
+            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus
         if outcome == .completed { score += Int(timeLeft) }
         score = max(0, score)
         var stars = 0
@@ -585,7 +606,7 @@ public struct MissionSimulation {
             outcome: outcome, total: total, rescued: rescued, lost: lost, injured: injured,
             timeUsed: min(time, mission.timeLimit), helicoptersLost: heliLost, score: score, stars: stars,
             timeBonus: tally.timeBonus, comboBonus: tally.comboBonus, flightBonus: tally.flightBonus,
-            bestCombo: tally.bestCombo, bridgeBonus: tally.bridgeBonus)
+            bestCombo: tally.bestCombo, bridgeBonus: tally.bridgeBonus, landingBonus: tally.landingBonus)
         phase = .finished(result)
         events.append(.finished)
     }
@@ -604,5 +625,87 @@ extension MissionSimulation {
             people.append(Person(id: n, pointIndex: 0, spotX: 0, state: .aboard))
             n += 1
         }
+    }
+}
+
+// MARK: - Flight feel (Planung 11, 1.1a)
+
+/// Bookkeeping of the landing rating: which touchdown may still be paid and whether the helicopter has been up high since.
+struct LandingFlow: Equatable {
+    var pending = false
+    var landedBefore = false
+    var launchY = 0.0
+    var gain = 0.0
+    /// Smooth landings paid in this Einsatz.
+    var paid = 0
+}
+
+extension MissionSimulation {
+    /// Height above the floor under the helicopter (terrain, deck or water, whichever is higher).
+    public var groundClearance: Double {
+        let w = mission.waterLevel(from: heli.x - spec.halfWidth, to: heli.x + spec.halfWidth, flood: floodLevel)
+        return heli.y - max(live.maxSurface(from: heli.x - spec.halfWidth, to: heli.x + spec.halfWidth), w)
+    }
+
+    /// Strength of the rotor wash at the ground, 0...1: nearer the ground and with more thrust it is stronger.
+    /// Classic: only the height (as the dust effect of 1.0.0 did).
+    public var rotorWash: Double {
+        guard heli.fuel > 0 else { return 0 }
+        let h = min(max(1 - groundClearance / feel.washHeight, 0), 1)
+        let thrust = feel.thrustWash ? 0.7 + 0.3 * min(max(heli.vy, 0) / spec.climbSpeed, 1) : 1
+        return h * thrust
+    }
+
+    /// Reach of the wash sideways in units.
+    public var washReach: Double { 90 + 60 * rotorWash }
+
+    /// The shaking of the hull: a spring that is pushed by the quick part of the wind (display only).
+    mutating func stepWobble(dt: Double) {
+        windSlow += (wind - windSlow) * min(1, dt / 2)
+        let part = min(max((wind - windSlow) / 150, -1.5), 1.5) * feel.gustWobble
+        let w = feel.gustOmega
+        heli.wobbleVel += (w * w * (part - heli.wobble) - 2 * feel.gustDamping * w * heli.wobbleVel) * dt
+        heli.wobble += heli.wobbleVel * dt
+    }
+
+    /// Rates a touchdown from the physics events.
+    mutating func rateLanding(_ pe: [PhysicsEvent], _ events: inout [SimEvent]) {
+        for e in pe {
+            switch e {
+            case .liftoff:
+                landing.launchY = heli.y
+                landing.gain = 0
+                landing.pending = false
+            case .touchdown(let v, let damage):
+                let grade: LandingGrade
+                if damage > 0 { grade = .hard }
+                else if v <= feel.smoothSpeed && abs(heli.touchVx) <= feel.smoothSideSpeed && abs(heli.touchTilt) <= feel.smoothTilt { grade = .smooth }
+                else { grade = .normal }
+                events.append(.landed(grade: grade, verticalSpeed: v))
+                // Counts when the helicopter has been up at least 80 units since the last landing (no hopping for points).
+                let eligible = !landing.landedBefore || landing.gain >= 80
+                landing.pending = grade == .smooth && eligible
+                landing.landedBefore = true
+                landing.gain = 0
+            default: break
+            }
+        }
+    }
+
+    /// While flying: how high the helicopter has been since it took off.
+    mutating func trackFlight() {
+        landing.gain = max(landing.gain, heli.y - landing.launchY)
+    }
+
+    /// A smooth landing is paid as soon as work is done there: somebody boards or leaves, or the tank fills.
+    mutating func payLandingIfWorked(_ events: inout [SimEvent]) {
+        guard landing.pending, feel.landingBonus > 0, landing.paid < Scoring.softLandingLimit else { return }
+        let busy = people.contains { $0.state == .boarding || $0.state == .leaving }
+        let refuelling = (inBaseZone || outpostUnderHelicopter() != nil) && heli.fuel < mission.fuel.capacity - 0.5
+        guard busy || refuelling else { return }
+        landing.pending = false
+        landing.paid += 1
+        tally.landingBonus += feel.landingBonus
+        events.append(.landingBonus(points: feel.landingBonus))
     }
 }

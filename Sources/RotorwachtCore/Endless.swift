@@ -144,9 +144,9 @@ public enum EndlessGenerator {
 
     /// The Einsatz of a stage. `helicopters` is what is left of the stock; `base` forces the ground (for tests).
     public static func mission(seed: UInt64, stage: Int, helicopters: Int, base forced: String? = nil,
-                               level chosen: Difficulty = .medium) throws -> Mission {
+                               level chosen: Difficulty = .medium, feel: FlightFeel = .classic) throws -> Mission {
         // See `generate`: what comes out has been flown once by the scripted pilot.
-        try generate(seed: seed, stage: stage, helicopters: helicopters, base: forced, level: chosen).mission
+        try generate(seed: seed, stage: stage, helicopters: helicopters, base: forced, level: chosen, feel: feel).mission
     }
 
     /// Helicopters the scripted pilot gets to prove an Einsatz solvable. Fixed, so a seed gives the same Einsatz
@@ -154,10 +154,10 @@ public enum EndlessGenerator {
     static let proofStock = 2
 
     /// Whether the scripted pilot gets at least one star (half of the people) and keeps a helicopter.
-    public static func isSolvable(_ mission: Mission, base: String) -> Bool {
+    public static func isSolvable(_ mission: Mission, base: String, feel: FlightFeel = .classic) -> Bool {
         var m = mission
         m.helicopters = proofStock
-        var sim = MissionSimulation(mission: m)
+        var sim = MissionSimulation(mission: m, feel: feel)
         let pilot = AutoPilot(fireFirst: base == "waldbrand")
         var t = 0.0
         while !sim.isFinished && t < m.timeLimit + 10 { sim.step(input: pilot.input(for: sim), dt: 1.0 / 60); t += 1.0 / 60 }
@@ -173,7 +173,8 @@ public enum EndlessGenerator {
     public static func generate(seed: UInt64, stage: Int, helicopters: Int, base forced: String? = nil,
                                 level chosen: Difficulty = .medium,
                                 skipping skipped: Set<String> = [],
-                                verified: Bool = true) throws -> (mission: Mission, blocks: [String]) {
+                                verified: Bool = true,
+                                feel: FlightFeel = .classic) throws -> (mission: Mission, blocks: [String]) {
         let stage = max(1, stage)
         let base = forced ?? Self.baseID(seed: seed, stage: stage)
         let none = Set(EndlessKit.blocks.map(\.id))
@@ -185,7 +186,7 @@ public enum EndlessGenerator {
                                     skipping: step == 0 ? skipped : none)
                 if step > 0 { out.blocks = [] }
                 if step == 2 { out.mission = relieved(out.mission) }
-                if !verified || isSolvable(out.mission, base: base) { return out }
+                if !verified || isSolvable(out.mission, base: base, feel: feel) { return out }
                 last = out
             }
             if data == .beginner { break }
@@ -293,6 +294,8 @@ public struct EndlessRun: Equatable, Sendable {
 
     public let seed: UInt64
     public let level: Difficulty
+    /// The flight behaviour of the run: the Einsätze are proven solvable with it (classic: the seeds of 1.0.0).
+    public let feel: FlightFeel
     public var startStock: Int { Self.startHelicopters(level) }
     public var stockLimit: Int { startStock + (Self.maxHelicopters - Self.startHelicopters) }
     /// The stage that is flown now (or was flown last when the run is over).
@@ -303,14 +306,15 @@ public struct EndlessRun: Equatable, Sendable {
     public private(set) var stagesCleared = 0
     public private(set) var isOver = false
 
-    public init(seed: UInt64, level: Difficulty = .medium) {
+    public init(seed: UInt64, level: Difficulty = .medium, feel: FlightFeel = .classic) {
         self.seed = seed
         self.level = level
+        self.feel = feel
         self.helicopters = Self.startHelicopters(level)
     }
 
     public func mission() throws -> Mission {
-        try EndlessGenerator.mission(seed: seed, stage: stage, helicopters: helicopters, level: level)
+        try EndlessGenerator.mission(seed: seed, stage: stage, helicopters: helicopters, level: level, feel: feel)
     }
 
     /// A stage is cleared with at least one star (half of the people rescued) and a helicopter left.
