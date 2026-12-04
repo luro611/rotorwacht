@@ -128,7 +128,7 @@ struct ObjectiveStrip: View {
     var body: some View {
         HStack(spacing: 10) {
             Text("ZIEL").font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
-            Text(line.text).font(Theme.textMedium(13)).foregroundColor(Theme.ink)
+            Text(line.text).font(Theme.textMedium(13)).foregroundColor(Theme.ink).lineLimit(1)
             if line.progress >= 0 {
                 ZStack(alignment: .leading) {
                     Rectangle().fill(Theme.line).frame(width: 90, height: 3)

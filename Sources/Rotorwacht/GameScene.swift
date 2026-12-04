@@ -557,7 +557,7 @@ final class GameScene: SKScene {
 
     // MARK: Events
 
-    /// The step of the Einsatz that is active now, for the display (only the visible objectives; waves stay a surprise).
+    /// The step of the Einsatz that is active now, for the display (only objectives; the total of people already counts those of a later wave).
     private func currentObjective() -> ObjectiveLine? {
         let list = mission.objectiveList
         guard let i = list.indices.first(where: { sim.goals.status[$0] == .active }) else { return nil }
@@ -723,7 +723,6 @@ final class GameScene: SKScene {
             case .objectiveStarted: break
             case .waveCalled:
                 audio.play(.alarm)
-                say("Neue Meldung eingegangen.", seconds: 4)
             case .flightBonus(let points, let people, let all):
                 audio.play(.ding)
                 say(all ? "Alle in einem Flug! +\(points) Punkte" : "Voller Flug mit \(people) Menschen: +\(points) Punkte", seconds: 4)

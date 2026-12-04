@@ -70,6 +70,11 @@ import Foundation
         rejects(Self.world(waves: [Wave(id: "w", points: ["b"], time: 5, after: "mast")], timeLimit: 600), "genau eines")
         rejects(Self.world(waves: [Wave(id: "w", points: ["b"], time: 400)]), "45")
         rejects(Self.world(waves: [Wave(id: "w", points: ["b"], after: "nirgends")]), "after")
+        // Dead end: the objective waits for point b, which only the wave after this objective calls.
+        var dead = Objective(id: "raeumen", kind: "evacuate", title: "B räumen"); dead.point = "b"
+        rejects(Self.world(objectives: [dead], waves: [Wave(id: "w", points: ["b"], after: "raeumen")]), "Sackgasse")
+        var later = Self.mast; later.id = "spaeter"; later.after = "raeumen"
+        rejects(Self.world(objectives: [dead, later], waves: [Wave(id: "w", points: ["b"], after: "spaeter")]), "Sackgasse")
     }
 
     // MARK: Waves

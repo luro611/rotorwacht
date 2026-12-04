@@ -4,9 +4,9 @@
  "hazard": "blizzard",
  "look": "blizzard",
  "tagline": "Whiteout und Eis",
- "summary": "Eingeschneite Autos und Hütten am Pass. Der Hubschrauber vereist, Whiteout nimmt die Sicht, eine Galerie hat Shutter. Mitten im Einsatz geht eine zweite Meldung vom Passhaus ein.",
+ "summary": "Eingeschneite Autos und Hütten am Pass. Der Hubschrauber vereist, Whiteout nimmt die Sicht, eine Galerie hat Shutter.",
  "title": "Schneesturm am Pass",
- "briefing": "Der Pass ist eingeschneit: Menschen warten in Autos und Berghütten. Im Flug setzt sich Eis an, der Hubschrauber wird träge. Im Lager oder an der Straßenmeisterei taut er auf und tankt. Whiteout nimmt die Sicht, und vor dem Lager führt der Weg durch eine Lawinengalerie mit Shuttern.",
+ "briefing": "Der Pass ist eingeschneit: Menschen warten in Autos und Berghütten. Im Flug setzt sich Eis an, der Hubschrauber wird träge. Im Lager oder an der Straßenmeisterei taut er auf und tankt. Whiteout nimmt die Sicht, und vor dem Lager führt der Weg durch eine Lawinengalerie mit Shuttern. Mitten im Einsatz geht eine zweite Meldung vom Passhaus ein.",
  "world": {"width": 7800, "ceiling": 1050},
  "terrain": [
   [0, 480], [500, 380], [760, 260], [1040, 260],

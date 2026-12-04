@@ -119,6 +119,16 @@ extension Mission {
                 cur = objectiveList.first { $0.id == c }?.after
             }
         }
+        // Dead end: an objective that waits for its own point, held back by a wave that waits for this very objective.
+        for w in waveList {
+            guard let a = w.after else { continue }
+            var chain: Set<String> = [a]
+            var cur = objectiveList.first { $0.id == a }?.after
+            while let c = cur, chain.insert(c).inserted { cur = objectiveList.first { $0.id == c }?.after }
+            for o in objectiveList where o.kind == "evacuate" && chain.contains(o.id) {
+                if let p = o.point, w.points.contains(p) { try fail("Welle \(w.id): Sackgasse, Ziel \(o.id) wartet auf einen Punkt, den die Welle erst ruft") }
+            }
+        }
         var held: Set<String> = []
         let waveIDs = waveList.map(\.id)
         if Set(waveIDs).count != waveIDs.count { try fail("Wellen: Kennungen doppelt") }

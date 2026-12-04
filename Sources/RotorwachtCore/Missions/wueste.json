@@ -4,9 +4,9 @@
  "hazard": "sandstorm",
  "look": "desert",
  "tagline": "Sand und Hitze",
- "summary": "Verschüttete Karawane und Forschungsstation. Sandstürme nehmen die Sicht, die Hitze frisst Treibstoff. Erst den Funkmast am Lager instand setzen, dann kommen weitere Notrufe.",
+ "summary": "Verschüttete Karawane und Forschungsstation. Sandstürme nehmen die Sicht, die Hitze frisst Treibstoff.",
  "title": "Wüste mit Sandsturm",
- "briefing": "Ein Sandsturm hat eine Karawane und eine Forschungsstation verschüttet. Die Hitze kostet Treibstoff und Steigkraft: Tanke an den Außenposten. Wenn der Sturm heraufzieht, siehst du kaum die eigenen Kufen und der Wind schiebt dich zur Seite.",
+ "briefing": "Ein Sandsturm hat eine Karawane und eine Forschungsstation verschüttet. Die Hitze kostet Treibstoff und Steigkraft: Tanke an den Außenposten. Wenn der Sturm heraufzieht, siehst du kaum die eigenen Kufen und der Wind schiebt dich zur Seite. Erst den Funkmast am Lager instand setzen, dann kommen weitere Notrufe.",
  "world": {"width": 8000, "ceiling": 900},
  "terrain": [
   [0, 200], [450, 230], [760, 130], [1040, 130],
