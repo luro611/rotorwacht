@@ -298,3 +298,69 @@ Alle bestehenden Tests (222) müssen unverändert grün bleiben, ohne dass ein W
 6. App: Einstellung, `FlightSettingsView`, Kamera, Rumpf-Darstellung, Abwind-Teilchen, Landemeldung; Test 13, 14; Bilder (Test 15).
 7. `CHANGELOG.md` (ohne Versionsnummer, als 1.1.0-Zwischenstand), `CLAUDE.md`-Abschnitt „Flug“ kurz ergänzen, `scripts/test.sh` komplett im Hintergrund.
 Opus prüft danach den Diff (ein Durchlauf je Block).
+
+---
+
+# Detailentwurf 1.1d Missionen
+
+Stand: 04.12.2026, Entwurf von Sonnet. Risiko mittel (Einsatz-JSON, Simulation, Bestenliste). Alles Neue ist optional; alle zehn bestehenden Dateien bleiben unverändert gültig, der Spielstand (`progress.json`, `highscores.json`) bekommt kein neues Pflichtfeld und keine Migration.
+
+## 1. Zwischenziele und Wellen (Punkt 10)
+
+**Neue optionale Felder** in `Mission` (`Objectives.swift`, neue Datei im Core):
+
+- `objectives: [Objective]?` mit `id`, `kind`, `title` (Kurzform für die Anzeige), optional `start` und `done` (Funktext), optional `after` (Kennung eines anderen Ziels: erst wenn das erledigt ist, wird dieses aktiv), `bonus` (Punkte, Standard `Scoring.objectiveBonus` = 150).
+  - `kind: "land"`: am Ort `x` (Breite `width`, Standard 140) mit dem Hubschrauber **stehen** (gelandet, nicht im Wasser, Tempo 0) für `seconds` (Standard 5, Fortschritt zählt hoch, fällt bei Abheben langsam zurück). Beispiel: Funkmast instand setzen.
+  - `kind: "evacuate"`: erledigt, wenn alle Menschen des Rettungspunkts `point` entschieden sind (gerettet, verloren oder verletzt); der Bonus kommt nur, wenn alle gerettet wurden. Beispiel: erst die Schule räumen, dann geht die nächste Meldung ein.
+- `waves: [Wave]?` mit `id`, `points` (Kennungen von Rettungspunkten), entweder `time` (Sekunden nach Start) oder `after` (Ziel-Kennung, plus `delay` Sekunden), optional `text` (Funkmeldung). Die Menschen dieser Punkte sind bis dahin **nicht da**: neuer `PersonState.pending` (unsichtbar, nicht abholbar, nicht gefährdet, zählt aber zur Gesamtzahl und hält den Einsatz offen). Zur Welle werden sie `.waiting`.
+
+**Simulation:** `stepGoals` in `MissionSimulation.step` (nach `updateHazards`), Zustand `goals: GoalState` (Status je Ziel `locked|active|done`, Fortschritt, fällige Wellen). Neue Ereignisse `objectiveStarted(index:text:)`, `objectiveDone(index:text:points:)`, `waveCalled(index:text:)`; der Text steckt im Ereignis, damit `RadioDirector` rein aus Ereignissen arbeitet (Prioritäten: Welle dringend, Ziel normal). Bonus in `ScoreTally.objectiveBonus`, `livePoints`, `MissionResult.objectiveBonus` (Standard 0, `init` bleibt aufrufbar wie bisher). Sterne unverändert.
+
+**Prüfung `validate`:** eindeutige Kennungen, `after` verweist auf ein anderes Ziel ohne Kreis, Wellenpunkte existieren und stehen in höchstens einer Welle, jede Welle hat genau `time` oder `after`, `time` höchstens 45 % von `timeLimit` (so gilt es auch auf Profi mit skalierter Zeit), `land`-Ort liegt in der Welt, Gelände dort innerhalb von 6 Einheiten eben und höher als `highestWater + 20`, `seconds` 1 bis 20.
+
+**Stufen:** `scaled(for:)` skaliert `time` und `delay` der Wellen mit `level.time` (gleicher Anteil der Zeit). Rohwerte von `Difficulty` bleiben.
+
+**Nicht in Endlos und Übungsmodus:** `EndlessGenerator` und `practiced` setzen `objectives` und `waves` auf `nil` (die Punkte sind dann von Anfang an da, wie in 1.0.0); dadurch bleiben die Endlos-Seeds und Übungskurse gleich.
+
+**Autopilot:** `pickTarget` kennt aktive `land`-Ziele (Ziel anfliegen, wenn nichts an Bord ist; sonst erst abliefern) und bleibt stehen, solange der Fortschritt läuft; ohne offene Punkte, aber mit wartender Welle oder offenem Ziel, wartet er im Lager bzw. fliegt das Ziel an. `pending`-Menschen zählt er nicht als offene Punkte.
+
+**Die zwei Einsätze:**
+
+- **Wüste** (Sandsturm, keine Uhr, die Menschen töten könnte): Ziel `funk` „Funkmast instand setzen“ (Landen auf ebener Stelle zwischen Station und Jeep), danach Welle `nachricht` mit den Punkten `jeep` und `brunnen` („Funk steht. Zwei weitere Notrufe.“). Erst Funkmast, dann evakuieren.
+- **Pass** (Schneesturm): Welle `zweiter-ruf` mit `passhaus` bei 150 s („Zweite Meldung: Passhaus meldet Eingeschlossene.“). Reine zweite Welle ohne Ziel.
+- Falls der Autopilot eines der Bauten auf einer Stufe nicht löst, wird der Einsatz angepasst (Zeitpunkt, Ort), nie die Stufenwerte.
+
+**App:** Zeile „Ziel: …“ im HUD (mit Fortschrittsbalken bei `land`), Mast mit Ring an der Stelle (`ObjectiveLayer.swift`, nur SpriteKit-Formen, ohne Blender), Wartende der Welle erscheinen erst bei Aufruf, Funkmeldung über das vorhandene Funksystem, Zeile „Bonus Ziele“ in der Wertung, Mini-Karte zeigt Punkte erst ab Aufruf.
+
+## 2. Tageszeit und Wetter je Durchlauf (Punkt 11)
+
+**Optionales Feld** `variation: VariationSpec?` mit den erlaubten Grenzen: `skies` (erlaubte Himmel: `"dusk"` = Tag-Look des Einsatzes, `"night"`), `precipitations` (`"none"`, `"rain"`), `fogMax` (stärkste Nebelbank, 0 = keine, höchstens 0,5), `gustMax` (stärkste zusätzliche Böe, höchstens 40). `Mission.drawn(seed:)` ist **rein und deterministisch** (`SeededRandom`): wählt Himmel, Niederschlag, ob und wann eine Nebelbank kommt (Start 15 bis 45 % der Zeit, 30 bis 50 s, überall) und eine Zusatzböe; liefert den Einsatz mit gesetzter `atmosphere` und ergänztem `weather` plus ein Kennzeichen `RunLook` (`label`, z. B. „Nacht, Regen“). Gleicher Seed gibt gleichen Einsatz; Seed 0 gibt den Einsatz wie geschrieben.
+
+**Lösbarkeit:** `validate` prüft die Grenzen; ein Test lässt den Autopiloten jeden Einsatz mit `variation` auf allen fünf Stufen über mehrere Seeds lösen (nicht gescheitert, mindestens ein Stern). Einsätze ohne Feld bleiben unverändert (keine Wirkung).
+
+**Vergleichbarkeit:** Schalter im Startmenü „Durchläufe: wechselnd | wie geschrieben“ (UserDefaults `variation`, Standard wechselnd). Bestenliste: `ScoreEntry.look: String?` (optional, alte Dateien laden unverändert); die Liste zeigt die Kennzeichnung klein hinter dem Namen, Wertungskarte zeigt sie unter der Überschrift. Übungsmodus und Endlos: nie gewürfelt.
+
+**Gewählt:** hochwasser (Tag/Nacht, Regen, Nebel, Böe), waldbrand (Tag/Nacht, Böe, kein Regen), altstadt (Tag/Nacht, Nebel), staudamm (Tag/Nacht, Regen, Böe), wueste (Tag/Nacht, Böe). Küste, Pass, Vulkan, Gebirge und Bohrinsel behalten ihr Wetter (Look gehört zum Einsatz).
+
+## 3. Rang (Punkt 12)
+
+Neun Stufen, **abgeleitet**, nie gespeichert: `Rank` (Core, `Rank.swift`) mit eigenen deutschen Namen: Anwärter, Helfer, Retter, Rettungsflieger, Bergungsflieger, Staffelflieger, Staffelführer, Rettungsmeister, Einsatzleiter. Rangpunkte = Summe über alle Einsätze und Stufen (`PlayerProgress.records`) von Sterne × Gewicht der Stufe (Anfänger 1, Leicht 2, Mittel 3, Schwer 4, Profi 5); höchstens 450. Schwellen 0, 4, 12, 24, 40, 62, 90, 130, 190. `PlayerProgress.rankPoints`, `.rank`, `RankStanding` (Rang, Punkte, nächster Rang, fehlende Punkte). Endlos und Üben zählen nicht. Ein Stern auf Mittel (3 Punkte) bringt noch keinen Rang, drei Einsätze mit je einem Stern auf Mittel den „Retter“, alles auf Mittel mit drei Sternen (90) den „Staffelführer“, der Einsatzleiter braucht (190) viel Profi und Schwer.
+
+**Anzeige:** Startmenü: Zeile unter der Überschrift „Rang · Retter · 14 von 24 bis Rettungsflieger“ mit Haarlinien-Balken (`RankBadge`, Designsprache lurohome). Wertungskarte: Zeile „Rang“, und „Befördert zum …“, wenn dieser Durchlauf den Rang erhöht hat (Rang vor und nach `progress.record`).
+
+## 4. Tests (Core, Swift Testing)
+
+Objectives/Waves: Dateien ohne Felder laden gleich (alle zehn); `validate`-Fehler je Regel; Welle nach Zeit, Welle nach Ziel mit Verzögerung; `pending`-Menschen sind nicht abholbar, halten den Einsatz offen, zählen in `total`; Ziel `land` (Fortschritt, Rückgang, Bonus, nur einmal), Ziel `evacuate` (Bonus nur wenn alle gerettet), Kette `after`; Ereignisse und Funktexte; Stufen skalieren Wellenzeit; Endlos/Üben ohne Felder; Autopilot löst Wüste und Pass auf allen fünf Stufen (klassisch und verfeinert).
+Variation: gleicher Seed gleicher Einsatz, Seed 0 = Original, Grenzen eingehalten über viele Seeds, `validate`, Autopilot über Seeds und Stufen, alte Bestenliste lädt, neues Kennzeichen wird gespeichert.
+Rang: Schwellen, Monotonie, Höchstwert, leere Fortschrittsdatei, alte Datei mit drei Stufen, Befördern vor/nach `record`.
+
+## 5. Reihenfolge im Bau und Commits
+
+1. Entwurf (dieser Abschnitt).
+2. Core: Zwischenziele und Wellen mit Tests, dann Einsatzdateien (Wüste, Pass).
+3. Core: Rang mit Tests.
+4. Core: Variation mit Tests, Einsatzdateien.
+5. App: HUD-Zeile, Mast, Wartende, Rang, Schalter, Kennzeichen; Bildschirmfotos nach `docs/bilder/1.1d/`.
+6. Doku (CHANGELOG 1.1.0, CLAUDE.md).
+
+Ungeprüft bleibt das Spielgefühl (Zeitpunkt der Welle, Länge des Landens am Mast, Rangschwellen, ob Nacht und Regen sich gut anfühlen); das braucht Lutz' Hand.
