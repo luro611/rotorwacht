@@ -138,4 +138,22 @@ import Foundation
         }
         #expect(bad.isEmpty, "\(id): \(bad)")
     }
+
+    // MARK: Bestenliste
+
+    @Test func listEntriesCarryTheLookAndOldFilesStillLoad() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-highscores.json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try #"{"lists":{"kueste|hard":[{"date":"2026-11-20T10:00:00Z","name":"Mira","score":1700,"stars":3}]}}"#.write(to: url, atomically: true, encoding: .utf8)
+        var s = HighScores.load(from: url)
+        #expect(s.list("kueste", .hard).first?.look == nil)
+        let d = Date(timeIntervalSince1970: 1_800_000_000)
+        s.add(ScoreEntry(name: "Kai", score: 900, stars: 2, date: d, look: "Nacht, Regen"), mission: "hochwasser", level: .medium)
+        s.add(ScoreEntry(name: "Lia", score: 800, stars: 2, date: d, look: ""), mission: "hochwasser", level: .medium)
+        s.save(to: url)
+        let back = HighScores.load(from: url)
+        #expect(back == s)
+        #expect(back.list("hochwasser", .medium).map(\.look) == ["Nacht, Regen", nil], "an empty label is stored as nil")
+        #expect(back.list("kueste", .hard).map(\.name) == ["Mira"])
+    }
 }

@@ -37,6 +37,10 @@ public struct RunLook: Equatable, Sendable {
 
     public static let asWritten = RunLook()
 
+    public init(night: Bool = false, rain: Bool = false, fog: Bool = false, gust: Bool = false, varied: Bool = false) {
+        self.night = night; self.rain = rain; self.fog = fog; self.gust = gust; self.varied = varied
+    }
+
     /// "Nacht, Regen" etc.; empty when nothing was drawn.
     public var label: String {
         guard varied else { return "" }

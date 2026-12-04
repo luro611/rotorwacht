@@ -5,8 +5,11 @@ public struct ScoreEntry: Codable, Equatable, Sendable {
     public var score: Int
     public var stars: Int
     public var date: Date
-    public init(name: String, score: Int, stars: Int, date: Date) {
+    /// Time of day and weather the run was drawn with, e.g. "Nacht, Regen" (nil: as written, or an entry of an older version).
+    public var look: String? = nil
+    public init(name: String, score: Int, stars: Int, date: Date, look: String? = nil) {
         self.name = name; self.score = score; self.stars = stars; self.date = date
+        self.look = look?.isEmpty == true ? nil : look
     }
 }
 

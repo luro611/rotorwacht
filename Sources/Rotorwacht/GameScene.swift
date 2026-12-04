@@ -59,6 +59,7 @@ final class GameScene: SKScene {
     private var hazards: HazardLayer?
     private var passages: PassageLayer?
     private var obstacles: ObstacleLayer?
+    private var objectiveLayer: ObjectiveLayer?
     private var atmosphere: AtmosphereLayer?
     private var effectsLayer: EffectsLayer?
     let effectBudget: EffectBudget
@@ -144,6 +145,11 @@ final class GameScene: SKScene {
             let ol = ObstacleLayer(mission: mission)
             addChild(ol)
             obstacles = ol
+        }
+        if mission.objectiveList.contains(where: \.isLand) {
+            let ol = ObjectiveLayer(mission: mission)
+            addChild(ol)
+            objectiveLayer = ol
         }
         cable.strokeColor = SKColor(red: 0.95, green: 0.9, blue: 0.8, alpha: 1)
         cable.lineWidth = 2
@@ -551,6 +557,14 @@ final class GameScene: SKScene {
 
     // MARK: Events
 
+    /// The step of the Einsatz that is active now, for the display (only the visible objectives; waves stay a surprise).
+    private func currentObjective() -> ObjectiveLine? {
+        let list = mission.objectiveList
+        guard let i = list.indices.first(where: { sim.goals.status[$0] == .active }) else { return nil }
+        let o = list[i]
+        return ObjectiveLine(text: o.title, progress: o.isLand ? min(1, sim.goals.progress[i] / o.workSeconds) : -1)
+    }
+
     private func say(_ text: String, seconds: Double = 5) {
         messages.append((text, clock + seconds))
         if messages.count > 3 { messages.removeFirst() }
@@ -703,6 +717,13 @@ final class GameScene: SKScene {
                 say(combo >= 2 ? "+\(points) Punkte · Kombo ×\(combo)" : "+\(points) Punkte", seconds: 2.5)
             case .comboBroken(let was):
                 say("Kombo ×\(was) abgebrochen.", seconds: 3)
+            case .objectiveDone(_, _, let points):
+                audio.play(.ding)
+                say(points > 0 ? "Ziel erreicht: +\(points) Punkte" : "Ziel abgeschlossen.", seconds: 4)
+            case .objectiveStarted: break
+            case .waveCalled:
+                audio.play(.alarm)
+                say("Neue Meldung eingegangen.", seconds: 4)
             case .flightBonus(let points, let people, let all):
                 audio.play(.ding)
                 say(all ? "Alle in einem Flug! +\(points) Punkte" : "Voller Flug mit \(people) Menschen: +\(points) Punkte", seconds: 4)
@@ -784,6 +805,7 @@ final class GameScene: SKScene {
         passages?.sync(sim: sim, dt: dt)
         if !gamePaused { effectsLayer?.syncPiers(sim: sim, dt: dt, camX: cam.position.x) }
         obstacles?.sync(sim: sim, dt: dt)
+        objectiveLayer?.sync(sim: sim, dt: dt)
         passageHints()
         atmosphere?.sync(sim: sim, heli: CGPoint(x: h.x - cam.position.x, y: h.y - cam.position.y), dt: dt)
         if sim.hz.tremor > 0, !gamePaused { shake = max(shake, CGFloat(sim.hz.tremor) * 5) }
@@ -884,7 +906,7 @@ final class GameScene: SKScene {
                 node.alpha = 1
                 fig.show("hoist", phase: 0)
                 node.xScale = 1
-            case .aboard, .injured:
+            case .aboard, .injured, .pending:
                 node.isHidden = true
             case .leaving:
                 node.isHidden = false
@@ -1364,6 +1386,7 @@ final class GameScene: SKScene {
         snap.outposts = mission.outpostList.map(\.x)
         if let w = sim.hz.winch { snap.winch = w.progress; snap.winchSteady = w.steady } else { snap.winch = -1 }
         snap.messages = messages.map { $0.text }
+        snap.objective = currentObjective()
         if let r = radioShown, r.until > clock { snap.radio = r.text; snap.radioID = r.id }
         if case .crashed = sim.phase { snap.crashed = true }
         onHUD?(snap)

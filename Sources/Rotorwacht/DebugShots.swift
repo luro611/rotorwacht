@@ -35,9 +35,10 @@ enum DebugShots {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             snap(dir, "0-start", window: true, model: model)
             let r = MissionResult(outcome: .completed, total: 28, rescued: 25, lost: 3, injured: 0, timeUsed: 301,
-                                  helicoptersLost: 1, score: 2570, stars: 2)
+                                  helicoptersLost: 1, score: 2570, stars: 2, timeBonus: 120, comboBonus: 80, bestCombo: 5, objectiveBonus: 150)
             model.loadMissionList()
             model.debugSeedScores(for: missionID)
+            model.debugSeedProgress()
             model.scoreMission = missionID
             for (name, view) in [("result", AnyView(ResultOverlay(result: r, mission: model.loadMission(missionID)))), ("pause", AnyView(PauseOverlay())),
                                  ("scores", AnyView(HighScoreSheet())), ("practice", AnyView(PracticeSheet()))] {
