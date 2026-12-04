@@ -83,13 +83,30 @@ public struct SoundSettings: Equatable, Codable, Sendable {
     public var musicVolume = 0.6
     /// 0...1; 0 = effects off.
     public var effectsVolume = 1.0
+    /// Radio messages (text with static and a click), on by default.
+    public var radioOn = true
+    /// 0...1; the static and clicks of the radio.
+    public var radioVolume = 0.7
 
     public init() {}
+
+    // Settings saved by older versions have no radio keys: keep what they had and use the defaults for the rest.
+    private enum CodingKeys: String, CodingKey { case musicOn, musicVolume, effectsVolume, radioOn, radioVolume }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        musicOn = try c.decodeIfPresent(Bool.self, forKey: .musicOn) ?? musicOn
+        musicVolume = try c.decodeIfPresent(Double.self, forKey: .musicVolume) ?? musicVolume
+        effectsVolume = try c.decodeIfPresent(Double.self, forKey: .effectsVolume) ?? effectsVolume
+        radioOn = try c.decodeIfPresent(Bool.self, forKey: .radioOn) ?? radioOn
+        radioVolume = try c.decodeIfPresent(Double.self, forKey: .radioVolume) ?? radioVolume
+    }
 
     public var clamped: SoundSettings {
         var s = self
         s.musicVolume = min(1, max(0, musicVolume))
         s.effectsVolume = min(1, max(0, effectsVolume))
+        s.radioVolume = min(1, max(0, radioVolume))
         return s
     }
 }

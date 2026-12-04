@@ -91,6 +91,12 @@ final class GameScene: SKScene {
     private var messages: [(text: String, until: Double)] = []
     private var lowFuelWarned = false
     private var thrustSmooth: Float = 0
+    /// Radio messages (text with static) derived from the simulation events; only reads, never steers the simulation.
+    private var radio = RadioDirector()
+    private var radioShown: (text: String, until: Double, id: Int)?
+    private var radioCount = 0
+    /// Radio switched off in the settings: no message, no sound.
+    var radioEnabled = true
     private var windStreakTimer = 0.0
 
     final class PersonNode: SKNode {
@@ -160,6 +166,7 @@ final class GameScene: SKScene {
         } else {
             say("Pfeil hoch startet den Hubschrauber. Hole die Menschen von den Dächern.", seconds: 9)
         }
+        audio.setBed(SoundBed.of(mission))
         audio.start()
     }
 
@@ -488,6 +495,7 @@ final class GameScene: SKScene {
                 n += 1
             }
             handle(events)
+            feedRadio(events, dt: dt)
             if let r = sim.result, !finishedSent {
                 finishedSent = true
                 DispatchQueue.main.async { [weak self] in self?.onFinished?(r) }
@@ -515,6 +523,30 @@ final class GameScene: SKScene {
             }
         }
         sim.debugPlaceHelicopter(home)
+    }
+
+    // MARK: Radio
+
+    private func feedRadio(_ events: [SimEvent], dt: Double) {
+        guard radioEnabled else { radioShown = nil; return }
+        var st = RadioStatus()
+        let h = sim.heli
+        st.fuel = h.fuel / mission.fuel.capacity
+        st.onGround = h.onGround
+        st.aboard = sim.aboardCount
+        st.capacity = mission.capacity
+        st.rescued = sim.rescuedCount
+        st.total = sim.people.count
+        st.outcome = sim.result?.outcome
+        let names = mission.rescuePoints.map(\.name)
+        radio.feed(events, status: st, pointName: { names.indices.contains($0) ? names[$0] : "" })
+        // The end of the Einsatz is said at once; the result card follows a moment later.
+        let over = events.contains(.finished)
+        if let m = radio.advance(dt: over ? RadioDirector.gap : dt) {
+            radioCount += 1
+            radioShown = (m.text, clock + m.seconds, radioCount)
+            audio.playRadio()
+        }
     }
 
     // MARK: Events
@@ -946,11 +978,18 @@ final class GameScene: SKScene {
         let up = InputController.shared.up, down = InputController.shared.down
         let target: Float = engineOn ? (up ? 1 : (down ? 0.15 : 0.5)) + Float(min(1, abs(h.vx) / 280)) * 0.3 : 0
         thrustSmooth += (target - thrustSmooth) * Float(min(1, dt * 4))
-        audio.thrust = min(1, thrustSmooth)
-        audio.rotorSpeed = engineOn ? 1 : 0.1
-        audio.wind = Float(min(1, abs(sim.wind) / 200)) * 0.8 + 0.12
-        audio.spray = sim.dropping ? 1 : 0
-        audio.fill = sim.filling ? 1 : 0
+        audio.inputs.thrust = min(1, thrustSmooth)
+        audio.inputs.rotor = engineOn ? 1 : 0.1
+        audio.inputs.wind = Float(min(1, abs(sim.wind) / 200)) * 0.8 + 0.12
+        audio.inputs.spray = sim.dropping ? 1 : 0
+        audio.inputs.fill = sim.filling ? 1 : 0
+        audio.inputs.load = SoundscapeInputs.load(aboard: sim.aboardCount, capacity: mission.capacity, water: h.water, tank: mission.tankSpec.capacity)
+        audio.inputs.speed = Float(min(1, (h.vx * h.vx + h.vy * h.vy).squareRoot() / 280))
+        audio.inputs.height = Float(sim.groundClearance)
+        let wl = mission.waterLevel(from: h.x - 40, to: h.x + 40, flood: sim.floodLevel)
+        let overWater = wl > sim.live.maxSurface(from: h.x - 40, to: h.x + 40) - 1
+        audio.inputs.waterNear = overWater ? Float(1 - min(1, max(0, (h.y - wl) / 250))) : 0
+        audio.push()
         fillSprayTimer -= dt
         if sim.filling, fillSprayTimer <= 0, !gamePaused {
             fillSprayTimer = 0.05
@@ -1136,7 +1175,7 @@ final class GameScene: SKScene {
             }
             node.scorch.alpha = c.fuel <= 0 ? 0.95 : 0.55
         }
-        audio.fire = Float(min(1, loud * 0.12))
+        audio.inputs.fire = Float(min(1, loud * 0.12))
         fireWarm += (min(1, warm) - fireWarm) * CGFloat(min(1, dt * 5))
         smokeSmooth += (CGFloat(sim.smoke) * 0.72 - smokeSmooth) * CGFloat(min(1, dt * 3))
         heatSmooth += (CGFloat(sim.heat) * 0.4 - heatSmooth) * CGFloat(min(1, dt * 6))
@@ -1325,6 +1364,7 @@ final class GameScene: SKScene {
         snap.outposts = mission.outpostList.map(\.x)
         if let w = sim.hz.winch { snap.winch = w.progress; snap.winchSteady = w.steady } else { snap.winch = -1 }
         snap.messages = messages.map { $0.text }
+        if let r = radioShown, r.until > clock { snap.radio = r.text; snap.radioID = r.id }
         if case .crashed = sim.phase { snap.crashed = true }
         onHUD?(snap)
     }
