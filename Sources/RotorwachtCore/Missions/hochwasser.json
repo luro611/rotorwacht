@@ -198,5 +198,6 @@
    "x1": 6000,
    "tint": "fog"
   }
- ]
+ ],
+ "variation": {"skies": ["day", "night"], "precipitations": ["keep", "rain"], "fogMax": 0.4, "gustMax": 30}
 }

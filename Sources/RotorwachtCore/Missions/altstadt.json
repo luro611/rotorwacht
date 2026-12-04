@@ -313,5 +313,6 @@
    "x1": 4200,
    "tint": "dust"
   }
- ]
+ ],
+ "variation": {"skies": ["day", "night"], "fogMax": 0.35}
 }
