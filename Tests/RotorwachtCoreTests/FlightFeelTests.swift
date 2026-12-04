@@ -294,16 +294,25 @@ import Foundation
     }
 
     @Test func respawnResetsFeelState() {
-        var sim = MissionSimulation(mission: mission, feel: .refined)
+        var m = mission
+        m.wind = WindSpec(base: 40, gusts: [])
+        var sim = MissionSimulation(mission: m, feel: .refined)
         var s = HelicopterState(x: 800, y: 300, fuel: 100); s.onGround = false
-        s.cmdX = 1; s.wobble = 0.1; s.gear = 0.5; s.durability = 0.5
+        s.cmdX = 1; s.wobble = 0.1; s.gear = 0.5; s.durability = 0
         sim.debugPlaceHelicopter(s)
-        var t = 0.0
-        while t < 20 {
-            sim.step(input: PilotInput(down: true), dt: dt); t += dt
-            if sim.heli.durability >= 99 && sim.heli.cmdX == 0 && t > 4 { break }
+        sim.landing.paid = 3
+        sim.landing.pending = true
+        steps(&sim, seconds: 0.1)           // crashes
+        var respawned = false
+        for _ in 0..<(60 * 4) where !respawned {
+            respawned = sim.step(input: PilotInput(), dt: dt).contains(.respawned)
         }
-        #expect(sim.heli.wobble == 0 || abs(sim.heli.wobble) < 0.05)
-        #expect(sim.heli.cmdX == 0)
+        #expect(respawned)
+        #expect(sim.landing == LandingFlow())
+        #expect(sim.heli.wobble == 0 && sim.heli.gear == 0 && sim.heli.cmdX == 0)
+        // the slow wind starts at the wind of the moment: no jolt after the respawn
+        #expect(abs(sim.windSlow - sim.wind) < 6)
+        steps(&sim, seconds: 1)
+        #expect(abs(sim.heli.wobble) < 0.01)
     }
 }

@@ -26,7 +26,7 @@ Erster Block der Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailen
 
 ### Autopilot
 - Rechnet mit der Verzögerung (sagt die Geschwindigkeit voraus), hält über der Seilwinde mit Vorhersage, gibt vor den Toren mehr Vorlauf, weicht Blitzen nicht in Hindernisse hinein aus, steigt vor Hindernissen erst und kreist nach dem Tunnel nicht mehr um den Landeplatz. Im klassischen Flug fliegt er unverändert.
-- `EndlessGenerator.isSolvable(_:base:feel:)` kennt das Flugverhalten (Standard klassisch, damit die Seeds wie in 1.0.0 bleiben).
+- Der Endlos-Lauf (`EndlessRun.feel`) beweist die Lösbarkeit mit dem Flugverhalten des Spielers (`EndlessGenerator.generate(…, feel:)`); klassisch erzeugt dieselben Einsätze wie 1.0.0, verfeinert entschärft die seltenen Fälle, die der Autopilot sonst nicht schafft.
 
 ### Tests
 - `FlightFeelTests` (Physik, Landewertung, Bonus, Darstellung, Abwind, Einstellungen, Kamera) und `AutopilotFeelTests` (alle Einsätze auf allen Stufen mit verfeinertem Flug); Nachbau der alten Physik in `LegacyPhysics.swift`.

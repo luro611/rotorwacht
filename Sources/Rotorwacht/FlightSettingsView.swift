@@ -23,7 +23,7 @@ struct FlightSettingsView: View {
             }
             Text(model.flight.mode == .refined
                  ? "Verfeinert: weicher Schub, Böen spürbar, Landungen werden gewertet. Gilt ab dem nächsten Einsatz; der Modus wird in den Bestenlisten nicht vermerkt."
-                 : "Klassisch: genau wie in 1.0. Gilt ab dem nächsten Einsatz.")
+                 : "Klassisch: Flugverhalten wie in 1.0 (Staub und Funken sehen etwas anders aus). Gilt ab dem nächsten Einsatz.")
                 .font(Theme.text(11)).foregroundColor(Theme.muted)
         }
     }

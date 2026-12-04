@@ -224,7 +224,7 @@ final class AppModel: ObservableObject {
     /// Starts a new endless run with a fresh seed.
     func startEndless() {
         showEndless = false
-        endless = EndlessRun(seed: UInt64.random(in: 1...UInt64(UInt32.max)), level: difficulty)
+        endless = EndlessRun(seed: UInt64.random(in: 1...UInt64(UInt32.max)), level: difficulty, feel: flight.feel)
         launchEndlessStage()
     }
 
@@ -251,7 +251,7 @@ final class AppModel: ObservableObject {
         practicing = practice
         missionID = id
         mission = m
-        let s = GameScene(mission: m, feel: flight.feel)
+        let s = GameScene(mission: m, feel: isEndless ? (endless?.feel ?? flight.feel) : flight.feel)
         s.onHUD = { [weak self] snap in
             DispatchQueue.main.async { self?.hud = snap; self?.feedMusic(snap) }
         }

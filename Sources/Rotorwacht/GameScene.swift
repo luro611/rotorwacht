@@ -762,8 +762,10 @@ final class GameScene: SKScene {
         }
 
         // People: feet always on the surface of their pad
+        let washNow = sim.feel.thrustWash ? sim.rotorWash : 0, reachNow = sim.washReach
         for p in sim.people {
             guard let node = personNodes[p.id] else { continue }
+            if p.state != .waiting { node.zRotation = 0; personPush[p.id] = 0 }
             let gy = CGFloat(sim.live.surfaceHeight(at: p.spotX))
             let fig = node.fig
             switch p.state {
@@ -775,8 +777,8 @@ final class GameScene: SKScene {
                 node.xScale = p.spotX < h.x ? 1 : -1
                 if sim.feel.thrustWash {
                     // The wash bends the people away from the rotor and pushes them a small step aside.
-                    let d = abs(p.spotX - h.x), reach = sim.washReach
-                    let target: CGFloat = d < reach ? CGFloat(sim.rotorWash * (1 - d / reach)) : 0
+                    let d = abs(p.spotX - h.x), reach = reachNow
+                    let target: CGFloat = d < reach ? CGFloat(washNow * (1 - d / reach)) : 0
                     let push = (personPush[p.id] ?? 0) + (target - (personPush[p.id] ?? 0)) * CGFloat(min(1, dt * 3))
                     personPush[p.id] = push
                     let away: CGFloat = p.spotX >= h.x ? 1 : -1
@@ -867,10 +869,11 @@ final class GameScene: SKScene {
         let floor = max(surfaceUnder, waterUnder)
         let above = h.y - floor
         let wash = sim.rotorWash
-        if !h.onGround || above < 4, engineOn, above < sim.feel.washHeight, spawnTimer <= 0, !gamePaused, effects.children.count < 260 {
+        if !h.onGround || above < 4, engineOn, above < sim.feel.washHeight, spawnTimer <= 0, !gamePaused, sim.feel.thrustWash ? effects.children.count < 260 : true {
             spawnTimer = 0.04
             let wet = waterUnder > surfaceUnder
-            spawnWash(x: h.x, y: floor, wet: wet, power: wash)
+            // Classic keeps the dust of 1.0 (colour, strength by height only).
+            spawnWash(x: h.x, y: floor, wet: wet, power: sim.feel.thrustWash ? wash : 1 - above / 110)
         }
         if sim.feel.thrustWash, engineOn, wash > 0.15, !gamePaused { washSparks(wash: wash, dt: dt) }
 
@@ -1101,7 +1104,7 @@ final class GameScene: SKScene {
             let p = SKSpriteNode(texture: Art.puff())
             let s = CGFloat.random(in: 0.5...1.0) * CGFloat(0.5 + power)
             p.size = CGSize(width: 32 * s, height: 32 * s)
-            p.color = wet ? SKColor(red: 0.85, green: 0.93, blue: 0.95, alpha: 1) : groundDust
+            p.color = wet ? SKColor(red: 0.85, green: 0.93, blue: 0.95, alpha: 1) : (sim.feel.thrustWash ? groundDust : SKColor(red: 0.62, green: 0.55, blue: 0.42, alpha: 1))
             p.colorBlendFactor = wet ? 0.1 : 0.8
             p.alpha = CGFloat(0.25 + 0.35 * power)
             let dir: CGFloat = Bool.random() ? 1 : -1
