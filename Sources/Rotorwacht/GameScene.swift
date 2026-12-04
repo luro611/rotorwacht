@@ -37,8 +37,11 @@ final class GameScene: SKScene {
         let flame: SKEmitterNode
         let smoke: SKEmitterNode
         let scorch: SKSpriteNode
-        init(flame: SKEmitterNode, smoke: SKEmitterNode, scorch: SKSpriteNode) {
-            self.flame = flame; self.smoke = smoke; self.scorch = scorch
+        /// Warm light around the flames and rising sparks (effect level high only).
+        let glow: SKSpriteNode?
+        let sparks: SKEmitterNode?
+        init(flame: SKEmitterNode, smoke: SKEmitterNode, scorch: SKSpriteNode, glow: SKSpriteNode? = nil, sparks: SKEmitterNode? = nil) {
+            self.flame = flame; self.smoke = smoke; self.scorch = scorch; self.glow = glow; self.sparks = sparks
         }
     }
     private var fireNodes: [Int: FireNode] = [:]
@@ -57,6 +60,14 @@ final class GameScene: SKScene {
     private var passages: PassageLayer?
     private var obstacles: ObstacleLayer?
     private var atmosphere: AtmosphereLayer?
+    private var effectsLayer: EffectsLayer?
+    let effectBudget: EffectBudget
+    /// Light on the hull: lightning (short, white) and flames (warm). Display only.
+    private var heliFlash: CGFloat = 0
+    private var fireWarm: CGFloat = 0
+    /// Waiting people step towards the helicopter: offset in px and the walking phase (display only).
+    private var runOffset: [Int: CGFloat] = [:]
+    private var runPhase: [Int: Double] = [:]
     private let cable = SKShapeNode()
     private var beacons: [Int: SKSpriteNode] = [:]
     private var padNodes: [Int: SKSpriteNode] = [:]
@@ -88,8 +99,9 @@ final class GameScene: SKScene {
         required init?(coder: NSCoder) { fatalError() }
     }
 
-    init(mission: Mission, feel: FlightFeel = .classic) {
+    init(mission: Mission, feel: FlightFeel = .classic, effectLevel: EffectLevel = .high) {
         self.mission = mission
+        self.effectBudget = .of(effectLevel)
         self.sim = MissionSimulation(mission: mission, feel: feel)
         super.init(size: Self.viewSize)
         scaleMode = .aspectFit
@@ -109,6 +121,10 @@ final class GameScene: SKScene {
         buildWorld()
         buildHelicopter()
         buildWeather()
+        heliSprite.softRotor = effectBudget.softRotor
+        let el = EffectsLayer(mission: mission, budget: effectBudget)
+        addChild(el)
+        effectsLayer = el
         let hl = HazardLayer(mission: mission)
         hl.onThunder = { [weak self] x in self?.thunder(at: x) }
         addChild(hl)
@@ -182,6 +198,7 @@ final class GameScene: SKScene {
 
     private func thunder(at x: CGFloat) {
         atmosphere?.flash(0.85)
+        if effectBudget.lightningLight { heliFlash = 1 }
         let near = 1 - min(1, abs(x - CGFloat(sim.heli.x)) / 1400)
         audio.play(.thunder(Float(0.35 + 0.65 * near)))
         shake = max(shake, 4 + 6 * near)
@@ -415,7 +432,7 @@ final class GameScene: SKScene {
         cam.addChild(heatOverlay)
 
         if mission.atmosphere != nil || !mission.weatherList.isEmpty {
-            let a = AtmosphereLayer(mission: mission, size: Self.viewSize, weatherOnly: mission.atmosphere == nil)
+            let a = AtmosphereLayer(mission: mission, size: Self.viewSize, weatherOnly: mission.atmosphere == nil, budget: effectBudget)
             cam.addChild(a)
             atmosphere = a
             // With an `atmosphere` block this layer does everything; without one it only adds the weather schedule.
@@ -714,6 +731,12 @@ final class GameScene: SKScene {
         let engineOn = h.fuel > 0 && !crashed
         spool += ((engineOn ? 1 : 0) - spool) * CGFloat(min(1, dt * (engineOn ? 1.6 : 0.5)))
         heliSprite.update(facing: h.facing, engineOn: engineOn, spool: spool, time: clock)
+        // Light on the hull: lightning flashes it white for a moment, flames colour it warm.
+        heliFlash *= CGFloat(exp(-6 * dt))
+        if effectBudget.fireLight || effectBudget.lightningLight {
+            if heliFlash > 0.05 { heliSprite.setLight(.white, amount: heliFlash * 0.5) }
+            else { heliSprite.setLight(SKColor(red: 1, green: 0.55, blue: 0.2, alpha: 1), amount: fireWarm * 0.3) }
+        }
         // Shadow on whatever is below: stays on the surface, fades and widens with height.
         syncDecks()
         let under = max(sim.live.maxSurface(from: h.x - 40, to: h.x + 40), mission.waterLevel(from: h.x - 40, to: h.x + 40, flood: sim.floodLevel))
@@ -727,6 +750,7 @@ final class GameScene: SKScene {
         syncDrops()
         hazards?.sync(sim: sim, dt: dt, camX: cam.position.x)
         passages?.sync(sim: sim, dt: dt)
+        if !gamePaused { effectsLayer?.syncPiers(sim: sim, dt: dt, camX: cam.position.x) }
         obstacles?.sync(sim: sim, dt: dt)
         passageHints()
         atmosphere?.sync(sim: sim, heli: CGPoint(x: h.x - cam.position.x, y: h.y - cam.position.y), dt: dt)
@@ -766,15 +790,40 @@ final class GameScene: SKScene {
         for p in sim.people {
             guard let node = personNodes[p.id] else { continue }
             if p.state != .waiting { node.zRotation = 0; personPush[p.id] = 0 }
+            if p.state != .waiting, p.state != .boarding { runOffset[p.id] = 0 }
             let gy = CGFloat(sim.live.surfaceHeight(at: p.spotX))
             let fig = node.fig
             switch p.state {
             case .waiting:
                 node.isHidden = false
                 node.alpha = 1
-                node.position = CGPoint(x: p.spotX, y: gy)
-                fig.show("wave", phase: clock * 1.15 + Double(p.id) * 0.37)
-                node.xScale = p.spotX < h.x ? 1 : -1
+                // With the helicopter close and low, the waiting run a few steps towards it (display only; boarding starts from there).
+                var runDX: CGFloat = 0
+                var eager: CGFloat = 0
+                if effectBudget.runners, engineOn, p.pointIndex < mission.rescuePoints.count, !sim.isBlocked(p.pointIndex), !mission.rescuePoints[p.pointIndex].isWinch {
+                    let spec = mission.rescuePoints[p.pointIndex]
+                    let dxh = CGFloat(h.x - p.spotX)
+                    let alt = CGFloat(h.y - spec.top)
+                    if abs(dxh) < 320, alt < 190 {
+                        eager = (1 - abs(dxh) / 320) * (1 - max(0, alt) / 190)
+                        // The target stays on the landing surface (8 px from the edge), however the people stand on it.
+                        let want = CGFloat(p.spotX) + max(-30, min(30, dxh * 0.35)) * min(1, eager * 2.5)
+                        let lo = CGFloat(spec.x - spec.width / 2) + 8, hi = CGFloat(spec.x + spec.width / 2) - 8
+                        runDX = max(lo, min(hi, want)) - CGFloat(p.spotX)
+                    }
+                }
+                let prev = runOffset[p.id] ?? 0
+                let next = prev + (runDX - prev) * CGFloat(min(1, dt * 3))
+                runOffset[p.id] = next
+                let moved = abs(next - prev)
+                runPhase[p.id, default: 0] += Double(moved) * 0.06
+                node.position = CGPoint(x: p.spotX + next, y: CGFloat(sim.live.surfaceHeight(at: p.spotX + next)))
+                if dt > 0, moved / CGFloat(dt) > 6 {
+                    fig.show("walk", phase: runPhase[p.id] ?? 0)
+                } else {
+                    fig.show("wave", phase: clock * (1.15 + Double(eager) * 1.3) + Double(p.id) * 0.37)
+                }
+                node.xScale = p.spotX + next < h.x ? 1 : -1
                 if sim.feel.thrustWash {
                     // The wash bends the people away from the rotor and pushes them a small step aside.
                     let d = abs(p.spotX - h.x), reach = reachNow
@@ -790,7 +839,8 @@ final class GameScene: SKScene {
             case .boarding:
                 node.isHidden = false
                 let t = CGFloat(p.progress)
-                node.position = CGPoint(x: p.spotX + (CGFloat(h.x) - CGFloat(p.spotX)) * t, y: gy)
+                let from = CGFloat(p.spotX) + (runOffset[p.id] ?? 0)
+                node.position = CGPoint(x: from + (CGFloat(h.x) - from) * t, y: gy)
                 if t < 0.8 { fig.show("walk", phase: Double(t) * 3.6) } else { fig.show("climb", phase: Double((t - 0.8) / 0.2) * 0.99) }
                 node.alpha = 1 - max(0, (t - 0.88) / 0.12)
                 node.xScale = CGFloat(h.x) > CGFloat(p.spotX) ? 1 : -1
@@ -1004,13 +1054,48 @@ final class GameScene: SKScene {
         scorch.position = CGPoint(x: x, y: y)
         scorch.zPosition = -7
         addChild(scorch)
-        return FireNode(flame: flame, smoke: smoke, scorch: scorch)
+
+        var glow: SKSpriteNode?
+        var sparks: SKEmitterNode?
+        if effectBudget.fireLight {
+            let g = SKSpriteNode(texture: Art.fireGlow())
+            g.blendMode = .add
+            g.alpha = 0
+            g.position = CGPoint(x: x, y: y + 34)
+            flameLayer.addChild(g)
+            glow = g
+        }
+        if effectBudget.sparks {
+            let e = SKEmitterNode()
+            e.particleTexture = Art.puff()
+            e.particleBirthRate = 0
+            e.particleLifetime = 1.7
+            e.particleLifetimeRange = 0.7
+            e.particlePositionRange = CGVector(dx: 30, dy: 6)
+            e.emissionAngle = .pi / 2
+            e.emissionAngleRange = 0.8
+            e.particleSpeed = 70
+            e.particleSpeedRange = 40
+            e.yAcceleration = 22
+            e.particleSize = CGSize(width: 5, height: 5)
+            e.particleScaleSpeed = -0.35
+            e.particleColor = SKColor(red: 1, green: 0.62, blue: 0.2, alpha: 1)
+            e.particleColorBlendFactor = 1
+            e.particleAlpha = 0.9
+            e.particleAlphaSpeed = -0.5
+            e.particleBlendMode = .add
+            e.position = CGPoint(x: x, y: y + 24)
+            flameLayer.addChild(e)
+            sparks = e
+        }
+        return FireNode(flame: flame, smoke: smoke, scorch: scorch, glow: glow, sparks: sparks)
     }
 
     private func syncFire(dt: Double) {
         guard mission.fire != nil else { return }
         let h = sim.heli
         var loud = 0.0
+        var warm: CGFloat = 0
         for (i, c) in sim.fire.cells.enumerated() {
             guard c.burning || c.charred else { continue }
             let node = fireNodes[i] ?? { let n = makeFireNode(cell: i); fireNodes[i] = n; return n }()
@@ -1018,8 +1103,26 @@ final class GameScene: SKScene {
             node.flame.isHidden = !near
             node.smoke.isHidden = !near
             node.scorch.isHidden = !near
+            node.glow?.isHidden = !near
+            node.sparks?.isHidden = !near
+            if !near { node.sparks?.particleBirthRate = 0 }
             guard near else { continue }
             if c.burning {
+                let cx = sim.fire.center(of: i)
+                if let g = node.glow {
+                    let flicker = 0.88 + 0.12 * CGFloat(sin(clock * 9 + Double(i) * 1.9) * sin(clock * 5.3 + Double(i)))
+                    let dark: CGFloat = mission.isNight ? 1.9 : 1
+                    g.size = CGSize(width: 150 + 190 * CGFloat(c.intensity), height: 110 + 120 * CGFloat(c.intensity))
+                    g.alpha = min(0.9, 0.16 * CGFloat(c.intensity) * dark * flicker + 0.04 * dark)
+                    g.position.y = CGFloat(sim.live.surfaceHeight(at: cx)) + 30 + 22 * CGFloat(c.intensity)
+                    // Light on the hull: strongest right next to the flames.
+                    let d = abs(cx - h.x)
+                    if d < 360 { warm += CGFloat(c.intensity) * CGFloat(1 - d / 360) * flicker }
+                }
+                if let e = node.sparks {
+                    e.particleBirthRate = CGFloat(3.5 * c.intensity)
+                    e.xAcceleration = CGFloat(sim.wind) * 0.5
+                }
                 node.flame.particleBirthRate = CGFloat(26 * c.intensity)
                 node.flame.particleScale = CGFloat(0.5 + 0.8 * c.intensity)
                 node.smoke.particleBirthRate = c.intensity > 0.3 ? CGFloat(5 * c.intensity) : 0
@@ -1028,10 +1131,13 @@ final class GameScene: SKScene {
             } else {
                 node.flame.particleBirthRate = 0
                 node.smoke.particleBirthRate = 0
+                node.sparks?.particleBirthRate = 0
+                node.glow?.alpha = 0
             }
             node.scorch.alpha = c.fuel <= 0 ? 0.95 : 0.55
         }
         audio.fire = Float(min(1, loud * 0.12))
+        fireWarm += (min(1, warm) - fireWarm) * CGFloat(min(1, dt * 5))
         smokeSmooth += (CGFloat(sim.smoke) * 0.72 - smokeSmooth) * CGFloat(min(1, dt * 3))
         heatSmooth += (CGFloat(sim.heat) * 0.4 - heatSmooth) * CGFloat(min(1, dt * 6))
         smokeOverlay.alpha = smokeSmooth
@@ -1059,16 +1165,7 @@ final class GameScene: SKScene {
             // Where it hit: a puff of steam over flames, lava or damp ground, a few droplets otherwise.
             let burning = sim.lavaIndex(at: Double(p.x)) != nil
                 || sim.fire.index(at: Double(p.x)).map { sim.fire.cells[$0].wet > 0 || sim.fire.cells[$0].burning } ?? false
-            let s = SKSpriteNode(texture: Art.puff())
-            let size: CGFloat = burning ? 34 : 14
-            s.size = CGSize(width: size, height: size)
-            s.alpha = burning ? 0.5 : 0.55
-            s.position = p
-            effects.addChild(s)
-            s.run(.sequence([
-                .group([.moveBy(x: CGFloat.random(in: -16...16), y: burning ? 46 : 14, duration: 0.7),
-                        .fadeOut(withDuration: 0.7), .scale(to: burning ? 2.2 : 1.6, duration: 0.7)]),
-                .removeFromParent()]))
+            effectsLayer?.dropLanded(at: p, burning: burning)
         }
     }
 

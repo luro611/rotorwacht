@@ -11,6 +11,9 @@ final class AtmosphereLayer: SKNode {
     private let ashOverlay = SKSpriteNode()
     private let dim = SKSpriteNode()
     private let darkness = SKSpriteNode()
+    /// Visible light cone of the headlight in the dark (effect level high).
+    private let beam = SKSpriteNode()
+    private let budget: EffectBudget
     private let flashNode = SKSpriteNode()
     private var flashLevel: CGFloat = 0
     private var ashSmooth: CGFloat = 0
@@ -26,8 +29,9 @@ final class AtmosphereLayer: SKNode {
     let isNight: Bool
 
     /// `weatherOnly`: the Einsatz has no `atmosphere` block, only a weather schedule; the scene keeps its own rain and dimming then.
-    init(mission: Mission, size: CGSize, weatherOnly: Bool = false) {
+    init(mission: Mission, size: CGSize, weatherOnly: Bool = false, budget: EffectBudget = .high) {
         self.mission = mission
+        self.budget = budget
         viewSize = size
         isNight = mission.isNight
         super.init()
@@ -88,6 +92,13 @@ final class AtmosphereLayer: SKNode {
             darkness.size = CGSize(width: 3200, height: 3200)
             darkness.zPosition = 25
             addChild(darkness)
+            if budget.headlightBeam {
+                beam.texture = Art.lightBeam()
+                beam.size = CGSize(width: 3200, height: 3200)
+                beam.blendMode = .add
+                beam.zPosition = 25.2
+                addChild(beam)
+            }
         }
         flashNode.color = SKColor(red: 0.85, green: 0.9, blue: 1, alpha: 1)
         flashNode.size = size
@@ -168,6 +179,13 @@ final class AtmosphereLayer: SKNode {
             let f = CGFloat(h.facing)
             darkness.position = CGPoint(x: heli.x, y: heli.y + 30)
             darkness.zRotation = atan2(-(0.5 + (1 - abs(f)) * 3), f == 0 ? 0.001 : f)
+            if beam.parent != nil {
+                beam.position = darkness.position
+                beam.zRotation = darkness.zRotation
+                // Slight shimmer, brighter in rain, fog or dust; off with the engine.
+                let air: CGFloat = fogSmooth > 0.05 || mission.atmosphere?.precipitation != nil ? 1.5 : 1
+                beam.alpha = (h.fuel > 0 ? 1 : 0.2) * air * (0.85 + 0.15 * CGFloat(sin(sim.time * 17)))
+            }
         }
         syncWeather(sim: sim, heli: heli, dt: dt)
         flashLevel *= CGFloat(exp(-9 * dt))

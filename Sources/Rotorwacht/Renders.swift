@@ -56,6 +56,9 @@ final class HeliSprite: SKNode {
     private var glows: [String: SKSpriteNode] = [:]
     private var current = -1
     private(set) var available = false
+    /// Soft blur of the rotor disc (effect level high).
+    private let haze = SKSpriteNode()
+    var softRotor = false
 
     override init() {
         super.init()
@@ -75,6 +78,10 @@ final class HeliSprite: SKNode {
             s.size = frameSize
             addChild(s)
         }
+        haze.texture = Art.rotorHaze()
+        haze.zPosition = 0.35
+        haze.isHidden = true
+        addChild(haze)
         body.zPosition = 0; rotor.zPosition = 0.2; rotorBlur.zPosition = 0.3; tailBlur.zPosition = 0.1
         let colors: [(String, SKColor, CGFloat)] = [
             ("navPort", SKColor(red: 1, green: 0.2, blue: 0.15, alpha: 1), 6), ("navStar", SKColor(red: 0.2, green: 1, blue: 0.4, alpha: 1), 6),
@@ -91,6 +98,12 @@ final class HeliSprite: SKNode {
     func point(_ name: String) -> CGPoint? {
         guard current >= 0, let c = frames[current]["contact"], let p = frames[current][name] else { return nil }
         return CGPoint(x: (p[0] - c[0]) * frameSize.width, y: (p[1] - c[1]) * frameSize.height)
+    }
+
+    /// Colour of light falling on the hull (flames, lightning): `amount` 0 is none.
+    func setLight(_ color: SKColor, amount: CGFloat) {
+        body.color = color
+        body.colorBlendFactor = min(0.6, max(0, amount))
     }
 
     /// facing: -1 (left) ... +1 (right), 0 = towards the player.
@@ -112,6 +125,14 @@ final class HeliSprite: SKNode {
         rotor.alpha = 1 - spool
         rotorBlur.alpha = spool * (0.82 + 0.18 * CGFloat(sin(time * 31)))
         tailBlur.alpha = spool
+        if softRotor, spool > 0.05, let hub = point("hub") {
+            haze.isHidden = false
+            haze.position = hub
+            haze.size = CGSize(width: 98, height: 9 + 26 * CGFloat(1 - abs(facing)))
+            haze.alpha = spool * (0.4 + 0.05 * CGFloat(sin(time * 23)))
+        } else {
+            haze.isHidden = true
+        }
         for (k, g) in glows {
             guard let p = point(k) else { g.isHidden = true; continue }
             g.position = p
