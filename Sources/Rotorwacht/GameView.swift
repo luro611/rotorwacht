@@ -90,6 +90,7 @@ struct HUDView: View {
                 }
             }
             MiniMap(hud: hud).padding(.top, 10)
+            if let o = hud.objective { ObjectiveStrip(line: o).padding(.top, 6) }
             if let text = hud.radio {
                 RadioStrip(text: text, id: hud.radioID).padding(.top, 8)
             }
@@ -118,6 +119,26 @@ struct HUDView: View {
             .padding(.horizontal, 14).padding(.vertical, 10)
             .background(Theme.bg.opacity(0.82))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
+    }
+}
+
+/// The current step of the Einsatz under the overview: "Ziel · Funkmast instand setzen" with a hairline bar while it works.
+struct ObjectiveStrip: View {
+    let line: ObjectiveLine
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("ZIEL").font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
+            Text(line.text).font(Theme.textMedium(13)).foregroundColor(Theme.ink).lineLimit(1)
+            if line.progress >= 0 {
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Theme.line).frame(width: 90, height: 3)
+                    Rectangle().fill(Theme.accent).frame(width: 90 * max(0, min(1, line.progress)), height: 3)
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .background(Theme.bg.opacity(0.82))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
     }
 }
 
@@ -239,7 +260,7 @@ struct ResultOverlay: View {
                     Eyebrow("Endlos · Stufe \(mission?.number ?? run.stage) · \(mission?.title ?? "")")
                     AccentTitle(plain: run.isOver ? "Der Lauf ist " : "Stufe ", accent: run.isOver ? "zu Ende" : "geschafft", size: 44)
                 } else {
-                    Eyebrow("Einsatz \(mission?.number ?? 1) · \(mission?.title ?? "Hochwasser im Flusstal") · \(model.playedLevel.label)")
+                    Eyebrow("Einsatz \(mission?.number ?? 1) · \(mission?.title ?? "Hochwasser im Flusstal") · \(model.playedLevel.label)\(model.playedLook.label.isEmpty ? "" : " · " + model.playedLook.label)")
                     AccentTitle(plain: headline.0, accent: headline.1, size: 44)
                 }
                 HStack(spacing: 4) {
@@ -253,16 +274,24 @@ struct ResultOverlay: View {
                     if let l = lostLabel { row(l, "\(result.lost)") }
                     row(fireMission ? "Vom Feuer verletzt oder nicht abgeholt" : "Verletzt oder nicht abgeholt", "\(result.injured + (lostLabel == nil && !fireMission ? result.lost : 0))")
                     row("Hubschrauber verloren", "\(result.helicoptersLost)")
-                    if result.timeBonus + result.comboBonus + result.flightBonus + result.bridgeBonus + result.landingBonus > 0 {
+                    if result.timeBonus + result.comboBonus + result.flightBonus + result.bridgeBonus + result.landingBonus + result.objectiveBonus > 0 {
                         row("Bonus Zeit", "+\(result.timeBonus)")
                         row("Bonus Kombo (längste Serie ×\(result.bestCombo))", "+\(result.comboBonus)")
                         if result.flightBonus > 0 { row("Bonus Flüge", "+\(result.flightBonus)") }
                         if result.bridgeBonus > 0 { row("Bonus Brücken", "+\(result.bridgeBonus)") }
                         if result.landingBonus > 0 { row("Bonus sanfte Landungen", "+\(result.landingBonus)") }
+                        if result.objectiveBonus > 0 { row("Bonus Ziele", "+\(result.objectiveBonus)") }
                     }
                     row("Zeit", String(format: "%d:%02d", Int(result.timeUsed) / 60, Int(result.timeUsed) % 60))
+                    if model.endless == nil { row("Rang", model.standing.rank.label) }
                 }
                 .padding(.top, 4)
+                if model.endless == nil, let up = model.promotion {
+                    HStack(spacing: 8) {
+                        Text("BEFÖRDERT").font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
+                        Text("zum \(up.label)").font(Theme.serifItalic(22)).foregroundColor(Theme.accent)
+                    }
+                }
                 HStack(spacing: 10) {
                     Button(model.endless == nil ? "Noch einmal" : (model.endless?.isOver == true ? "Neuer Lauf" : "Nächster Einsatz")) { model.playAgain() }
                         .buttonStyle(PrimaryButtonStyle()).modifier(DefaultActionIf((model.lastEntry == nil && model.lastEndlessEntry == nil) || model.nameConfirmed))

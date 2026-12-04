@@ -20,6 +20,8 @@ public enum Scoring {
     public static let fullCabinBonus = 50
     public static let allInOneFlightBonus = 300
     public static let bridgeBonus = 75
+    /// Default payment for a finished objective (Zwischenziel).
+    public static let objectiveBonus = 150
     /// Payments per bridge and Einsatz at most, so that flying back and forth does not pay for ever.
     public static let bridgeLimit = 4
     /// Smooth landings at work (refined flight): payment per landing is `FlightFeel.landingBonus`; at most this many per Einsatz.
@@ -35,6 +37,7 @@ public struct ScoreTally: Equatable, Sendable {
     public var flightBonus = 0
     public var bridgeBonus = 0
     public var landingBonus = 0
+    public var objectiveBonus = 0
     /// Rescues in a row without damage or loss.
     public var combo = 0
     public var bestCombo = 0
@@ -44,7 +47,7 @@ extension MissionSimulation {
     /// Points as shown during the flight: what the result will show, without the end-of-Einsatz seconds.
     public var livePoints: Int {
         max(0, rescuedCount * Scoring.perPerson - (mission.helicopters - helicoptersLeft) * Scoring.perHelicopterLost
-            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus)
+            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus + tally.objectiveBonus)
     }
 
     mutating func awardRescue(_ events: inout [SimEvent]) {

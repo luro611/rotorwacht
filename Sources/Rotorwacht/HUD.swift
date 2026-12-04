@@ -12,6 +12,12 @@ struct MiniMapSpan: Equatable {
     var lava: Bool
 }
 
+/// The step of the Einsatz that is on right now (Zwischenziel): its name and the progress 0...1 (-1: no bar).
+struct ObjectiveLine: Equatable {
+    var text: String
+    var progress: Double
+}
+
 /// What the on-screen display shows; the scene fills it a few times per second.
 struct HUDSnapshot: Equatable {
     var fuel = 1.0
@@ -50,6 +56,7 @@ struct HUDSnapshot: Equatable {
     var messages: [String] = []
     /// Radio message on screen (nil when none) and a running number to tell two messages apart.
     var radio: String?
+    var objective: ObjectiveLine?
     var radioID = 0
     var crashed = false
     /// Points so far and the current chain of rescues without damage.

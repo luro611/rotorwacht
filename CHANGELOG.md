@@ -2,9 +2,18 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased] – Blöcke 1.1a (Flug), 1.1b (Effekte) und 1.1c (Ton)
+## [1.1.0] – 2026-12-04
 
-Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch ohne Tag und ohne neue Versionsnummer.
+Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`): vier Blöcke, Flug, Effekte, Ton und Missionen, jeder von Opus geprüft. Ohne Tag; der Tag kommt nur auf Lutz' Wort. **Wüste (Einsatz 10) und Pass (Einsatz 9) spielen sich anders** (Ziel, zweite Welle, mehr Menschen und Punkte): alte Bestenlisten und Sterne dieser zwei Einsätze sind mit den neuen nicht vergleichbar. Mit der Variation sind auch die Listen der fünf gewürfelten Einsätze nicht mehr gleich schwer (gekennzeichnet).
+
+### Block 1.1d: Missionen (Zwischenziele, Tageszeit und Wetter je Durchlauf, Rang)
+- **Zwischenziele und Wellen** (`Objectives.swift`, Core): zwei neue optionale Felder in der Einsatz-JSON, alle bestehenden Dateien bleiben gültig. `objectives`: Schritte des Einsatzes, Art `land` (am Ort für einige Sekunden gelandet stehen, z. B. Funkmast instand setzen) oder `evacuate` (alle Menschen eines Punkts sind entschieden), mit `after` zu Ketten verbindbar, Bonus 150 Punkte. `waves`: Rettungspunkte, deren Menschen erst später um Hilfe rufen (neuer Zustand `PersonState.pending`: unsichtbar, nicht abholbar, zählt zur Gesamtzahl und hält den Einsatz offen), nach einer Zeit oder nach einem Ziel (plus Verzögerung). Prüfung in `validate` (Kennungen, Kreise, ebenes Gelände am Ort, Wellenzeit höchstens 45 % der Zeit). Stufen skalieren die Wellenzeit mit der Zeit des Einsatzes; Rohwerte der Stufen unverändert. Endlos und Üben spielen den Einsatz ohne Ziele und Wellen (gleiche Seeds wie vorher).
+- **Funk** sagt Ziel, erledigtes Ziel und neue Meldung (Text, über das vorhandene System). Anzeige: Zeile „ZIEL“ mit Fortschritt unter der Übersicht, Mast mit Markierung und Fortschrittsbalken an der Stelle (`ObjectiveLayer.swift`), „Bonus Ziele“ in der Wertung. Der Autopilot fliegt aktive Landeziele an, bleibt dort stehen und wartet im Lager auf Wellen.
+- **Zwei Einsätze:** Wüste (Einsatz 10): erst den Funkmast am Lager instand setzen, vier Sekunden später gehen die Notrufe von Jeeps und Brunnen ein. Pass (Einsatz 9): bei 150 s zweite Meldung vom Passhaus.
+- **Tageszeit und Wetter je Durchlauf** (`Variation.swift`): optionales Feld `variation` (erlaubte Himmel Tag/Nacht, Niederschlag, stärkste Nebelbank, stärkste Böe). `Mission.drawn(seed:)` ist rein und deterministisch (gleicher Seed, gleicher Einsatz; Seed 0 und Einsätze ohne Feld unverändert) und wird vor den Stufen angewendet. Fünf Einsätze tragen es: Hochwasser, Waldbrand, Altstadt, Staudamm, Wüste. Neuer Schalter im Startmenü **Durchläufe: wechselnd | wie geschrieben** (Standard wechselnd). Die Bestenliste zeigt klein, wie geflogen wurde („Nacht, Regen“; `ScoreEntry.look`, optional, alte Dateien laden unverändert), die Wertung auch. Üben und Endlos würfeln nie. Der Autopilot löst jede gewürfelte Variante auf allen fünf Stufen (Test über mehrere Seeds).
+- **Rang** (`Rank.swift`): neun Stufen mit eigenen Namen (Anwärter, Helfer, Retter, Rettungsflieger, Bergungsflieger, Staffelflieger, Staffelführer, Rettungsmeister, Einsatzleiter), **abgeleitet** aus den Sternen im Fortschritt (Sterne mal Gewicht der Stufe 1 bis 5; Schwellen 0, 4, 12, 24, 40, 62, 90, 130, 190 von höchstens 450), nichts gespeichert, keine Migration. Anzeige im Startmenü (Name, neun Haarlinien-Segmente, was zum nächsten Rang fehlt) und in der Wertung („Befördert zum …“).
+- Nach der Prüfung (Opus): `validate` erkennt die Sackgasse „Ziel `evacuate` auf einem Punkt, den eine von ihm abhängige Welle zurückhält“; Kurzmeldung bei neuer Welle gestrichen (der Funk sagt es); Zielzeile einzeilig; der Satz zu den Zielen steht im Briefing statt in der Kartenzusammenfassung.
+- Neue Tests (Ziele und Wellen, Variation, Rang, Bestenliste mit Kennzeichen); Bilder in `docs/bilder/1.1d/`. **Spielgefühl nicht geprüft:** Zeitpunkt der Welle, Dauer am Mast, Rangschwellen und ob Nacht und Regen sich gut anfühlen brauchen Lutz' Hand.
 
 ### Block 1.1c: Ton (Geräuschkulisse und Funk, Punkt 9 „Musik feilen“ bleibt für Lutz' Ohren)
 - **Geräuschkulisse** (`Soundscape.swift`, Core, jetzt Grundlage von `AudioEngine`): Der Rotor klingt nach Last (Menschen an Bord und Wasser im Tank: tieferer Schlag, mehr Brummen, feines Turbinenpfeifen), Geschwindigkeit (heller Schlag, mehr Fahrtwind) und Höhe über Grund (nahe am Boden lauter und dumpfer). Dazu je Einsatz ein Klangbett aus den Einsatzdaten (`SoundBed.of`): Regen (Küste, Bohrinsel mit Sturm, Gewitter), Brandung (Küste, Bohrinsel, steigendes Wasser), Grundwind (Pass, Gebirge, Wüste, Sturm); tief über Wasser rauscht es zusätzlich. Wind, Feuer und Wasser wie bisher.
@@ -22,32 +31,32 @@ Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch
 - **Kleine Details:** Wartende rennen bei nahem, tiefem Hubschrauber ein paar Schritte auf ihn zu (höchstens 30 Pixel, nur auf der Landefläche, beim Einsteigen ohne Sprung) und winken schneller; Wellen schlagen an Brückenpfeiler (Schaum, Gischt, über das Deck bei hohem Wasser).
 - Neu: `EffectsLayer.swift`, `EffectsArt.swift`, `EffectSettingsView.swift`; Bilder in `docs/bilder/1.1b/`. Optik und Bildrate sind noch nicht mit Lutz' Auge geprüft.
 
-## Block 1.1a (Flug)
+### Block 1.1a: Flug
 
 
-### Flugverhalten „klassisch / verfeinert“
+#### Flugverhalten „klassisch / verfeinert“
 - Neue Einstellung im Startmenü: **Flugverhalten klassisch | verfeinert**, Standard **verfeinert**; dazu der Schalter „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz. **Klassisch ist exakt das Verhalten von 1.0.0** (ein eingefrorener Nachbau der alten Physik im Test vergleicht Schritt für Schritt). Der Modus wird in den Bestenlisten nicht vermerkt.
 - Alle Werte stehen in `FlightFeel` (`Sources/RotorwachtCore/FlightFeel.swift`).
 
-### Steuerung mit Gefühl
+#### Steuerung mit Gefühl
 - **Trägheit:** Der waagrechte Schub folgt Tasten und Stick mit 0,16 s Verzögerung; die Neigung ist eine gedämpfte Feder und senkt die Nase schon, wenn der Schub kommt.
 - **Böen am Rumpf:** Der schnelle Anteil des Windes lässt den Rumpf zittern (nur Darstellung, die Flugbahn bleibt gleich), dazu ein leises Rütteln der Kamera.
 - **Kamera schaut voraus:** Sie schaut in Flugrichtung (und beim Sinken nach unten), weicher und mit Grenze; ausschaltbar.
 
-### Weicheres Landen
+#### Weicheres Landen
 - **Bodeneffekt:** Beim Sinken dicht über dem Boden (unter etwa zwei Rotordurchmessern) dämpft ein Luftpolster die Sinkgeschwindigkeit um bis zu 30 %. Steigen und Schweben bleiben gleich.
 - **Federung:** Das Fahrwerk federt beim Aufsetzen ein und wippt nach (nur Darstellung).
 - **Landewertung:** sanft, normal, hart. „Sanfte Landung“ (bis 30 Einheiten/s, kaum seitliches Tempo, gerade) wird gemeldet; bei der Arbeit (Einsteigen, Aussteigen, Tanken) gibt es **10 Punkte** (höchstens zehnmal je Einsatz, nur nach mindestens 80 Einheiten Höhe seit der letzten Landung; Zeile „Bonus sanfte Landungen“ in der Wertung). Sterne bleiben unberührt, harte Landungen schaden wie bisher.
 
-### Rotorabwind
+#### Rotorabwind
 - Staub in der Farbe des Bodens, Gischt über Wasser; Stärke nach Höhe und Schub, mit Obergrenze für die Teilchen. Funken fliegen von den Flammen weg, Wartende neigen sich und treten einen kleinen Schritt zur Seite (nur Darstellung).
 - Einziger Einfluss auf das Spiel: weniger Rauch-Schleier am Hubschrauber (bis 45 %). Hitze, Feuer, Löschwasser und Rettung bleiben gleich.
 
-### Autopilot
+#### Autopilot
 - Rechnet mit der Verzögerung (sagt die Geschwindigkeit voraus), hält über der Seilwinde mit Vorhersage, gibt vor den Toren mehr Vorlauf, weicht Blitzen nicht in Hindernisse hinein aus, steigt vor Hindernissen erst und kreist nach dem Tunnel nicht mehr um den Landeplatz. Im klassischen Flug fliegt er unverändert.
 - Der Endlos-Lauf (`EndlessRun.feel`) beweist die Lösbarkeit mit dem Flugverhalten des Spielers (`EndlessGenerator.generate(…, feel:)`); klassisch erzeugt dieselben Einsätze wie 1.0.0, verfeinert entschärft die seltenen Fälle, die der Autopilot sonst nicht schafft.
 
-### Tests
+#### Tests
 - `FlightFeelTests` (Physik, Landewertung, Bonus, Darstellung, Abwind, Einstellungen, Kamera) und `AutopilotFeelTests` (alle Einsätze auf allen Stufen mit verfeinertem Flug); Nachbau der alten Physik in `LegacyPhysics.swift`.
 
 ## [1.0.0] – 2026-12-01

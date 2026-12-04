@@ -162,6 +162,11 @@ public struct Mission: Codable, Equatable, Sendable {
     public var startX: Double? = nil
     /// Landscape style for the picture: "valley" (default), "coast", "town", "volcano", "alpine".
     public var look: String? = nil
+    /// Steps of the Einsatz and later calls for help (see `Objectives.swift`).
+    public var objectives: [Objective]? = nil
+    public var waves: [Wave]? = nil
+    /// Limits for the time of day and weather drawn for each run (see `Variation.swift`).
+    public var variation: VariationSpec? = nil
 
     public var stormList: [StormCell] { (storms ?? []) + weatherStorms }
     public var volleyList: [Volley] { volleys ?? [] }
@@ -298,6 +303,8 @@ extension Mission {
         try validateObstacles(fail)
         try validateWeather(fail)
         try validateClimate(fail)
+        try validateObjectives(fail)
+        try validateVariation(fail)
         if let s = flood.swell, s.period <= 0 { try fail("Wellenperiode muss größer als 0 sein") }
         for p in rescuePoints where p.isWinch && p.cableLength <= 0 { try fail("Seil von \(p.id) unzulässig") }
     }

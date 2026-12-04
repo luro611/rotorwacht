@@ -26,6 +26,16 @@ final class AppModel: ObservableObject {
     private(set) var mission: Mission?
     /// Level the running or last Einsatz was started on (the menu setting may change meanwhile).
     private(set) var playedLevel: Difficulty = .medium
+    /// Time of day and weather drawn for the running or last Einsatz (empty label: as written).
+    @Published private(set) var playedLook: RunLook = .asWritten
+    /// Set when the last result raised the rank; nil otherwise.
+    @Published private(set) var promotion: Rank?
+    /// Rank and the way to the next one, derived from the progress.
+    var standing: RankStanding { progress.standing() }
+    /// Each run draws its time of day and weather within the limits of the Einsatz (on) or plays it as written (off).
+    @Published var varyRuns: Bool {
+        didSet { if !DebugShots.active { UserDefaults.standard.set(varyRuns, forKey: "varyRuns") } }
+    }
     /// Which mission is running or was played last (for "Noch einmal").
     private(set) var missionID = MissionLibrary.all[0]
     @Published var missions: [Mission] = []
@@ -111,6 +121,7 @@ final class AppModel: ObservableObject {
         nameConfirmed = UserDefaults.standard.bool(forKey: "playerNameConfirmed")
         // Screenshot runs must not touch the player's progress.
         progress = DebugShots.active ? PlayerProgress() : PlayerProgress.load(from: Self.progressURL)
+        varyRuns = UserDefaults.standard.object(forKey: "varyRuns") as? Bool ?? true
         difficulty = Difficulty(rawValue: UserDefaults.standard.string(forKey: "difficulty") ?? "") ?? .medium
         sound = (UserDefaults.standard.data(forKey: "sound").flatMap { try? JSONDecoder().decode(SoundSettings.self, from: $0) } ?? SoundSettings()).clamped
         flight = UserDefaults.standard.data(forKey: "flight").flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) } ?? FlightSettings()
@@ -219,6 +230,8 @@ final class AppModel: ObservableObject {
     func startPractice() {
         guard let c = Practice.course(practiceCourse), let base = loadMission(c.missionID) else { return }
         showPractice = false
+        playedLook = .asWritten
+        promotion = nil
         launch(base.practiced(course: c, level: difficulty, slow: practiceSlow), id: c.missionID, practice: true)
     }
 
@@ -227,12 +240,19 @@ final class AppModel: ObservableObject {
         guard isUnlocked(id), let base = loadMission(id) else { return }
         endless = nil
         playedLevel = difficulty
-        launch(base.scaled(for: difficulty), id: id, practice: false)
+        var seed: UInt64 = varyRuns ? UInt64.random(in: 1...UInt64(UInt32.max)) : 0
+        if let s = ProcessInfo.processInfo.environment["ROTORWACHT_SEED"].flatMap(UInt64.init), DebugShots.active { seed = s }
+        let (drawn, look) = base.drawn(seed: seed)
+        playedLook = look
+        promotion = nil
+        launch(drawn.scaled(for: difficulty), id: id, practice: false)
     }
 
     /// Starts a new endless run with a fresh seed.
     func startEndless() {
         showEndless = false
+        playedLook = .asWritten
+        promotion = nil
         endless = EndlessRun(seed: UInt64.random(in: 1...UInt64(UInt32.max)), level: difficulty, feel: flight.feel)
         launchEndlessStage()
     }
@@ -318,6 +338,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Developer aid for screenshots: a progress with some stars and a promotion on the result card.
+    func debugSeedProgress() {
+        var p = PlayerProgress()
+        let r = MissionResult(outcome: .completed, total: 10, rescued: 10, lost: 0, injured: 0, timeUsed: 100, helicoptersLost: 0, score: 1000, stars: 3)
+        for id in MissionLibrary.all.prefix(3) { for l in [Difficulty.easy, .medium] { p.record(missionID: id, level: l, result: r) } }
+        progress = p
+        promotion = p.rank
+        playedLook = RunLook(night: true, rain: true, fog: false, gust: false, varied: true)
+    }
+
     /// Developer aid for screenshots: fills the list with sample results and marks one as the last entry.
     func debugSeedScores(for id: String) {
         highScores = HighScores()
@@ -364,17 +394,19 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.screen = .result }
             return
         }
-        let entry = ScoreEntry(name: playerName, score: r.score, stars: r.stars, date: Date())
+        let entry = ScoreEntry(name: playerName, score: r.score, stars: r.stars, date: Date(), look: playedLook.label)
         if let place = highScores.add(entry, mission: missionID, level: playedLevel) {
             lastEntry = (place, entry.date)
             if !DebugShots.active { highScores.save(to: Self.highScoresURL) }
         } else {
             lastEntry = nil
         }
+        let rankBefore = progress.rank
         if !DebugShots.active {
             progress.record(missionID: missionID, level: playedLevel, result: r)
             progress.save(to: Self.progressURL)
         }
+        promotion = progress.rank > rankBefore ? progress.rank : nil
         InputController.shared.capturing = false
         InputController.shared.releaseAll()
         overlayFocus = 0

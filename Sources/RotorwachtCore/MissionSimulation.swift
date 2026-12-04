@@ -9,6 +9,7 @@ public enum PersonState: Equatable, Sendable {
     case rescued
     case lost       // taken by the flood
     case injured    // was aboard when the helicopter went down
+    case pending    // not there yet: calls for help with a later wave (see `Objectives.swift`)
 }
 
 public struct Person: Equatable, Sendable {
@@ -79,6 +80,10 @@ public enum SimEvent: Equatable, Sendable {
     case iced
     case deiced
     case weatherWarning(kind: String, seconds: Double)
+    // Objectives and waves (see `Objectives.swift`)
+    case objectiveStarted(index: Int, text: String)
+    case objectiveDone(index: Int, text: String, points: Int)
+    case waveCalled(index: Int, text: String)
 }
 
 public enum MissionOutcome: Equatable, Sendable {
@@ -104,18 +109,21 @@ public struct MissionResult: Equatable, Sendable {
     public var bridgeBonus: Int
     /// Points for smooth landings (refined flight only).
     public var landingBonus: Int
+    /// Points for finished objectives (Zwischenziele).
+    public var objectiveBonus: Int
     /// Longest chain of rescues without damage or loss.
     public var bestCombo: Int
 
     public init(outcome: MissionOutcome, total: Int, rescued: Int, lost: Int, injured: Int, timeUsed: Double,
                 helicoptersLost: Int, score: Int, stars: Int,
-                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0, bridgeBonus: Int = 0, landingBonus: Int = 0) {
+                timeBonus: Int = 0, comboBonus: Int = 0, flightBonus: Int = 0, bestCombo: Int = 0, bridgeBonus: Int = 0, landingBonus: Int = 0, objectiveBonus: Int = 0) {
         self.outcome = outcome; self.total = total; self.rescued = rescued; self.lost = lost
         self.injured = injured; self.timeUsed = timeUsed; self.helicoptersLost = helicoptersLost
         self.score = score; self.stars = stars
         self.timeBonus = timeBonus; self.comboBonus = comboBonus; self.flightBonus = flightBonus; self.bestCombo = bestCombo
         self.bridgeBonus = bridgeBonus
         self.landingBonus = landingBonus
+        self.objectiveBonus = objectiveBonus
     }
 }
 
@@ -170,6 +178,8 @@ public struct MissionSimulation {
     public internal(set) var hz: HazardState
     /// Bonus points and the current chain of rescues (see `Scoring.swift`).
     public internal(set) var tally = ScoreTally()
+    /// State of the objectives and waves.
+    public internal(set) var goals: GoalState
     var flightPaid = false
     /// Slow average of the wind (for the gust part that shakes the hull), starts at the wind of the moment.
     var windSlow = 0.0
@@ -202,6 +212,7 @@ public struct MissionSimulation {
         self.floodLevel = mission.floodLevel(at: 0)
         self.fire = FireField(mission: mission)
         self.hz = HazardState(mission: mission)
+        self.goals = GoalState(mission: mission)
         self.fireExposure = Array(repeating: 0, count: mission.rescuePoints.count)
         self.helicoptersLeft = mission.helicopters
         let sx = mission.startX ?? mission.base.x
@@ -212,10 +223,12 @@ public struct MissionSimulation {
         self.durabilityMark = spec.maxDurability
         var list: [Person] = []
         var id = 0
+        let held = mission.heldBackPoints
         for (pi, p) in mission.rescuePoints.enumerated() {
             // The waiting stand at the two edges of the pad, clear of the skids, one after the other towards the middle.
             for k in 0..<p.people {
-                list.append(Person(id: id, pointIndex: pi, spotX: p.x + Self.spotOffset(index: k, width: p.width)))
+                list.append(Person(id: id, pointIndex: pi, spotX: p.x + Self.spotOffset(index: k, width: p.width),
+                                   state: held.contains(p.id) ? .pending : .waiting))
                 id += 1
             }
         }
@@ -267,6 +280,7 @@ public struct MissionSimulation {
         updateFlood(&events)
         updateFire(dt: dt, &events)
         updateHazards(dt: dt, &events)
+        stepGoals(dt: dt, &events)
 
         switch phase {
         case .crashed(let left):
@@ -576,7 +590,7 @@ public struct MissionSimulation {
 
     private mutating func checkFinish(dt: Double, _ events: inout [SimEvent]) {
         if isFinished { return }
-        let open = people.contains { [.waiting, .boarding, .aboard, .leaving, .hoisting].contains($0.state) }
+        let open = people.contains { [.pending, .waiting, .boarding, .aboard, .leaving, .hoisting].contains($0.state) }
         if !open {
             finishTimer = (finishTimer ?? Self.finishDelay) - dt
             if let t = finishTimer, t <= 0 { finish(.completed, &events) }
@@ -591,10 +605,10 @@ public struct MissionSimulation {
         let total = people.count
         let rescued = rescuedCount
         let lost = lostCount
-        let injured = injuredCount + people.filter { [.waiting, .aboard, .boarding, .hoisting].contains($0.state) }.count
+        let injured = injuredCount + people.filter { [.pending, .waiting, .aboard, .boarding, .hoisting].contains($0.state) }.count
         let heliLost = mission.helicopters - helicoptersLeft
         var score = rescued * Scoring.perPerson - heliLost * Scoring.perHelicopterLost
-            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus
+            + tally.timeBonus + tally.comboBonus + tally.flightBonus + tally.bridgeBonus + tally.landingBonus + tally.objectiveBonus
         if outcome == .completed { score += Int(timeLeft) }
         score = max(0, score)
         var stars = 0
@@ -606,7 +620,8 @@ public struct MissionSimulation {
             outcome: outcome, total: total, rescued: rescued, lost: lost, injured: injured,
             timeUsed: min(time, mission.timeLimit), helicoptersLost: heliLost, score: score, stars: stars,
             timeBonus: tally.timeBonus, comboBonus: tally.comboBonus, flightBonus: tally.flightBonus,
-            bestCombo: tally.bestCombo, bridgeBonus: tally.bridgeBonus, landingBonus: tally.landingBonus)
+            bestCombo: tally.bestCombo, bridgeBonus: tally.bridgeBonus, landingBonus: tally.landingBonus,
+            objectiveBonus: tally.objectiveBonus)
         phase = .finished(result)
         events.append(.finished)
     }
@@ -617,6 +632,9 @@ public struct MissionSimulation {
 extension MissionSimulation {
     /// For tests: put the helicopter somewhere.
     public mutating func debugPlaceHelicopter(_ state: HelicopterState) { heli = state }
+
+    /// For tests: set the state of one person.
+    public mutating func debugSetState(_ index: Int, _ state: PersonState) { people[index].state = state }
 
     /// For tests: move people aboard instead of picking them up.
     public mutating func debugSetPeople(aboard count: Int) {

@@ -67,6 +67,7 @@ struct StartView: View {
                 Siegel(size: 52)
                 Eyebrow("Rettungsstaffel · Version \(appVersion)")
                 AccentTitle(plain: "Rotor", accent: "wacht", size: 42)
+                RankBadge(standing: model.standing)
             }
 
             HStack(spacing: 10) {
@@ -191,6 +192,7 @@ struct StartView: View {
             SoundSettingsView().padding(.bottom, 4)
             FlightSettingsView().padding(.bottom, 4)
             EffectSettingsView().padding(.bottom, 4)
+            VariationSettingsView().padding(.bottom, 4)
             Rectangle().fill(Theme.line).frame(height: 1)
             HStack {
                 Text("Eigenes Spiel, nur für den privaten Gebrauch.").font(Theme.mono(11)).foregroundColor(Theme.muted)

@@ -209,7 +209,8 @@ public enum EndlessGenerator {
     private static func build(seed: UInt64, stage: Int, helicopters: Int, base baseID: String, data: Difficulty,
                               skipping skipped: Set<String>) throws -> (mission: Mission, blocks: [String]) {
         var rng = SeededRandom(seed: seed &* 31 &+ UInt64(stage) &* 0x2545_F491)
-        var m = try MissionLibrary.load(baseID)
+        // Steps and waves belong to the campaign; the endless run takes the plain Einsatz.
+        var m = try MissionLibrary.load(baseID).withoutGoals()
         let p = pressure(stage: stage)
         let basePeople = max(1, m.totalPeople)
 

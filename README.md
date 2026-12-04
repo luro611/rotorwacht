@@ -7,7 +7,7 @@
 
 Eigenes Hubschrauber-Rettungsspiel für den Mac (Swift, SpriteKit, SwiftUI): nach Naturkatastrophen Menschen von Dächern und Anhöhen holen und ins Lager bringen, bevor Wetter, Wasser oder Treibstoff dir einen Strich durch die Rechnung machen.
 
-**Status:** Version 1.0.0, der erste fertige Stand (zehn Einsätze, fünf Stufen, Gamepad, Musik, offene Brücken und Tunnel mit Shuttern und Engstellen, löschbare Lava, Bestenliste, Hindernisse, Wetterwechsel, Zeitbonus, Kombos und Endlosmodus; Grafik aus gerenderten 3D-Modellen). Nur zum eigenen Gebrauch, unnotarisiert.
+**Status:** Version 1.1.0 (Finesse: verfeinertes Flugverhalten, Effekte, Geräuschkulisse und Funk, Zwischenziele, wechselnde Durchläufe, Rang; Grundlage ist der erste fertige Stand 1.0.0 mit zehn Einsätzen, fünf Stufen, Gamepad, Musik, offene Brücken und Tunnel mit Shuttern und Engstellen, löschbare Lava, Bestenliste, Hindernisse, Wetterwechsel, Zeitbonus, Kombos und Endlosmodus; Grafik aus gerenderten 3D-Modellen). Nur zum eigenen Gebrauch, unnotarisiert.
 
 **Lizenz:** MIT für den Code, CC BY 4.0 für eigene Grafik und Ton (siehe `LICENSE`, `LICENSE-ASSETS.md`)
 
