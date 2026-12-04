@@ -70,6 +70,13 @@ final class AppModel: ObservableObject {
             if let data = try? JSONEncoder().encode(flight) { UserDefaults.standard.set(data, forKey: "flight") }
         }
     }
+    /// Effect level (high / low), stored in the user defaults; applies from the next Einsatz.
+    @Published var effects: EffectSettings {
+        didSet {
+            guard !DebugShots.active else { return }
+            if let data = try? JSONEncoder().encode(effects) { UserDefaults.standard.set(data, forKey: "effects") }
+        }
+    }
     private let music = MusicPlayer()
     private var intensity = IntensityTracker()
     private var lastMusicUpdate: Date?
@@ -107,6 +114,8 @@ final class AppModel: ObservableObject {
         difficulty = Difficulty(rawValue: UserDefaults.standard.string(forKey: "difficulty") ?? "") ?? .medium
         sound = (UserDefaults.standard.data(forKey: "sound").flatMap { try? JSONDecoder().decode(SoundSettings.self, from: $0) } ?? SoundSettings()).clamped
         flight = UserDefaults.standard.data(forKey: "flight").flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) } ?? FlightSettings()
+        effects = UserDefaults.standard.data(forKey: "effects").flatMap { try? JSONDecoder().decode(EffectSettings.self, from: $0) } ?? EffectSettings()
+        if let e = ProcessInfo.processInfo.environment["ROTORWACHT_EFFECTS"], let l = EffectLevel(rawValue: e) { effects.level = l }
         if let f = ProcessInfo.processInfo.environment["ROTORWACHT_FEEL"], let m = FlightMode(rawValue: f) { flight.mode = m }
         InputController.shared.start()
         setupGamepad()
@@ -251,7 +260,7 @@ final class AppModel: ObservableObject {
         practicing = practice
         missionID = id
         mission = m
-        let s = GameScene(mission: m, feel: isEndless ? (endless?.feel ?? flight.feel) : flight.feel)
+        let s = GameScene(mission: m, feel: isEndless ? (endless?.feel ?? flight.feel) : flight.feel, effectLevel: effects.level)
         s.onHUD = { [weak self] snap in
             DispatchQueue.main.async { self?.hud = snap; self?.feedMusic(snap) }
         }
