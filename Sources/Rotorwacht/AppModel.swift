@@ -60,7 +60,7 @@ final class AppModel: ObservableObject {
             if sound != sound.clamped { sound = sound.clamped; return }
             if let data = try? JSONEncoder().encode(sound) { UserDefaults.standard.set(data, forKey: "sound") }
             music.apply(sound)
-            scene?.audio.volume = Float(sound.effectsVolume)
+            if let a = scene?.audio { applySound(to: a) }
         }
     }
     /// Flight behaviour (classic / refined) and the camera look-ahead, stored in the user defaults; applies from the next Einsatz.
@@ -269,7 +269,7 @@ final class AppModel: ObservableObject {
         }
         scene?.shutdown()
         scene = s
-        s.audio.volume = Float(sound.effectsVolume)
+        applySound(to: s.audio)
         intensity.reset()
         lastMusicUpdate = nil
         gamePausedForMusic = false
@@ -282,6 +282,12 @@ final class AppModel: ObservableObject {
         InputController.shared.releaseAll()
         InputController.shared.capturing = true
         screen = .playing
+    }
+
+    private func applySound(to a: AudioEngine) {
+        a.volume = Float(sound.effectsVolume)
+        a.radioOn = sound.radioOn
+        a.radioVolume = Float(sound.radioVolume)
     }
 
     func setPaused(_ p: Bool) {

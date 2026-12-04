@@ -1,7 +1,7 @@
 import SwiftUI
 import RotorwachtCore
 
-/// Music on/off and the two volumes. Used in the start menu and in the pause card.
+/// Music on/off, radio on/off and the volumes. Used in the start menu and in the pause card.
 struct SoundSettingsView: View {
     @EnvironmentObject var model: AppModel
 
@@ -13,6 +13,10 @@ struct SoundSettingsView: View {
                 .accessibilityLabel("Musik ein- oder ausschalten")
             slider("Musik", value: $model.sound.musicVolume).opacity(model.sound.musicOn ? 1 : 0.4)
             slider("Effekte", value: $model.sound.effectsVolume)
+            Button(model.sound.radioOn ? "Funk an" : "Funk aus") { model.sound.radioOn.toggle() }
+                .buttonStyle(LevelButtonStyle(selected: model.sound.radioOn))
+                .accessibilityLabel("Funkmeldungen ein- oder ausschalten")
+            slider("Funk", value: $model.sound.radioVolume).opacity(model.sound.radioOn ? 1 : 0.4)
         }
     }
 

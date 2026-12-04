@@ -1,6 +1,7 @@
 import AVFoundation
+import RotorwachtCore
 
-enum SFX { case ding, rescued, thump(Float), alarm, splash, warn, crash, ignite, hiss, thunder(Float), rumble, pop }
+enum SFX { case ding, rescued, thump(Float), alarm, splash, warn, crash, ignite, hiss, thunder(Float), rumble, pop, radio }
 
 /// Synthesised sound: rotor, wind and short signal tones. No sound files, nothing to license.
 final class AudioEngine {
@@ -17,32 +18,42 @@ final class AudioEngine {
     private var activeCount = 0
     private var sampleRate: Float = 44100
 
-    // Written from the main thread, read by the audio thread (single floats; fine for this purpose).
-    var thrust: Float = 0
-    var rotorSpeed: Float = 0
-    var wind: Float = 0
-    /// Loudness of nearby fire (crackle and roar), 0...1.
-    var fire: Float = 0
-    /// 1 while water is being released, 0...1.
-    var spray: Float = 0
-    /// 1 while the tank is filling, 0...1.
-    var fill: Float = 0
-    var enabled = true
+    /// The continuous sound bed (rotor, wind, rain, surf, fire, water), see `Soundscape` in RotorwachtCore.
+    private(set) var scape = Soundscape(sampleRate: 44100)
+    /// Set from the main thread; `push()` hands it over.
+    var inputs = SoundscapeInputs()
+    var enabled = true {
+        didSet {
+            if !enabled { lock.lock(); pendingCount = 0; lock.unlock() }
+            voiceTarget = enabled ? 1 : 0
+            push()
+        }
+    }
+    /// Radio on/off and volume (the static and clicks of a message), 0...1.
+    var radioOn = true
+    var radioVolume: Float = 0.7
     /// Effect volume from the settings, 0...1.
     var volume: Float = 1 { didSet { engine.mainMixerNode.outputVolume = 0.6 * min(1, max(0, volume)) } }
 
     // Audio-thread state
-    private var chopPhase: Float = 0
-    private var rumblePhase: Float = 0
-    private var lp1: Float = 0, lp2: Float = 0, windLP: Float = 0
+    private var voiceTarget: Float = 1
+    private var voiceGain: Float = 1
     private var rng: UInt32 = 0x1234_5678
-    private var smoothRotor: Float = 0, smoothThrust: Float = 0, smoothWind: Float = 0
-    private var smoothFire: Float = 0, smoothSpray: Float = 0, smoothFill: Float = 0
-    private var fireLP: Float = 0, sprayLP: Float = 0, crackle: Float = 0
+
+    func push() { var i = inputs; i.active = enabled; scape.setInputs(i) }
+    func setBed(_ b: SoundBed) { scape.setBed(b) }
+
+    /// A message on the radio: click, static, click. Quiet when the radio is off.
+    func playRadio() {
+        guard enabled, radioOn, radioVolume > 0 else { return }
+        lock.lock(); defer { lock.unlock() }
+        if pendingCount < Self.maxVoices { pending[pendingCount] = Voice(kind: .radio, amp: radioVolume); pendingCount += 1 }
+    }
 
     init() {
         let out = engine.outputNode.outputFormat(forBus: 0)
         sampleRate = out.sampleRate > 0 ? Float(out.sampleRate) : 44100
+        scape = Soundscape(sampleRate: Double(sampleRate))
         guard let fmt = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1) else { return }
         source = AVAudioSourceNode(format: fmt) { [unowned self] _, _, frames, abl in
             self.render(Int(frames), abl)
@@ -80,9 +91,6 @@ final class AudioEngine {
         let buffers = UnsafeMutableAudioBufferListPointer(abl)
         guard let buf = buffers.first, let data = buf.mData?.assumingMemoryBound(to: Float.self) else { return }
         let dt = 1 / sampleRate
-        let targetRotor = enabled ? rotorSpeed : 0
-        let targetThrust = thrust, targetWind = enabled ? wind : 0
-        let targetFire = enabled ? fire : 0, targetSpray = enabled ? spray : 0, targetFill = enabled ? fill : 0
 
         if lock.try() {
             for i in 0..<pendingCount where activeCount < Self.maxVoices { active[activeCount] = pending[i]; activeCount += 1 }
@@ -91,49 +99,18 @@ final class AudioEngine {
         }
 
         for i in 0..<frames {
-            smoothRotor += (targetRotor - smoothRotor) * 0.0004
-            smoothThrust += (targetThrust - smoothThrust) * 0.0006
-            smoothWind += (targetWind - smoothWind) * 0.0004
-            smoothFire += (targetFire - smoothFire) * 0.0003
-            smoothSpray += (targetSpray - smoothSpray) * 0.002
-            smoothFill += (targetFill - smoothFill) * 0.002
-
-            // Rotor: blade-pass chop (noise shaped by a pulse) plus a low engine tone.
-            let chopHz = 10 + 7 * smoothThrust
-            chopPhase += chopHz * dt; if chopPhase > 1 { chopPhase -= 1 }
-            let pulse = powf(max(0, sinf(2 * .pi * chopPhase)), 2)
+            var s = scape.next()
+            voiceGain += (voiceTarget - voiceGain) * 0.002
             let n = noise()
-            lp1 += (n - lp1) * (0.05 + 0.04 * smoothThrust)
-            lp2 += (lp1 - lp2) * 0.2
-            var s = lp2 * (0.15 + 0.85 * pulse) * 1.6 * smoothRotor * (0.45 + 0.35 * smoothThrust)
-            rumblePhase += (48 + 26 * smoothThrust) * dt; if rumblePhase > 1 { rumblePhase -= 1 }
-            s += sinf(2 * .pi * rumblePhase) * 0.07 * smoothRotor
-            s += sinf(2 * .pi * rumblePhase * 3.01) * 0.02 * smoothRotor
-
-            // Wind
-            windLP += (n - windLP) * 0.02
-            s += windLP * smoothWind * 0.6
-
-            // Fire: low roar plus sharp crackles at random moments.
-            if smoothFire > 0.001 {
-                fireLP += (n - fireLP) * 0.012
-                if abs(noise()) > 0.9985 - 0.004 * smoothFire { crackle = 1 }
-                crackle *= 0.9985
-                s += fireLP * smoothFire * 1.1 + n * crackle * crackle * smoothFire * 0.35
-            }
-            // Water: bright hiss while dropping, softer gurgle while filling.
-            if smoothSpray > 0.001 || smoothFill > 0.001 {
-                sprayLP += (n - sprayLP) * 0.25
-                let hiss = n - sprayLP
-                s += hiss * smoothSpray * 0.22 + (sprayLP * 0.5 + hiss * 0.2) * smoothFill * 0.14
-            }
 
             // One-shot voices
             for v in 0..<activeCount {
-                s += sample(&active[v], dt: dt, noise: n)
+                s += sample(&active[v], dt: dt, noise: n) * voiceGain
             }
-            data[i] = max(-0.95, min(0.95, s))
+            data[i] = SoftLimiter.process(s)
         }
+        // Paused or left: the one-shot voices are gone with the fade, nothing rings on afterwards.
+        if voiceTarget == 0 && voiceGain < 0.0005 { activeCount = 0 }
         var kept = 0
         for i in 0..<activeCount where !done(active[i]) {
             if kept != i { active[kept] = active[i] }
@@ -156,6 +133,7 @@ final class AudioEngine {
         case .thunder: return 2.6
         case .rumble: return 1.8
         case .pop: return 0.3
+        case .radio: return 0.62
         }
     }
     private func done(_ v: Voice) -> Bool { v.t > duration(v.kind) }
@@ -205,6 +183,14 @@ final class AudioEngine {
             return (sinf(2 * .pi * 29 * t) * 0.35 + sinf(2 * .pi * 43 * t) * 0.2 + n * 0.12) * env * 0.6
         case .pop:
             return (sinf(2 * .pi * 150 * t * expf(-t * 6)) * expf(-t * 14) * 0.4 + n * expf(-t * 30) * 0.15)
+        case .radio:
+            // Click as the key opens, a short burst of band-limited static, click as it closes.
+            let open = n * expf(-t * 180) * 0.9
+            let flicker = 0.65 + 0.35 * sinf(2 * .pi * 27 * t)
+            let burst: Float = (t > 0.015 && t < 0.5) ? n * sinf(2 * .pi * 1700 * t) * flicker * 0.22 * min(1, (0.5 - t) * 20) : 0
+            let tc = t - 0.5
+            let close: Float = tc > 0 ? n * expf(-tc * 220) * 0.7 : 0
+            return (open + burst + close) * 0.5 * v.amp
         case .crash:
             return (sinf(2 * .pi * 42 * t) * expf(-t * 3) * 0.7 + n * expf(-t * 4) * 0.35)
         }

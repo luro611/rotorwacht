@@ -48,6 +48,9 @@ struct HUDSnapshot: Equatable {
     var winch = -1.0
     var winchSteady = true
     var messages: [String] = []
+    /// Radio message on screen (nil when none) and a running number to tell two messages apart.
+    var radio: String?
+    var radioID = 0
     var crashed = false
     /// Points so far and the current chain of rescues without damage.
     var score = 0

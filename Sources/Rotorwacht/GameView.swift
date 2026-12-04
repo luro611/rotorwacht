@@ -90,6 +90,9 @@ struct HUDView: View {
                 }
             }
             MiniMap(hud: hud).padding(.top, 10)
+            if let text = hud.radio {
+                RadioStrip(text: text, id: hud.radioID).padding(.top, 8)
+            }
             Spacer()
             if hud.winch >= 0 {
                 VStack(spacing: 4) {
@@ -301,5 +304,25 @@ struct PadFocusRing: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
         content.overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 2).padding(-4).opacity(on ? 1 : 0))
+    }
+}
+
+/// A radio message: small mono "Funk" label and the text, thin hairline frame like the other panels.
+struct RadioStrip: View {
+    let text: String
+    let id: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("FUNK").font(Theme.mono(11)).tracking(1.6).foregroundColor(Theme.accent)
+            Text(text).font(Theme.textMedium(14)).foregroundColor(Theme.ink)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 7)
+        .background(Theme.bg.opacity(0.88))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
+        .id(id)
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Funk: \(text)")
     }
 }
