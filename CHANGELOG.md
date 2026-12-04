@@ -2,9 +2,16 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased] – Blöcke 1.1a (Flug) und 1.1b (Effekte)
+## [Unreleased] – Blöcke 1.1a (Flug), 1.1b (Effekte) und 1.1c (Ton)
 
 Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`, Detailentwurf 1.1a). Noch ohne Tag und ohne neue Versionsnummer.
+
+### Block 1.1c: Ton (Geräuschkulisse und Funk, Punkt 9 „Musik feilen“ bleibt für Lutz' Ohren)
+- **Geräuschkulisse** (`Soundscape.swift`, Core, jetzt Grundlage von `AudioEngine`): Der Rotor klingt nach Last (Menschen an Bord und Wasser im Tank: tieferer Schlag, mehr Brummen, feines Turbinenpfeifen), Geschwindigkeit (heller Schlag, mehr Fahrtwind) und Höhe über Grund (nahe am Boden lauter und dumpfer). Dazu je Einsatz ein Klangbett aus den Einsatzdaten (`SoundBed.of`): Regen (Küste, Bohrinsel mit Sturm, Gewitter), Brandung (Küste, Bohrinsel, steigendes Wasser), Grundwind (Pass, Gebirge, Wüste, Sturm); tief über Wasser rauscht es zusätzlich. Wind, Feuer und Wasser wie bisher.
+- **Limiter** (`SoftLimiter`) statt hartem Abschneiden. **Pause und Szenenwechsel:** Das Klangbett und die Einzeltöne blenden weich aus und werden dann verworfen, nichts klingt nach.
+- **Funk** (`Radio.swift`, Core): kurze Textmeldungen aus Simulationsereignissen („Person an Bord.“, „Treibstoff knapp.“, „Brandmeldung eingegangen.“, „Zweite Meldung eingegangen: neuer Brand.“, „Sanft aufgesetzt.“, „Einsatz beendet. 8 von 10 gerettet.“ u. a.), mit Mindestabstand, ohne Wiederholung, höchstens drei in der Warteschlange, Dringendes zuerst. Einblendung „FUNK“ unter der Übersichtskarte (`RadioStrip`), dazu Knack, Rauschen, Knack. Die Simulation wird nur gelesen, nicht verändert (Test).
+- **Einstellungen:** „Funk an/aus“ und Lautstärke „Funk“ im Ton-Bereich, Standard an, gespeichert wie die anderen (`SoundSettings`; ältere gespeicherte Einstellungen bleiben lesbar).
+- 23 neue Tests (Meldelogik, Mischwerte, Offline-Rendern mit Pegel, Stille, Fade ohne Sprung, Limiter). **Wie es klingt, ist nicht geprüft** (nur Kennzahlen).
 
 ### Block 1.1b: Effekte (nur Darstellung)
 - Neue Einstellung im Startmenü: **Effekte hoch | niedrig**, Standard hoch, gilt ab dem nächsten Einsatz (`EffectSettings`, Schlüssel `effects`). Niedrig lässt Feuerschein, Funken, weichen Rotor, Scheinwerferkegel, Blitzlicht und Pfeilerwellen weg und begrenzt die Teilchen (60 statt 160 kurzlebige Sprites, Pfeilerschaum hat ein eigenes Limit); die Lauf-Animation der Wartenden bleibt auch bei niedrig an. Die Simulation kennt die Stufe nicht.
