@@ -2,7 +2,9 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased]
+## [1.2.0] – 2026-12-18
+
+Einsatz 11 und das neue Startmenü-Bild. **Block 1.2a (Abstimmung von Gamepad-Stick, Wellen-, Mast- und Rangschwellen) und Block 1.2b (Musik feilen) sind offen** und warten auf Lutz' Rückmeldung; sie kommen in 1.2.1 oder 1.3. Die Rangschwelle des Einsatzleiters steht jetzt bei 210 (vorher 190), siehe Block 1.2c. Ohne Tag, bis Lutz ihn ansagt.
 
 ### Block 1.2c: Einsatz 11 „Felssturz im Steinbruch“ (Planung `docs/planung/12 Vorschlag 1.2.md`)
 - Neuer Einsatz `steinbruch` (Look „canyon“, Gefahr `quarry`): Terrassen mit sechs Rettungspunkten, fallende Brocken (`volleys`, sperren Plätze), Abbruchkante mit Seilwinde, Kran, Tag oder Nacht je Durchlauf (`variation`). Ziel „Sprenganlage abschalten“, danach zweite Welle (Kantine, Pumpwerk). Eigenes Musikthema, Funk- und Startmeldung, Übungskurs „Felssturz“.
