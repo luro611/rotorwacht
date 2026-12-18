@@ -87,11 +87,13 @@ public struct SoundSettings: Equatable, Codable, Sendable {
     public var radioOn = true
     /// 0...1; the static and clicks of the radio.
     public var radioVolume = 0.7
+    /// German version: show the German translation under the English radio text.
+    public var radioTranslate = true
 
     public init() {}
 
     // Settings saved by older versions have no radio keys: keep what they had and use the defaults for the rest.
-    private enum CodingKeys: String, CodingKey { case musicOn, musicVolume, effectsVolume, radioOn, radioVolume }
+    private enum CodingKeys: String, CodingKey { case musicOn, musicVolume, effectsVolume, radioOn, radioVolume, radioTranslate }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -100,6 +102,7 @@ public struct SoundSettings: Equatable, Codable, Sendable {
         effectsVolume = try c.decodeIfPresent(Double.self, forKey: .effectsVolume) ?? effectsVolume
         radioOn = try c.decodeIfPresent(Bool.self, forKey: .radioOn) ?? radioOn
         radioVolume = try c.decodeIfPresent(Double.self, forKey: .radioVolume) ?? radioVolume
+        radioTranslate = try c.decodeIfPresent(Bool.self, forKey: .radioTranslate) ?? radioTranslate
     }
 
     public var clamped: SoundSettings {

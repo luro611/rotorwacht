@@ -10,15 +10,23 @@ public enum RadioPriority: Int, Comparable, Sendable {
 
 /// A short text message from the control centre, shown on screen with a crackle of static.
 public struct RadioMessage: Equatable, Sendable {
+    /// The message as radio speaks it: English (aviation radio), also in the German version of the game.
     public var text: String
+    /// The same in German, shown small under it in the German version.
+    public var translation: String?
     public var priority: RadioPriority
     /// Messages with the same key are not repeated within `RadioDirector.repeatSeconds`.
     public var key: String
     /// Seconds on screen.
     public var seconds: Double
 
-    public init(_ text: String, priority: RadioPriority = .notice, key: String? = nil, seconds: Double = 4.5) {
+    public init(en: String, de: String, priority: RadioPriority = .notice, key: String? = nil, seconds: Double = 4.5) {
+        self.init(en, translation: de, priority: priority, key: key, seconds: seconds)
+    }
+
+    public init(_ text: String, translation: String? = nil, priority: RadioPriority = .notice, key: String? = nil, seconds: Double = 4.5) {
         self.text = text
+        self.translation = translation
         self.priority = priority
         self.key = key ?? text
         self.seconds = seconds

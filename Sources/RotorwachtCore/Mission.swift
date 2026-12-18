@@ -318,7 +318,7 @@ public enum MissionLibrary {
 
     /// Loads `Missions/<id>.json`: from the app bundle, from the Swift package resources, or – for
     /// plain `swiftc` builds and tests – from the source tree next to this file.
-    public static func load(_ id: String) throws -> Mission {
+    public static func load(_ id: String, language: Language = L10n.language) throws -> Mission {
         var candidates: [URL?] = [Bundle.main.url(forResource: id, withExtension: "json", subdirectory: "Missions")]
         #if SWIFT_PACKAGE
         candidates.append(Bundle.module.url(forResource: id, withExtension: "json", subdirectory: "Missions"))
@@ -328,6 +328,7 @@ public enum MissionLibrary {
         for case let url? in candidates where FileManager.default.fileExists(atPath: url.path) {
             let mission = try JSONDecoder().decode(Mission.self, from: Data(contentsOf: url))
             try mission.validate()
+            if let t = texts(id, language: language) { return mission.applying(t) }
             return mission
         }
         throw LoadError.notFound(id)
