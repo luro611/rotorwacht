@@ -2,6 +2,13 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [1.3.1] – 2026-12-18
+
+Hilfe-Menü und Bedienungsanleitung; zugleich die Version, mit der das Update 1.3.0 auf 1.3.1 über den Knopf ausprobiert wird.
+- **Menü „Hilfe“** (wie bei Ordnerwerk): „Nach Updates suchen …“ und „Bedienungsanleitung“. Der Eintrag steht nicht mehr unter „Rotorwacht“; die Zeile „Updates“ im Startmenü bleibt.
+- **Bedienungsanleitung** (`HelpView.swift`, eigenes Fenster, Designsprache lurohome, hell und dunkel): Ziel, Steuerung (Tastatur und Controller), Ablauf, Rettungspunkte und Landen, Treibstoff und Löschwasser, Wertung und Sterne, Stufen und Rang, Gefahren und Wetter, Üben und Endlos, Einstellungen, Updates. Aus dem Spiel abgeleitet (Eingaben, Wertung, Stufen, Rang).
+- `ROTORWACHT_OPEN_HELP=1` öffnet die Anleitung beim Start (Entwicklungshilfe).
+
 ## [1.3.0] – 2026-12-18
 
 Update-Knopf in der App. Ohne Tag, bis Lutz ihn ansagt; veröffentlicht wird erst nach bestandenem Testbau-Update (1.3.0 auf 1.3.1) und fertigen Handtests. Block a und b von 1.2 sind weiter offen.
