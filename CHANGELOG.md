@@ -2,6 +2,14 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [Unreleased]
+
+### Block 1.2c: Einsatz 11 „Felssturz im Steinbruch“ (Planung `docs/planung/12 Vorschlag 1.2.md`)
+- Neuer Einsatz `steinbruch` (Look „canyon“, Gefahr `quarry`): Terrassen mit sechs Rettungspunkten, fallende Brocken (`volleys`, sperren Plätze), Abbruchkante mit Seilwinde, Kran, Tag oder Nacht je Durchlauf (`variation`). Ziel „Sprenganlage abschalten“, danach zweite Welle (Kantine, Pumpwerk). Eigenes Musikthema, Funk- und Startmeldung, Übungskurs „Felssturz“.
+- Neue Bilder aus Blender (Pads, Gelände, Panorama nur für diesen Einsatz); Bilder `docs/bilder/1.2/`.
+- **Rang:** Mit elf Einsätzen steigt die Schwelle des Einsatzleiters von 190 auf 210 Punkte, damit er nicht schon mit den leichteren Stufen erreichbar ist (die anderen Schwellen bleiben). Spielgefühl braucht Lutz' Hand.
+- Autopilot löst den Einsatz auf allen Stufen und Varianten; 309 Tests grün.
+
 ## [1.1.0] – 2026-12-04
 
 Finesse 1.1 (Planung `docs/planung/11 Finesse 1.1.md`): vier Blöcke, Flug, Effekte, Ton und Missionen, jeder von Opus geprüft. Ohne Tag; der Tag kommt nur auf Lutz' Wort. **Wüste (Einsatz 10) und Pass (Einsatz 9) spielen sich anders** (Ziel, zweite Welle, mehr Menschen und Punkte): alte Bestenlisten und Sterne dieser zwei Einsätze sind mit den neuen nicht vergleichbar. Mit der Variation sind auch die Listen der fünf gewürfelten Einsätze nicht mehr gleich schwer (gekennzeichnet).
