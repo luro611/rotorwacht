@@ -4,7 +4,7 @@ import Foundation
 
 /// Tageszeit und Wetter je Durchlauf (Planung 11, 1.1d, Punkt 11).
 @Suite struct VariationTests {
-    static let varied = ["hochwasser", "waldbrand", "altstadt", "staudamm", "wueste"]
+    static let varied = ["hochwasser", "waldbrand", "altstadt", "staudamm", "wueste", "steinbruch"]
 
     @Test func onlyTheChosenEinsaetzeCarryTheField() throws {
         for id in MissionLibrary.all {

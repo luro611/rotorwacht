@@ -25,7 +25,7 @@ public enum Rank: Int, CaseIterable, Sendable, Comparable {
 
     /// Rank points from which the rank is held.
     public var threshold: Int { Self.thresholds[rawValue] }
-    public static let thresholds = [0, 4, 12, 24, 40, 62, 90, 130, 190]
+    public static let thresholds = [0, 4, 12, 24, 40, 62, 90, 130, 210]
 
     /// The rank held with that many points.
     public static func of(points: Int) -> Rank {

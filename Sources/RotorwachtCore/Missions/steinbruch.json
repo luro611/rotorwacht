@@ -1,0 +1,338 @@
+{
+ "id": "steinbruch",
+ "number": 11,
+ "hazard": "quarry",
+ "look": "canyon",
+ "tagline": "Felssturz",
+ "summary": "Felssturz im Steinbruch. Terrassen mit Plätzen, fallende Brocken sperren sie, eine Abbruchkante braucht die Seilwinde.",
+ "title": "Felssturz im Steinbruch",
+ "briefing": "Ein Hang im Steinbruch ist abgegangen und schickt immer neue Brocken auf die Terrassen: Rote Warnzeichen zeigen, wo sie fallen, und gesperrte Plätze sind eine Weile tabu. Auf der Abbruchkante hilft nur die Seilwinde, über der Sohle schwenkt ein Kran. Erst die Sprenganlage am Lager abschalten, dann kommen weitere Notrufe von der Kantine und dem Pumpwerk.",
+ "world": {
+  "width": 7800,
+  "ceiling": 900
+ },
+ "terrain": [
+  [
+   0,
+   520
+  ],
+  [
+   400,
+   500
+  ],
+  [
+   700,
+   420
+  ],
+  [
+   1000,
+   420
+  ],
+  [
+   1100,
+   330
+  ],
+  [
+   1500,
+   330
+  ],
+  [
+   1600,
+   250
+  ],
+  [
+   2000,
+   250
+  ],
+  [
+   2150,
+   380
+  ],
+  [
+   2300,
+   400
+  ],
+  [
+   2450,
+   520
+  ],
+  [
+   2750,
+   520
+  ],
+  [
+   2900,
+   320
+  ],
+  [
+   3300,
+   300
+  ],
+  [
+   3500,
+   120
+  ],
+  [
+   4700,
+   120
+  ],
+  [
+   4900,
+   200
+  ],
+  [
+   5300,
+   200
+  ],
+  [
+   5500,
+   150
+  ],
+  [
+   6100,
+   150
+  ],
+  [
+   6300,
+   100
+  ],
+  [
+   7800,
+   100
+  ]
+ ],
+ "base": {
+  "x": 6950,
+  "width": 420
+ },
+ "rescuePoints": [
+  {
+   "id": "brecher",
+   "name": "Brecheranlage",
+   "kind": "island",
+   "x": 1300,
+   "width": 200,
+   "top": 330,
+   "people": 4
+  },
+  {
+   "id": "rampe",
+   "name": "Verladerampe",
+   "kind": "island",
+   "x": 1800,
+   "width": 200,
+   "top": 250,
+   "people": 3
+  },
+  {
+   "id": "kante",
+   "name": "Abbruchkante",
+   "kind": "ledge",
+   "x": 2600,
+   "width": 100,
+   "top": 520,
+   "people": 3,
+   "access": "winch",
+   "cable": 130
+  },
+  {
+   "id": "sohle",
+   "name": "Sohle",
+   "kind": "island",
+   "x": 4100,
+   "width": 200,
+   "top": 120,
+   "people": 4
+  },
+  {
+   "id": "kantine",
+   "name": "Kantine",
+   "kind": "roof",
+   "x": 5100,
+   "width": 160,
+   "top": 200,
+   "people": 3
+  },
+  {
+   "id": "pumpwerk",
+   "name": "Pumpwerk",
+   "kind": "island",
+   "x": 5800,
+   "width": 200,
+   "top": 150,
+   "people": 3
+  }
+ ],
+ "helicopters": 3,
+ "capacity": 12,
+ "timeLimit": 540,
+ "fuel": {
+  "capacity": 100,
+  "burnPerSecond": 0.5,
+  "refuelPerSecond": 12
+ },
+ "flood": {
+  "startLevel": -200,
+  "risePerSecond": 0,
+  "maxLevel": -200
+ },
+ "wind": {
+  "base": 10,
+  "gusts": [
+   {
+    "start": 60,
+    "duration": 9,
+    "strength": 60
+   },
+   {
+    "start": 200,
+    "duration": 10,
+    "strength": -70
+   },
+   {
+    "start": 340,
+    "duration": 10,
+    "strength": 60
+   }
+  ]
+ },
+ "atmosphere": {
+  "sky": "dust",
+  "precipitation": "dust"
+ },
+ "volleys": [
+  {
+   "kind": "debris",
+   "start": 25,
+   "interval": 90,
+   "repeats": 5,
+   "count": 3,
+   "stagger": 0.5,
+   "x0": 1230,
+   "x1": 1370,
+   "spawnY": 760,
+   "speedMin": 0,
+   "speedMax": 0,
+   "angleMin": 0,
+   "angleMax": 0,
+   "gravity": 520,
+   "warn": 3,
+   "radius": 26,
+   "damage": 14,
+   "blockTime": 22
+  },
+  {
+   "kind": "debris",
+   "start": 45,
+   "interval": 90,
+   "repeats": 5,
+   "count": 3,
+   "stagger": 0.5,
+   "x0": 1740,
+   "x1": 1860,
+   "spawnY": 720,
+   "speedMin": 0,
+   "speedMax": 0,
+   "angleMin": 0,
+   "angleMax": 0,
+   "gravity": 520,
+   "warn": 3,
+   "radius": 26,
+   "damage": 14,
+   "blockTime": 22
+  },
+  {
+   "kind": "debris",
+   "start": 70,
+   "interval": 95,
+   "repeats": 5,
+   "count": 3,
+   "stagger": 0.5,
+   "x0": 4040,
+   "x1": 4160,
+   "spawnY": 620,
+   "speedMin": 0,
+   "speedMax": 0,
+   "angleMin": 0,
+   "angleMax": 0,
+   "gravity": 520,
+   "warn": 3,
+   "radius": 26,
+   "damage": 14,
+   "blockTime": 22
+  },
+  {
+   "kind": "debris",
+   "start": 95,
+   "interval": 100,
+   "repeats": 4,
+   "count": 3,
+   "stagger": 0.5,
+   "x0": 5040,
+   "x1": 5160,
+   "spawnY": 640,
+   "speedMin": 0,
+   "speedMax": 0,
+   "angleMin": 0,
+   "angleMax": 0,
+   "gravity": 520,
+   "warn": 3,
+   "radius": 26,
+   "damage": 14,
+   "blockTime": 22
+  }
+ ],
+ "obstacles": [
+  {
+   "id": "kran",
+   "kind": "crane",
+   "x": 4600,
+   "height": 150,
+   "reach": 90,
+   "period": 16,
+   "phase": 0.1,
+   "rope": 70
+  }
+ ],
+ "weather": [
+  {
+   "kind": "gust",
+   "start": 120,
+   "duration": 10,
+   "warn": 8,
+   "strength": -80
+  }
+ ],
+ "objectives": [
+  {
+   "id": "sprengung",
+   "kind": "land",
+   "title": "Sprenganlage abschalten",
+   "x": 6550,
+   "width": 140,
+   "seconds": 5,
+   "start": "Sprenganlage noch scharf. Am Lager landen und abschalten.",
+   "done": "Anlage aus. Zwei weitere Notrufe gehen ein."
+  }
+ ],
+ "waves": [
+  {
+   "id": "notrufe",
+   "points": [
+    "kantine",
+    "pumpwerk"
+   ],
+   "after": "sprengung",
+   "delay": 4,
+   "text": "Zwei neue Notrufe: Kantine und Pumpwerk."
+  }
+ ],
+ "variation": {
+  "skies": [
+   "day",
+   "night"
+  ],
+  "fogMax": 0.3,
+  "gustMax": 30
+ }
+}

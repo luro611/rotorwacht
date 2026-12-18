@@ -24,7 +24,7 @@ import Foundation
     // MARK: Existing files
 
     @Test func untouchedFilesHaveNoGoals() throws {
-        for id in MissionLibrary.all where id != "wueste" && id != "pass" {
+        for id in MissionLibrary.all where id != "wueste" && id != "pass" && id != "steinbruch" {
             let m = try MissionLibrary.load(id)
             #expect(m.objectiveList.isEmpty && m.waveList.isEmpty, "\(id)")
             #expect(MissionSimulation(mission: m).people.allSatisfy { $0.state == .waiting }, "\(id)")
@@ -36,6 +36,8 @@ import Foundation
         #expect(w.objectiveList.map(\.id) == ["funk"] && w.waveList.first?.after == "funk")
         let p = try MissionLibrary.load("pass")
         #expect(p.objectiveList.isEmpty && p.waveList.first?.time == 150)
+        let q = try MissionLibrary.load("steinbruch")
+        #expect(q.objectiveList.map(\.id) == ["sprengung"] && q.waveList.first?.after == "sprengung")
     }
 
     // MARK: Validation

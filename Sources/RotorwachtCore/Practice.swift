@@ -25,6 +25,7 @@ public enum Practice {
         PracticeCourse(id: "flutwelle", title: "Flutwelle und Brücken", hint: "Die Welle kommt von hinten. Die Brücken kannst du über- oder unterfliegen.", missionID: "staudamm", startX: 2800),
         PracticeCourse(id: "eis", title: "Vereisung", hint: "Eis macht träge, an der Straßenmeisterei taut es ab.", missionID: "pass", startX: 3300),
         PracticeCourse(id: "sandsturm", title: "Sandsturm", hint: "Wenig Sicht, starker Wind: ruhig und hoch fliegen.", missionID: "wueste", startX: 4800),
+        PracticeCourse(id: "felssturz", title: "Felssturz", hint: "Rote Warnzeichen zeigen die Brocken, gesperrte Plätze sind kurz tabu.", missionID: "steinbruch", startX: 1000),
         PracticeCourse(id: "deck", title: "Schwankende Decks", hint: "Sanft aufsetzen, der Hubschrauber fährt mit der Fläche.", missionID: "bohrinsel", startX: 6500),
         PracticeCourse(id: "feuer", title: "Löschen", hint: "Tank über dem See füllen, Leertaste wirft Wasser ab.", missionID: "waldbrand", startX: 600),
     ]

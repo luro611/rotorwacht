@@ -188,6 +188,7 @@ final class GameScene: SKScene {
         case "storm": return "Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite."
         case "quake": return "Pfeil hoch startet. Die Gassen sind eng: flieg über die Häuser und lande senkrecht auf den Plätzen."
         case "volcano": return "Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du."
+        case "quarry": return "Pfeil hoch startet. Rote Warnzeichen zeigen fallende Brocken: Gesperrte Plätze sind kurz tabu. Auf der Abbruchkante hilft nur die Seilwinde."
         case "avalanche": return "Pfeil hoch startet. An Felsvorsprüngen nicht landen: schwebe ruhig darüber, Pfeil runter holt das Seil näher."
         default: return nil
         }

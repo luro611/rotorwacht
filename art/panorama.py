@@ -508,7 +508,7 @@ def sea(name, W, horizon, depth, near, far, glint, haze_colour, seed, rough=1.0,
 # Each function gets the layer width in units and the kit; heights are units above the bottom edge of the layer.
 
 SKYHAZE = {"hochwasser": 0xc4cbcc, "waldbrand": 0xcfc0ac, "kueste": 0x34465e, "altstadt": 0xddc9ac, "vulkan": 0x85593f,
-           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0}
+           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0, "steinbruch": 0xdcc6aa}
 
 
 def valley_mist(W, name, crest, depth, seed, strength=0.55):
@@ -931,6 +931,24 @@ def hill_staudamm(W, kit):
     sea("river", W, 34, 0.2, 0x3a352c, 0x8a7a60, 0xe8dcc4, haze, 41.0, rough=0.8, haze_far=0.0)
 
 
+def far_steinbruch(W, kit):
+    two_ranges(W, "steinbruch",
+               dict(rock=0x7a6455, rock2=0xb59578, haze=0.12, low=0.4, low_height=0.35),
+               dict(rock=0xa38b76, rock2=0xcdb597, haze=0.5, low=0.4),
+               skyline(9.3, 250, 120, 0.8, 1.2), skyline(2.4, 170, 100, 0.8, 1.5), gully=(16.0, 14.0))
+
+
+def hill_steinbruch(W, kit):
+    haze = SKYHAZE["steinbruch"]
+
+    def terraces(x):                      # stepped quarry walls
+        n = noise.noise((x / 260.0, 4.0, 0.0))
+        return 64 + 50 * sstep(-0.1, 0.1, n) + 34 * sstep(0.25, 0.4, n) + fbm(x * 0.03, 3, 1, 3) * 6
+
+    mountain(W, 9, 6, terraces, painter(rock=0x8a6c58, rock2=0xc7a37f, strata=0.8, haze=0.1, low=0.25),
+             paint_material("hq", haze=haze), 15, gully=6.0, step=2.6)
+
+
 def hill_wueste(W, kit):
     haze = SKYHAZE["wueste"]
     rng = hexrand(84)
@@ -954,17 +972,17 @@ def hill_wueste(W, kit):
 
 FAR = {"hochwasser": far_hochwasser, "waldbrand": far_waldbrand, "kueste": far_kueste, "altstadt": far_altstadt,
        "vulkan": far_vulkan, "gebirge": far_gebirge, "bohrinsel": far_bohrinsel, "staudamm": far_staudamm,
-       "pass": far_pass, "wueste": far_wueste}
+       "pass": far_pass, "wueste": far_wueste, "steinbruch": far_steinbruch}
 HILL = {"hochwasser": hill_hochwasser, "waldbrand": hill_waldbrand, "kueste": hill_kueste, "altstadt": hill_altstadt,
         "vulkan": hill_vulkan, "gebirge": hill_gebirge, "bohrinsel": hill_bohrinsel, "staudamm": hill_staudamm,
-        "pass": hill_pass, "wueste": hill_wueste}
+        "pass": hill_pass, "wueste": hill_wueste, "steinbruch": hill_steinbruch}
 # sun: (energy, rotation), fill energy, sky light
 LIGHT = {
     "hochwasser": (2.6, (58, 0, -62), 0.5, 0.85), "waldbrand": (3.0, (62, 0, -58), 0.4, 0.8),
     "kueste": (1.7, (52, 0, 55), 0.3, 0.7), "altstadt": (2.9, (60, 0, -58), 0.5, 0.85),
     "vulkan": (1.6, (60, 0, 50), 0.35, 0.7), "gebirge": (3.0, (60, 0, -62), 0.5, 0.85),
     "bohrinsel": (1.4, (45, 0, -40), 0.5, 0.9), "staudamm": (3.3, (68, 0, -64), 0.35, 0.75),
-    "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8),
+    "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8), "steinbruch": (3.0, (62, 0, -60), 0.45, 0.85),
 }
 
 
