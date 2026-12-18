@@ -116,3 +116,13 @@ Die Regeln sind richtig und gut getestet (Reihenfolge der Build-Nummern, Grenzen
 1. **XPC-Dienste mitsignieren statt entfernen (B2)** – Empfehlung: ja, wie Ordnerwerk.
 2. **Freigabekriterium B7:** 1.3.0 wird erst veröffentlicht, nachdem ein Testbau 1.3.1 per Sparkle erfolgreich aktualisiert wurde – Empfehlung: ja.
 3. **Host-Pin auf lurohome.de in `isConfigured`** (Punkt 2 oben) – Empfehlung: ja.
+
+## Handtests (Stand 18.12.2026; Schlüssel und Zertifikat sind angelegt, `update.conf` trägt den öffentlichen Schlüssel)
+
+Reihenfolge, alles am echten Mac von Lutz; Ergebnisse hier eintragen:
+1. **Probebau 1.3.0 und 1.3.1** mit echtem Zertifikat (`scripts/release.sh` je Version), `update-vorbereiten.sh` je Version, Appcast und ZIP **lokal** ausliefern (`python3 -m http.server`, Feed-URL für den Test per Testbau auf `http://localhost` ist NICHT erlaubt: der Test braucht einen Probe-Feed mit HTTPS oder die Prüfung in einem eigenen Testbau mit Host-Ausnahme, die nie ins Release kommt; Verfahren in U0 von Ordnerwerk `Tools/updatetest` ansehen und übernehmen).
+2. **Quarantäne und Gatekeeper:** Nach dem Update `xattr -l /Applications/Rotorwacht.app`, Start ohne Rechtsklick-Öffnen? (Ordnerwerk U0/U5 abwarten und Ergebnis übernehmen.)
+3. **Einsatz-Schutz:** Update im Einsatz gefunden: kein Fenster, Meldung im Menü, Neustart erst danach; Fortschritt und Bestenliste bleiben.
+4. **Ort:** App auf dem Schreibtisch: Knopf gesperrt mit Hinweis; in `~/Applications` und `/Applications`: geht.
+5. **Ablehnung:** Appcast mit älterer Version, veränderter ZIP und falschem Schlüssel: Sparkle bietet nichts an.
+6. **Kopfzeilen** (Mitschnitt am lokalen Server): erst danach kommt der Datenschutzsatz in die App.
