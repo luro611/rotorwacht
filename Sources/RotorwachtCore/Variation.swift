@@ -50,6 +50,15 @@ public struct RunLook: Equatable, Sendable {
         if gust { parts.append(tr("Böen")) }
         return parts.joined(separator: ", ")
     }
+
+    /// A label stored in the high-score list (written in whichever language was active then) shown in the current one.
+    public static func localized(_ stored: String) -> String {
+        let reverse = Dictionary(L10n.english.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+        return stored.components(separatedBy: ", ").map { part in
+            let de = L10n.english[part] != nil ? part : (reverse[part] ?? part)
+            return ["Nacht", "Tag", "Regen", "Nebel", "Böen"].contains(de) ? tr(de) : part
+        }.joined(separator: ", ")
+    }
 }
 
 extension Mission {

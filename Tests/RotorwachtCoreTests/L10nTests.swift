@@ -106,3 +106,15 @@ import Testing
         }
     }
 }
+
+@Suite struct StoredLookTests {
+    @Test func storedLookFollowsTheLanguage() {
+        let old = L10n.language
+        defer { L10n.language = old }
+        L10n.language = .en
+        #expect(RunLook.localized("Nacht, Regen") == "Night, Rain")
+        L10n.language = .de
+        #expect(RunLook.localized("Night, Rain") == "Nacht, Regen")
+        #expect(RunLook.localized("Tag") == "Tag")
+    }
+}

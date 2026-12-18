@@ -24,7 +24,7 @@ struct ScoreListView: View {
                     Text(e.name).font(mine ? Theme.textMedium(compact ? 13 : 14) : Theme.text(compact ? 13 : 14))
                         .foregroundColor(mine ? Theme.accentStrong : Theme.ink).lineLimit(1)
                     if let look = e.look, !look.isEmpty {
-                        Text(look).font(Theme.mono(10)).foregroundColor(Theme.muted).lineLimit(1)
+                        Text(RunLook.localized(look)).font(Theme.mono(10)).foregroundColor(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 6)
                     Text(String(repeating: "★", count: e.stars) + String(repeating: "☆", count: 3 - min(3, e.stars)))
