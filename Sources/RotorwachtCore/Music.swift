@@ -25,7 +25,7 @@ public struct MusicNote: Equatable, Sendable {
 
 public enum MusicTheme: String, CaseIterable, Sendable {
     case menu, hochwasser, waldbrand, kueste, altstadt, vulkan, gebirge
-    case bohrinsel, staudamm, passhoehe, wueste
+    case bohrinsel, staudamm, passhoehe, wueste, steinbruch
     /// Short endings for the result screen; they play once.
     case win, lose
 
@@ -44,6 +44,7 @@ public enum MusicTheme: String, CaseIterable, Sendable {
         case "staudamm": return .staudamm
         case "pass": return .passhoehe
         case "wueste": return .wueste
+        case "steinbruch": return .steinbruch
         default: return .menu
         }
     }
@@ -138,6 +139,11 @@ extension MusicTheme {
                              progression: [0, 0, 1, 0, 3, 1, 6, 0], timbre: .pluck,
                              rhythms: [[(0, 3), (3, 1), (4, 4), (8, 3), (11, 1), (12, 4)], [(0, 6), (6, 2), (8, 8)], [(0, 2), (4, 2), (6, 2), (8, 4), (12, 4)]],
                              leadBase: 7, pulse: 0.6, bassPulse: false, arpPattern: [0, 2, 1, 0, 2, 1], padOctave: 1, brightness: 0.45)
+        case .steinbruch:
+            return ThemeSpec(tonic: 45, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 96,
+                             progression: [0, 0, 3, 5, 0, 6, 3, 4], timbre: .brass,
+                             rhythms: [[(0, 4), (4, 2), (6, 2), (8, 4), (12, 4)], [(0, 2), (2, 2), (4, 4), (10, 6)], [(0, 6), (8, 4), (12, 2), (14, 2)]],
+                             leadBase: 7, pulse: 0.8, bassPulse: true, arpPattern: [0, 1, 2, 1, 0, 2], padOctave: 1, brightness: 0.4)
         case .win:
             return ThemeSpec(tonic: 50, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 96, progression: [0, 3, 0], timbre: .bell,
                              rhythms: [], leadBase: 7, pulse: 0, bassPulse: false, arpPattern: [0, 1, 2], padOctave: 1, brightness: 0.55)

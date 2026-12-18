@@ -132,6 +132,7 @@ struct Look {
         case "staudamm": l.clouds = (10, 0xd7a98c, 0.8, false)
         case "pass": l.clouds = (12, 0xc7d0da, 0.85, true)
         case "wueste": l.clouds = (4, 0xf6dfb6, 0.55, true)
+        case "steinbruch": l.clouds = (6, 0xe3d4c2, 0.65, true)
         default: break
         }
         return l

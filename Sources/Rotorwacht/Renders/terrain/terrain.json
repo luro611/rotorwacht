@@ -68,5 +68,12 @@
   "yMax": 480,
   "chunk": 1024,
   "ppu": 1.5
+ },
+ "steinbruch": {
+  "chunks": 8,
+  "yMin": 0,
+  "yMax": 560,
+  "chunk": 1024,
+  "ppu": 1.5
  }
 }

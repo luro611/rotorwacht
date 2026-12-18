@@ -228,7 +228,7 @@ struct ResultOverlay: View {
         case "volcano": return "Von der Lava erreicht"
         case "avalanche": return "Von Lawinen erfasst"
         case "surge": return "Von der Flutwelle erreicht"
-        case "storm", "quake", "rig", "blizzard", "sandstorm": return nil
+        case "storm", "quake", "rig", "blizzard", "sandstorm", "quarry": return nil
         default: return "Vom Wasser erreicht"
         }
     }
