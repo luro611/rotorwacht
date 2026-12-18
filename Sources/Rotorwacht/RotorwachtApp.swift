@@ -29,11 +29,14 @@ struct RotorwachtApp: App {
         }
         .defaultSize(width: 1280, height: 720)
         .commands {
-            CommandGroup(after: .appInfo) {
-                Button("Nach Updates suchen …") { updates.check() }
-                    .disabled(!updates.canCheck || model.screen == .playing)
+            CommandGroup(replacing: .help) {
+                HelpMenuItems().environmentObject(updates).environmentObject(model)
             }
         }
+        Window("Rotorwacht Bedienungsanleitung", id: "anleitung") {
+            HelpView()
+        }
+        .defaultSize(width: 760, height: 720)
         Settings {
             SettingsView().environmentObject(model)
         }
@@ -42,6 +45,7 @@ struct RotorwachtApp: App {
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ZStack {
@@ -53,6 +57,7 @@ struct RootView: View {
                 GameView()
             }
         }
+        .onAppear { if ProcessInfo.processInfo.environment["ROTORWACHT_OPEN_HELP"] != nil { openWindow(id: "anleitung") } }
         .alert("Fehler", isPresented: Binding(get: { model.loadError != nil }, set: { if !$0 { model.loadError = nil } })) {
             Button("OK") { model.loadError = nil }
         } message: { Text(model.loadError ?? "") }
