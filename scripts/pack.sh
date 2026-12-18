@@ -31,4 +31,11 @@ Lizenz: Code MIT, Grafik und Ton CC BY 4.0, Schriften OFL.
 Der Spielstand wird nur auf deinem Mac gespeichert.
 TXT
 ditto -c -k --keepParent "$STAGE" "$ZIP"
+# Erst nach erfolgreichem Packen (set -e): ältere ZIP-Stände endgültig löschen, sonst sammeln sie sich an.
+for OLD in build/Rotorwacht-*-mac.zip; do
+  if [[ -f "$OLD" && "$OLD" != "$ZIP" ]]; then
+    rm -f -- "$OLD"
+    echo "Alter Stand gelöscht: $OLD"
+  fi
+done
 echo "✓ $ZIP ($(du -h "$ZIP" | cut -f1))"
