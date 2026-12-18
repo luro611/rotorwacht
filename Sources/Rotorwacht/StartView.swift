@@ -193,6 +193,7 @@ struct StartView: View {
             FlightSettingsView().padding(.bottom, 4)
             EffectSettingsView().padding(.bottom, 4)
             VariationSettingsView().padding(.bottom, 4)
+            UpdateSettingsView().padding(.bottom, 4)
             Rectangle().fill(Theme.line).frame(height: 1)
             HStack {
                 Text("Eigenes Spiel, nur für den privaten Gebrauch.").font(Theme.mono(11)).foregroundColor(Theme.muted)

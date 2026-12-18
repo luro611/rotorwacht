@@ -10,7 +10,7 @@ import Foundation
         #expect(UpdateRules.buildNumber("1.2.1") == 1_020_100)
         let order = ["0.9.0", "0.10.0", "1.0.0", "1.2.0", "1.2.1", "1.3.0", "2.0.0"].compactMap(UpdateRules.buildNumber)
         #expect(order.count == 7 && order == order.sorted() && Set(order).count == 7)
-        for bad in ["", "1.2", "1.2.3.4", "a.b.c", "1.100.0", "1.0.100", "1..0", "1.2.0-beta", "-1.0.0", "1.2.1000"] {
+        for bad in ["", "1.2", "1.2.3.4", "a.b.c", "1.100.0", "1.0.100", "1..0", "1.2.0-beta", "-1.0.0", "1.2.1000", "01.2.0", "1.02.0", "1.2.00"] {
             #expect(UpdateRules.buildNumber(bad) == nil, "\(bad)")
         }
     }
@@ -27,15 +27,19 @@ import Foundation
         #expect(UpdateRules.isConfigured(["SUPublicEDKey": key, "SUFeedURL": "https://lurohome.de/rotorwacht/appcast.xml"]))
         #expect(!UpdateRules.isConfigured(["SUPublicEDKey": key, "SUFeedURL": "http://lurohome.de/rotorwacht/appcast.xml"]))
         #expect(!UpdateRules.isConfigured(["SUPublicEDKey": UpdateRules.keyPlaceholder, "SUFeedURL": "https://lurohome.de/x.xml"]))
+        #expect(!UpdateRules.isConfigured(["SUPublicEDKey": key, "SUFeedURL": "https://evil.example/rotorwacht/appcast.xml"]))
+        #expect(!UpdateRules.isConfigured(["SUPublicEDKey": key, "SUFeedURL": "https://lurohome.de.evil.example/appcast.xml"]))
         #expect(!UpdateRules.isConfigured(["SUPublicEDKey": key]))
         #expect(!UpdateRules.isConfigured([:]))
     }
 
     @Test func onlyApplicationsFoldersCanReplaceThemselves() {
-        #expect(UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Applications/Rotorwacht.app")))
-        #expect(UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Users/x/Applications/Rotorwacht.app"), home: "/Users/x"))
-        #expect(!UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Users/x/Downloads/Rotorwacht.app"), home: "/Users/x"))
-        #expect(!UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/private/var/folders/AppTranslocation/ABC/d/Rotorwacht.app")))
+        let yes: (String) -> Bool = { _ in true }, no: (String) -> Bool = { _ in false }
+        #expect(UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Applications/Rotorwacht.app"), writable: yes))
+        #expect(UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Users/x/Applications/Rotorwacht.app"), home: "/Users/x", writable: yes))
+        #expect(!UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Applications/Rotorwacht.app"), writable: no))
+        #expect(!UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/Users/x/Downloads/Rotorwacht.app"), home: "/Users/x", writable: yes))
+        #expect(!UpdateRules.canReplaceItself(app: URL(fileURLWithPath: "/private/var/folders/AppTranslocation/ABC/d/Rotorwacht.app"), writable: yes))
     }
 
     @Test func noInstallDuringAMission() {

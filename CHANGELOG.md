@@ -2,6 +2,11 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [Unreleased]
+
+### Updates in der App (Planung 13, Entwurf von Opus geprüft)
+- Sparkle 2.10.1 eingebettet (`Vendor/Sparkle`, Prüfsummen), Knopf „Nach Updates suchen“ und Schalter „Automatisch“ im Startmenü und unter „Rotorwacht“ im Menü; erst aktiv mit Schlüssel (`update.conf`) und Ort „Programme“. Kein Update-Fenster und kein Neustart im Einsatz. Build-Nummer steigt mit der Version. Skripte (`release.sh`, `signatur-anlegen.sh`, `updates-schluessel.sh`, `update-vorbereiten.sh`, `update-pruefen.sh`) nach dem Vorbild von Ordnerwerk. Noch nicht veröffentlicht, Handtests und Schlüssel von Lutz stehen aus.
+
 ## [1.2.0] – 2026-12-18
 
 Einsatz 11 und das neue Startmenü-Bild. **Block 1.2a (Abstimmung von Gamepad-Stick, Wellen-, Mast- und Rangschwellen) und Block 1.2b (Musik feilen) sind offen** und warten auf Lutz' Rückmeldung; sie kommen in 1.2.1 oder 1.3. Die Rangschwelle des Einsatzleiters steht jetzt bei 210 (vorher 190), siehe Block 1.2c. Ohne Tag, bis Lutz ihn ansagt.
