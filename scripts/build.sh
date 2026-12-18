@@ -10,7 +10,11 @@ conf() { sed -nE "s/^$1:[[:space:]]*\"([^\"]*)\".*/\1/p" update.conf | head -1; 
 SU_KEY=$(conf SUPublicEDKey); SU_FEED=$(conf SUFeedURL)
 # Sparkle compares CFBundleVersion: major*1,000,000 + minor*10,000 + patch*100.
 IFS=. read -r V1 V2 V3 <<<"$VERSION"
+[[ "$VERSION" =~ ^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || { echo "FEHLER: Version \"$VERSION\" ist nicht von der Form a.b.c (b, c unter 100)." >&2; exit 1; }
 BUILDNO=$((10#$V1 * 1000000 + 10#$V2 * 10000 + 10#$V3 * 100))
+# Sparkle must be exactly the checked 2.10.1 (checksums + codesign of the vendored framework), see Planung 13 [B1].
+source scripts/update-gemeinsam.sh
+sparkle_unveraendert
 SPARKLE=Vendor/Sparkle
 APP=build/Rotorwacht.app
 rm -rf "$OUT" "$APP"

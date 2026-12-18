@@ -112,7 +112,7 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Contents/Info.plist"; }
 OEFFENTLICH="$(plist SUPublicEDKey)"; FEED="$(plist SUFeedURL)"; MINIMUM="$(plist LSMinimumSystemVersion)"
 schluessel_gueltig "$OEFFENTLICH" || abbruch "In der App steckt kein gültiger Update-Schlüssel."
 [ "$OEFFENTLICH" = "$(aus_yml SUPublicEDKey)" ] || abbruch "Schlüssel in der App und in update.conf sind verschieden."
-case "$FEED" in https://*) ;; *) abbruch "Die Adresse der Liste ist nicht HTTPS: $FEED" ;; esac
+case "$FEED" in https://lurohome.de/*) ;; *) abbruch "Die Adresse der Liste muss mit https://lurohome.de/ beginnen: $FEED" ;; esac
 "$PROJ/scripts/pruefe-signatur.sh" "$APP" || abbruch "Die App ist nicht richtig signiert (ad-hoc-Bau wird nie veröffentlicht)."
 baue_werkzeug "$ARBEIT/werkzeug"
 
