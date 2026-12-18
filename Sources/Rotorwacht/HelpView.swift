@@ -16,7 +16,7 @@ struct HelpView: View {
                     "Leertaste: Löschwasser abwerfen, solange sie gehalten wird.",
                     "Esc: Pause. Von dort geht es mit „Weiter“ oder erneutem Esc zurück in den Einsatz.",
                     "Controller (Xbox, PlayStation, MFi, per Bluetooth oder Kabel): Stick oder Steuerkreuz fliegen und wählen, A bestätigt und wirft Wasser ab, Start pausiert. Die Tastatur geht jederzeit parallel.",
-                    "An der Seilwinde schwebst du ruhig über dem Vorsprung. Pfeil runter holt das Seil näher."])
+                    "An der Seilwinde schwebst du ruhig über dem Vorsprung (etwa 14 Einheiten bis Seillänge darüber, kaum Tempo, gerade); dann zieht das Seil die Menschen von selbst hoch. Wackelst du, läuft die Winde zurück."])
                 section("Ablauf eines Einsatzes", [
                     "Du startest im Lager rechts. Lies das Briefing, dann Pfeil hoch.",
                     "Lande sanft auf der markierten Fläche eines Rettungspunkts. Die Wartenden steigen ein. Die Kabine fasst zwölf Menschen (je Einsatz kann das abweichen); ist sie voll, meldet der Funk „Kabine voll“.",
@@ -25,7 +25,7 @@ struct HelpView: View {
                     "Oben links stehen Treibstoff, Haltbarkeit und Wasser, daneben Punkte, Menschen an Bord und Hubschrauber, oben rechts gerettet und Zeit. Die Übersichtskarte zeigt die Rettungspunkte, darunter erscheint der Funk."])
                 section("Rettungspunkte und Landen", [
                     "Rettungspunkte sind Inseln, Dächer, Plätze und Vorsprünge. Setze langsam, gerade und mit wenig seitlichem Tempo auf. Harte Landungen schaden, sehr harte zerstören den Hubschrauber.",
-                    "Vorsprünge mit Seilwinde (Gebirge, Staudamm, Steinbruch) landest du nicht an: Du schwebst darüber, das Seil zieht die Menschen hoch.",
+                    "Vorsprünge mit Seilwinde (Gebirge, Bohrinsel, Staudamm, Steinbruch) landest du nicht an: Du schwebst darüber, das Seil zieht die Menschen hoch.",
                     "Manche Punkte sind eine Weile gesperrt (Trümmer, Brocken). Warte, bis die Sperre weg ist.",
                     "Bei verfeinertem Flugverhalten werden sanfte Landungen bei der Arbeit mit 10 Punkten belohnt."])
                 section("Treibstoff und Löschwasser", [
