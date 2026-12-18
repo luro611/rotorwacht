@@ -106,15 +106,15 @@ public struct RadioDirector: Sendable {
                     ? RadioMessage(en: "Fire report received.", de: "Brandmeldung eingegangen.", priority: .urgent, key: "fire")
                     : RadioMessage(en: "Second report received: new fire.", de: "Zweite Meldung eingegangen: neuer Brand.", priority: .urgent, key: "fire2"))
             case .floodWarning(let pi):
-                out.append(RadioMessage(en: "Water rising at \((pointNameEN?(pi) ?? pointName(pi))). Hurry.", de: "Wasser steigt bei \(pointName(pi)). Beeilung.", priority: .urgent, key: "flood\(pi)"))
+                out.append(RadioMessage(en: "Water rising at \((pointNameEN?(pi) ?? pointName(pi))). Expedite.", de: "Wasser steigt bei \(pointName(pi)). Beeilung.", priority: .urgent, key: "flood\(pi)"))
             case .fireWarning(let pi):
                 out.append(RadioMessage(en: "Fire approaching \((pointNameEN?(pi) ?? pointName(pi))).", de: "Feuer nähert sich \(pointName(pi)).", priority: .urgent, key: "firewarn\(pi)"))
             case .flowWarning(_, let pi):
-                if let pi { out.append(RadioMessage(en: "Danger at \((pointNameEN?(pi) ?? pointName(pi))).", de: "Gefahr für \(pointName(pi)).", priority: .urgent, key: "flow\(pi)")) }
+                if let pi { out.append(RadioMessage(en: "Hazard at \((pointNameEN?(pi) ?? pointName(pi))).", de: "Gefahr für \(pointName(pi)).", priority: .urgent, key: "flow\(pi)")) }
             case .padBlocked(let pi):
                 out.append(RadioMessage(en: "\((pointNameEN?(pi) ?? pointName(pi))): landing zone blocked.", de: "\(pointName(pi)): Landeplatz blockiert.", key: "blocked\(pi)"))
             case .padCleared(let pi):
-                out.append(RadioMessage(en: "\((pointNameEN?(pi) ?? pointName(pi))) clear again.", de: "\(pointName(pi)) ist wieder frei.", priority: .calm, key: "cleared\(pi)"))
+                out.append(RadioMessage(en: "\((pointNameEN?(pi) ?? pointName(pi))) landing zone clear.", de: "\(pointName(pi)) ist wieder frei.", priority: .calm, key: "cleared\(pi)"))
             case .weatherWarning(let kind, _):
                 switch kind {
                 case "fog": out.append(RadioMessage(en: "Fog bank moving in.", de: "Nebelbank zieht auf.", key: "fog"))

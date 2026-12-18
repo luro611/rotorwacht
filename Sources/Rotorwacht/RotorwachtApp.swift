@@ -34,7 +34,7 @@ struct RotorwachtApp: App {
             }
         }
         Window(tr("Rotorwacht Bedienungsanleitung"), id: "anleitung") {
-            HelpView()
+            HelpView().environmentObject(model).id(model.languageChoice)
         }
         .defaultSize(width: 760, height: 720)
         Settings {
