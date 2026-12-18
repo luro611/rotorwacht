@@ -2,10 +2,12 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased]
+## [1.3.0] – 2026-12-18
+
+Update-Knopf in der App. Ohne Tag, bis Lutz ihn ansagt; veröffentlicht wird erst nach bestandenem Testbau-Update (1.3.0 auf 1.3.1) und fertigen Handtests. Block a und b von 1.2 sind weiter offen.
 
 ### Updates in der App (Planung 13, Entwurf von Opus geprüft)
-- Sparkle 2.10.1 eingebettet (`Vendor/Sparkle`, Prüfsummen), Knopf „Nach Updates suchen“ und Schalter „Automatisch“ im Startmenü und unter „Rotorwacht“ im Menü; erst aktiv mit Schlüssel (`update.conf`) und Ort „Programme“. Kein Update-Fenster und kein Neustart im Einsatz. Build-Nummer steigt mit der Version. Skripte (`release.sh`, `signatur-anlegen.sh`, `updates-schluessel.sh`, `update-vorbereiten.sh`, `update-pruefen.sh`) nach dem Vorbild von Ordnerwerk. Noch nicht veröffentlicht, Handtests und Schlüssel von Lutz stehen aus.
+- Sparkle 2.10.1 eingebettet (`Vendor/Sparkle`, Prüfsummen), Knopf „Nach Updates suchen“ und Schalter „Automatisch“ im Startmenü und unter „Rotorwacht“ im Menü; erst aktiv mit Schlüssel (`update.conf`) und Ort „Programme“. Kein Update-Fenster und kein Neustart im Einsatz. Build-Nummer steigt mit der Version. Skripte (`release.sh`, `signatur-anlegen.sh`, `updates-schluessel.sh`, `update-vorbereiten.sh`, `update-pruefen.sh`) nach dem Vorbild von Ordnerwerk. Test: `scripts/updatetest/bauen.sh` baut eine eigene Test-App (andere Kennung, Probe-Schlüssel, http nur auf 127.0.0.1, nur in einer Kopie) und `scripts/updatetest/server.py` liefert die Fälle gut, alt, zip-kaputt, liste-kaputt aus.
 
 ## [1.2.0] – 2026-12-18
 
