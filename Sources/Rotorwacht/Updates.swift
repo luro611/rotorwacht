@@ -60,7 +60,7 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate, SP
         defaults.set(true, forKey: Self.askedKey)
         let alert = NSAlert()
         alert.messageText = "Automatisch nach Updates suchen?"
-        alert.informativeText = "Dann fragt Rotorwacht einmal am Tag bei lurohome.de nach der Liste der Versionen. Es werden keine Daten über dich oder deinen Mac gesendet. Du kannst es jederzeit im Startmenü ändern."
+        alert.informativeText = "Dann fragt Rotorwacht einmal am Tag bei lurohome.de nach der Liste der Versionen. Es wird kein Systemprofil gesendet. Du kannst es jederzeit im Startmenü ändern."
         alert.addButton(withTitle: "Nein")
         alert.addButton(withTitle: "Ja, automatisch")
         automaticChecks = alert.runModal() == .alertSecondButtonReturn

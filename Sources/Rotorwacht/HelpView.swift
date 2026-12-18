@@ -53,7 +53,7 @@ struct HelpView: View {
                     "Flugverhalten: „Klassisch“ ist das Verhalten von 1.0, „Verfeinert“ (Standard) hat weicheren Schub, spürbare Böen und gewertete Landungen; dazu „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz.",
                     "Effekte hoch oder niedrig (niedrig spart Leistung). Durchläufe wechselnd oder wie geschrieben."])
                 section("Updates", [
-                    "Im Menü „Hilfe“ und im Startmenü findest du „Nach Updates suchen“. Rotorwacht fragt dann bei lurohome.de die Liste der Versionen ab; es werden keine Daten über dich oder deinen Mac gesendet. „Automatisch“ sucht einmal am Tag.",
+                    "Im Menü „Hilfe“ und im Startmenü findest du „Nach Updates suchen“. Rotorwacht fragt dann bei lurohome.de die Liste der Versionen ab; es wird kein Systemprofil gesendet (wie bei jedem Abruf sieht der Server deine IP-Adresse). „Automatisch“ sucht einmal am Tag.",
                     "Updates funktionieren, wenn die App im Ordner „Programme“ liegt. Während eines Einsatzes erscheint nie ein Fenster, ein Update wird erst danach installiert. Die erste Version mit diesem Knopf (1.3.0) installierst du einmal von Hand, danach aktualisiert sich die App selbst."])
                 footer
             }
@@ -109,6 +109,5 @@ struct HelpMenuItems: View {
             .disabled(!updates.canCheck || model.screen == .playing)
         Divider()
         Button("Bedienungsanleitung") { openWindow(id: "anleitung") }
-            .keyboardShortcut("?", modifiers: .command)
     }
 }
