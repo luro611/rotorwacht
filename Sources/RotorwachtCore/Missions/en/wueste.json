@@ -1,0 +1,25 @@
+{
+  "title": "Desert Sandstorm",
+  "tagline": "Sand and Heat",
+  "summary": "A buried caravan and a research station. Sandstorms cut visibility, the heat eats fuel.",
+  "briefing": "A sandstorm has buried a caravan and a research station. The heat costs fuel and climb power: refuel at the outposts. When the storm moves in, you can barely see your own skids and the wind pushes you aside. First repair the radio mast at the base camp, then more emergency calls come in.",
+  "outposts": [
+    "Oasis Fuel Station"
+  ],
+  "rescuePoints": {
+    "karawane": "Caravan",
+    "station": "Research Station",
+    "jeep": "Stranded Jeeps",
+    "brunnen": "Well"
+  },
+  "objectives": {
+    "funk": {
+      "title": "Repair the radio mast",
+      "start": "Radio mast down. Land at base and repair it.",
+      "done": "Radio restored. Two more emergency calls incoming."
+    }
+  },
+  "waves": {
+    "notrufe": "Two new emergency calls: Jeeps and Well."
+  }
+}

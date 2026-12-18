@@ -40,11 +40,11 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate, SP
 
     var statusText: String {
         switch state {
-        case .notConfigured: return "Updates sind noch nicht eingerichtet."
-        case .notInApplications: return "Zum Aktualisieren die App in den Ordner „Programme“ legen."
-        case .ready: return pendingVersion.map { "Neue Version \($0) ist da." } ?? "Beim Suchen wird nur die Liste der Versionen von lurohome.de abgerufen."
-        case .checking: return "Suche läuft …"
-        case .waiting: return "Das Update wird installiert, sobald du aus dem Einsatz zurück bist."
+        case .notConfigured: return tr("Updates sind noch nicht eingerichtet.")
+        case .notInApplications: return tr("Zum Aktualisieren die App in den Ordner „Programme“ legen.")
+        case .ready: return pendingVersion.map { tr("Neue Version %@ ist da.", $0) } ?? tr("Beim Suchen wird nur die Liste der Versionen von lurohome.de abgerufen.")
+        case .checking: return tr("Suche läuft …")
+        case .waiting: return tr("Das Update wird installiert, sobald du aus dem Einsatz zurück bist.")
         }
     }
 
@@ -59,10 +59,10 @@ final class UpdateController: NSObject, ObservableObject, SPUUpdaterDelegate, SP
         guard !defaults.bool(forKey: Self.askedKey) else { return }
         defaults.set(true, forKey: Self.askedKey)
         let alert = NSAlert()
-        alert.messageText = "Automatisch nach Updates suchen?"
-        alert.informativeText = "Dann fragt Rotorwacht einmal am Tag bei lurohome.de nach der Liste der Versionen. Es wird kein Systemprofil gesendet. Du kannst es jederzeit im Startmenü ändern."
-        alert.addButton(withTitle: "Nein")
-        alert.addButton(withTitle: "Ja, automatisch")
+        alert.messageText = tr("Automatisch nach Updates suchen?")
+        alert.informativeText = tr("Dann fragt Rotorwacht einmal am Tag bei lurohome.de nach der Liste der Versionen. Es wird kein Systemprofil gesendet. Du kannst es jederzeit im Startmenü ändern.")
+        alert.addButton(withTitle: tr("Nein"))
+        alert.addButton(withTitle: tr("Ja, automatisch"))
         automaticChecks = alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -112,17 +112,17 @@ struct UpdateSettingsView: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 18) {
-                Eyebrow("Updates")
-                Button("Nach Updates suchen") { updates.check() }
+                Eyebrow(tr("Updates"))
+                Button(tr("Nach Updates suchen")) { updates.check() }
                     .buttonStyle(LevelButtonStyle(selected: false))
                     .disabled(!updates.canCheck)
                     .opacity(updates.canCheck ? 1 : 0.4)
-                    .accessibilityLabel("Nach Updates suchen")
-                Button(updates.automaticChecks ? "Automatisch an" : "Automatisch aus") { updates.automaticChecks.toggle() }
+                    .accessibilityLabel(tr("Nach Updates suchen"))
+                Button(updates.automaticChecks ? tr("Automatisch an") : tr("Automatisch aus")) { updates.automaticChecks.toggle() }
                     .buttonStyle(LevelButtonStyle(selected: updates.automaticChecks))
                     .disabled(updates.state != .ready)
                     .opacity(updates.state == .ready ? 1 : 0.4)
-                    .accessibilityLabel("Automatisch nach Updates suchen ein- oder ausschalten")
+                    .accessibilityLabel(tr("Automatisch nach Updates suchen ein- oder ausschalten"))
             }
             Text(updates.statusText).font(Theme.text(11)).foregroundColor(Theme.muted)
         }

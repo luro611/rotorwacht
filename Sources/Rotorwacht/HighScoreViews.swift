@@ -7,14 +7,14 @@ struct ScoreListView: View {
     var highlight: (place: Int, date: Date)? = nil
     var compact = false
 
-    private static let dateFormat: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "de_DE"); f.dateFormat = "dd.MM.yy"; return f
-    }()
+    private static var dateFormat: DateFormatter {
+        let f = DateFormatter(); f.locale = Locale(identifier: L10n.language == .en ? "en_US" : "de_DE"); f.dateFormat = tr("dd.MM.yy"); return f
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             if entries.isEmpty {
-                Text("Noch keine Einträge.").font(Theme.text(13)).foregroundColor(Theme.muted)
+                Text(tr("Noch keine Einträge.")).font(Theme.text(13)).foregroundColor(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 10)
             }
             ForEach(Array(entries.enumerated()), id: \.offset) { i, e in
@@ -51,8 +51,8 @@ struct HighScoreSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow("Bestenliste · Top 10")
-            AccentTitle(plain: "Die besten ", accent: "Piloten", size: 34)
+            Eyebrow(tr("Bestenliste · Top 10"))
+            AccentTitle(plain: tr("Die besten "), accent: tr("Piloten"), size: 34)
             HStack(spacing: 8) {
                 ForEach(Array(model.missions.enumerated()), id: \.element.id) { _, m in
                     Button("\(m.number ?? 1)") { model.scoreMission = m.id }
@@ -68,13 +68,13 @@ struct HighScoreSheet: View {
                 Spacer()
             }
             if let m = model.missions.first(where: { $0.id == missionID }) {
-                Text("Einsatz \(m.number ?? 1) · \(m.title)").font(Theme.mono(12)).foregroundColor(Theme.muted)
+                Text(tr("Einsatz %d · %@", m.number ?? 1, m.title)).font(Theme.mono(12)).foregroundColor(Theme.muted)
             }
             ScoreListView(entries: model.scores(missionID, level))
             HStack {
-                Text("Gespeichert auf diesem Mac. Name ändern: Einstellungen (Cmd+,).").font(Theme.mono(10)).foregroundColor(Theme.muted)
+                Text(tr("Gespeichert auf diesem Mac. Name ändern: Einstellungen (Cmd+,).")).font(Theme.mono(10)).foregroundColor(Theme.muted)
                 Spacer()
-                Button("Schließen") { model.showScores = false }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Schließen")) { model.showScores = false }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
             }
             .padding(.top, 6)
         }
@@ -91,13 +91,13 @@ struct NameField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("Name").font(Theme.mono(11)).foregroundColor(Theme.muted)
-            TextField("Pilot", text: $model.nameDraft)
+            Text(tr("Name")).font(Theme.mono(11)).foregroundColor(Theme.muted)
+            TextField(tr("Pilot"), text: $model.nameDraft)
                 .textFieldStyle(.plain).font(Theme.text(13)).foregroundColor(Theme.ink)
                 .padding(.horizontal, 8).padding(.vertical, 5)
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
                 .onSubmit { model.confirmName(model.nameDraft) }
-            Button("Eintragen") { model.confirmName(model.nameDraft) }.buttonStyle(QuietButtonStyle())
+            Button(tr("Eintragen")) { model.confirmName(model.nameDraft) }.buttonStyle(QuietButtonStyle())
         }
     }
 }
@@ -127,9 +127,9 @@ struct PracticeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow("Üben · ohne Wertung")
-            AccentTitle(plain: "Gefahren ", accent: "üben", size: 34)
-            Text("Unbegrenzt Hubschrauber, nach einem Verlust geht es sofort am Start weiter. Kein Punktestand, keine Bestenliste, der Fortschritt bleibt unverändert.")
+            Eyebrow(tr("Üben · ohne Wertung"))
+            AccentTitle(plain: tr("Gefahren "), accent: tr("üben"), size: 34)
+            Text(tr("Unbegrenzt Hubschrauber, nach einem Verlust geht es sofort am Start weiter. Kein Punktestand, keine Bestenliste, der Fortschritt bleibt unverändert."))
                 .font(Theme.text(12)).foregroundColor(Theme.muted).fixedSize(horizontal: false, vertical: true)
             // Two columns, so all courses are visible without scrolling; the hint of the chosen one stands below.
             HStack(alignment: .top, spacing: 14) {
@@ -140,19 +140,19 @@ struct PracticeSheet: View {
             Text(Practice.course(model.practiceCourse)?.hint ?? "")
                 .font(Theme.text(12)).foregroundColor(Theme.muted).frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
             HStack(spacing: 10) {
-                Eyebrow("Stufe")
+                Eyebrow(tr("Stufe"))
                 ForEach(Difficulty.allCases, id: \.self) { l in
                     Button(l.label) { model.difficulty = l }.buttonStyle(LevelButtonStyle(selected: model.difficulty == l))
                 }
                 Spacer()
-                Button(model.practiceSlow ? "Langsamer: an" : "Langsamer: aus") { model.practiceSlow.toggle() }
+                Button(model.practiceSlow ? tr("Langsamer: an") : tr("Langsamer: aus")) { model.practiceSlow.toggle() }
                     .buttonStyle(LevelButtonStyle(selected: model.practiceSlow))
-                    .help("Shutter, Gefahren, Wetter, Eis, Hitze und Seegang langsamer und milder")
+                    .help(tr("Shutter, Gefahren, Wetter, Eis, Hitze und Seegang langsamer und milder"))
             }
             HStack {
-                Button("Schließen") { model.showPractice = false }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Schließen")) { model.showPractice = false }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Üben starten") { model.startPractice() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(tr("Üben starten")) { model.startPractice() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
             }
             .padding(.top, 6)
         }

@@ -1,0 +1,13 @@
+{
+  "title": "Gorge and Dam",
+  "tagline": "Dam Break",
+  "summary": "The dam has broken. The flood wave rushes through the gorge, rock spires block the way, two bridges tempt you to fly under.",
+  "briefing": "The dam at the end of the gorge has broken. A flood wave pushes through the valley from behind and takes everything it reaches. Pick up the people closest to the dam first. You must fly over the rock spires. You can fly over the bridges or, for bonus points, fly under them. At the rock tower only the winch helps.",
+  "rescuePoints": {
+    "muehle": "Sawmill",
+    "zeltplatz": "Campsite",
+    "felsturm": "Rock Tower",
+    "gasthof": "Inn",
+    "weiler": "Hamlet"
+  }
+}

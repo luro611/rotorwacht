@@ -1,0 +1,16 @@
+{
+  "title": "Flood in the River Valley",
+  "tagline": "Introduction",
+  "summary": "The river keeps rising. Low roofs go under first, gusts push you off course. Twelve spots, three helicopters. A bridge spans the valley: fly over it any time, fly under it for bonus points.",
+  "briefing": "The river has burst its banks and keeps rising. People are waiting on rooftops and small hills. Pick them up and bring them to the base camp at the right edge. Gusts buffet the helicopter, and low roofs go under first.",
+  "rescuePoints": {
+    "hof": "Farm",
+    "scheune": "Barn",
+    "insel": "Knoll",
+    "schule": "School",
+    "laden": "Village Shop",
+    "huegel": "Hill",
+    "mehr": "Apartment Building",
+    "turm": "Water Tower"
+  }
+}

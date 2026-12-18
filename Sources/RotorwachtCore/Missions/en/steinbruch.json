@@ -1,0 +1,24 @@
+{
+  "title": "Rockfall at the Quarry",
+  "tagline": "Rockfall",
+  "summary": "Rockfall at the quarry. Terraces with landing spots, falling boulders block them, a break edge needs the winch.",
+  "briefing": "A slope in the quarry has given way and keeps sending new boulders onto the terraces: red warning marks show where they fall, and blocked spots are off limits for a while. At the break edge only the winch helps, and a crane swings over the quarry floor. First shut down the blasting system at the base camp, then more emergency calls come in from the canteen and the pump house.",
+  "rescuePoints": {
+    "brecher": "Crusher Plant",
+    "rampe": "Loading Ramp",
+    "kante": "Break Edge",
+    "sohle": "Quarry Floor",
+    "kantine": "Canteen",
+    "pumpwerk": "Pump House"
+  },
+  "objectives": {
+    "sprengung": {
+      "title": "Shut down the blasting system",
+      "start": "Blasting system still armed. Land at base and shut it down.",
+      "done": "System off. Two more emergency calls incoming."
+    }
+  },
+  "waves": {
+    "notrufe": "Two new emergency calls: Canteen and Pump House."
+  }
+}

@@ -64,6 +64,15 @@ final class AppModel: ObservableObject {
     }
     /// Place and date of the entry made by the last result (nil: did not make the list).
     @Published private(set) var lastEntry: (place: Int, date: Date)?
+    /// Language of all texts: the system's, German or English. Applies at once; the missions are loaded again.
+    @Published var languageChoice: LanguageChoice {
+        didSet {
+            UserDefaults.standard.set(languageChoice.rawValue, forKey: "language")
+            L10n.language = languageChoice.resolved
+            missions = []
+            loadMissionList()
+        }
+    }
     /// Music on/off and volumes, stored in the user defaults.
     @Published var sound: SoundSettings {
         didSet {
@@ -115,6 +124,10 @@ final class AppModel: ObservableObject {
     }
 
     init() {
+        let choice = ProcessInfo.processInfo.environment["ROTORWACHT_LANG"].flatMap { LanguageChoice(rawValue: $0) }
+            ?? LanguageChoice(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .system
+        languageChoice = choice
+        L10n.language = choice.resolved
         endlessScores = DebugShots.active ? EndlessScores() : EndlessScores.load(from: Self.endlessScoresURL)
         highScores = DebugShots.active ? HighScores() : HighScores.load(from: Self.highScoresURL)
         playerName = UserDefaults.standard.string(forKey: "playerName") ?? HighScores.cleanName(NSUserName())
@@ -206,8 +219,8 @@ final class AppModel: ObservableObject {
 
     func loadMission(_ id: String) -> Mission? {
         do { return try MissionLibrary.load(id) }
-        catch let e as MissionLibrary.LoadError { loadError = "Einsatzdatei nicht gefunden: \(e)"; return nil }
-        catch { loadError = "Einsatzdatei \(id) ist fehlerhaft: \(error)"; return nil }
+        catch let e as MissionLibrary.LoadError { loadError = tr("Einsatzdatei nicht gefunden: %@", "\(e)"); return nil }
+        catch { loadError = tr("Einsatzdatei %@ ist fehlerhaft: %@", id, "\(error)"); return nil }
     }
 
     /// Loads the missions for the start menu.
@@ -265,7 +278,7 @@ final class AppModel: ObservableObject {
             lastEndlessEntry = nil
             launch(m, id: m.id, practice: false, endless: true)
         } catch {
-            loadError = "Endlos-Einsatz konnte nicht erzeugt werden: \(error)"
+            loadError = tr("Endlos-Einsatz konnte nicht erzeugt werden: %@", "\(error)")
         }
     }
 

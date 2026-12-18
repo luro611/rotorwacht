@@ -7,11 +7,11 @@ public enum Difficulty: String, Codable, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .beginner: "Anfänger"
-        case .easy: "Leicht"
-        case .medium: "Mittel"
-        case .hard: "Schwer"
-        case .pro: "Profi"
+        case .beginner: tr("Anfänger")
+        case .easy: tr("Leicht")
+        case .medium: tr("Mittel")
+        case .hard: tr("Schwer")
+        case .pro: tr("Profi")
         }
     }
 

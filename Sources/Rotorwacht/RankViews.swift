@@ -9,9 +9,9 @@ struct RankBadge: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
-                Eyebrow("Rang")
+                Eyebrow(tr("Rang"))
                 Text(standing.rank.label).font(Theme.serifItalic(22)).foregroundColor(Theme.accent)
-                Text(standing.next.map { "noch \(standing.missing) Punkte bis \($0.label)" } ?? "höchster Rang erreicht")
+                Text(standing.next.map { tr("noch %d Punkte bis %@", standing.missing, $0.label) } ?? tr("höchster Rang erreicht"))
                     .font(Theme.mono(11)).foregroundColor(Theme.muted)
             }
             HStack(spacing: 3) {
@@ -21,7 +21,7 @@ struct RankBadge: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rang \(standing.rank.label), \(standing.points) Punkte")
+        .accessibilityLabel(tr("Rang %@, %d Punkte", standing.rank.label, standing.points))
     }
 
     private func segment(_ r: Rank) -> some View {
@@ -41,17 +41,17 @@ struct VariationSettingsView: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 18) {
-                Eyebrow("Durchläufe")
-                Button("Wechselnd") { model.varyRuns = true }
+                Eyebrow(tr("Durchläufe"))
+                Button(tr("Wechselnd")) { model.varyRuns = true }
                     .buttonStyle(LevelButtonStyle(selected: model.varyRuns))
-                    .accessibilityLabel("Tageszeit und Wetter wechseln")
-                Button("Wie geschrieben") { model.varyRuns = false }
+                    .accessibilityLabel(tr("Tageszeit und Wetter wechseln"))
+                Button(tr("Wie geschrieben")) { model.varyRuns = false }
                     .buttonStyle(LevelButtonStyle(selected: !model.varyRuns))
-                    .accessibilityLabel("Tageszeit und Wetter fest")
+                    .accessibilityLabel(tr("Tageszeit und Wetter fest"))
             }
             Text(model.varyRuns
-                 ? "Wechselnd: Tageszeit und Wetter wählt jeder Durchlauf neu, innerhalb der Grenzen des Einsatzes. Die Bestenliste zeigt, wie geflogen wurde."
-                 : "Wie geschrieben: jeder Einsatz immer mit demselben Himmel und Wetter. Gilt ab dem nächsten Einsatz.")
+                 ? tr("Wechselnd: Tageszeit und Wetter wählt jeder Durchlauf neu, innerhalb der Grenzen des Einsatzes. Die Bestenliste zeigt, wie geflogen wurde.")
+                 : tr("Wie geschrieben: jeder Einsatz immer mit demselben Himmel und Wetter. Gilt ab dem nächsten Einsatz."))
                 .font(Theme.text(11)).foregroundColor(Theme.muted)
         }
     }

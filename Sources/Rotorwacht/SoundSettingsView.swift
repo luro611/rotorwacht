@@ -7,16 +7,21 @@ struct SoundSettingsView: View {
 
     var body: some View {
         HStack(spacing: 18) {
-            Eyebrow("Ton")
-            Button(model.sound.musicOn ? "Musik an" : "Musik aus") { model.sound.musicOn.toggle() }
+            Eyebrow(tr("Ton"))
+            Button(model.sound.musicOn ? tr("Musik an") : tr("Musik aus")) { model.sound.musicOn.toggle() }
                 .buttonStyle(LevelButtonStyle(selected: model.sound.musicOn))
-                .accessibilityLabel("Musik ein- oder ausschalten")
-            slider("Musik", value: $model.sound.musicVolume).opacity(model.sound.musicOn ? 1 : 0.4)
-            slider("Effekte", value: $model.sound.effectsVolume)
-            Button(model.sound.radioOn ? "Funk an" : "Funk aus") { model.sound.radioOn.toggle() }
+                .accessibilityLabel(tr("Musik ein- oder ausschalten"))
+            slider(tr("Musik"), value: $model.sound.musicVolume).opacity(model.sound.musicOn ? 1 : 0.4)
+            slider(tr("Effekte"), value: $model.sound.effectsVolume)
+            Button(model.sound.radioOn ? tr("Funk an") : tr("Funk aus")) { model.sound.radioOn.toggle() }
                 .buttonStyle(LevelButtonStyle(selected: model.sound.radioOn))
-                .accessibilityLabel("Funkmeldungen ein- oder ausschalten")
-            slider("Funk", value: $model.sound.radioVolume).opacity(model.sound.radioOn ? 1 : 0.4)
+                .accessibilityLabel(tr("Funkmeldungen ein- oder ausschalten"))
+            slider(tr("Funk"), value: $model.sound.radioVolume).opacity(model.sound.radioOn ? 1 : 0.4)
+            if L10n.language == .de {
+                Button(model.sound.radioTranslate ? tr("Funk übersetzen") : tr("Funk nicht übersetzen")) { model.sound.radioTranslate.toggle() }
+                    .buttonStyle(LevelButtonStyle(selected: model.sound.radioTranslate))
+                    .accessibilityLabel(tr("Deutsche Übersetzung unter dem Funk ein- oder ausschalten"))
+            }
         }
     }
 
@@ -24,7 +29,7 @@ struct SoundSettingsView: View {
         HStack(spacing: 8) {
             Text(title).font(Theme.text(12)).foregroundColor(Theme.muted)
             Slider(value: value, in: 0...1).tint(Theme.accent).frame(width: 110)
-                .accessibilityLabel("Lautstärke \(title)")
+                .accessibilityLabel(tr("Lautstärke %@", title))
         }
     }
 }

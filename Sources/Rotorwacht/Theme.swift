@@ -62,8 +62,8 @@ struct Wordmark: View {
     var size: CGFloat = 22
     var body: some View {
         Link(destination: URL(string: "https://lurohome.de")!) {
-            (Text("lu").font(Theme.serif(size)).foregroundColor(Theme.ink)
-             + Text("ro").font(Theme.serifItalic(size)).foregroundColor(Theme.accent))
+            (Text(verbatim: "lu").font(Theme.serif(size)).foregroundColor(Theme.ink)
+             + Text(verbatim: "ro").font(Theme.serifItalic(size)).foregroundColor(Theme.accent))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("luro · lurohome.de")

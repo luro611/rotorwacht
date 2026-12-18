@@ -56,6 +56,8 @@ struct HUDSnapshot: Equatable {
     var messages: [String] = []
     /// Radio message on screen (nil when none) and a running number to tell two messages apart.
     var radio: String?
+    /// The German version of the radio message, shown small under it in the German version.
+    var radioTranslation: String?
     var objective: ObjectiveLine?
     var radioID = 0
     var crashed = false

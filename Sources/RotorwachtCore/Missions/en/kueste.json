@@ -1,0 +1,12 @@
+{
+  "title": "Stormy Night on the Coast",
+  "tagline": "Night and Thunderstorm",
+  "summary": "Night, storm and lightning: your searchlight is the only light. Red beams announce every flash.",
+  "briefing": "A storm has hit the coast. It is night, and only your searchlight lights the way. People are waiting on cliffs, on a boat and at the lighthouse. Thunderstorm cells move over the sea: a red beam announces each lightning strike just before it hits, so veer aside. The waves are high, so don't fly too low over the water.",
+  "rescuePoints": {
+    "klippe1": "North Cliff",
+    "klippe2": "Gull Rock",
+    "boot": "Fishing Cutter",
+    "turm": "Lighthouse"
+  }
+}

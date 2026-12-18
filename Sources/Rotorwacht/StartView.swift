@@ -65,28 +65,28 @@ struct StartView: View {
             Spacer(minLength: 8)
             VStack(spacing: 12) {
                 Siegel(size: 52)
-                Eyebrow("Rettungsstaffel · Version \(appVersion)")
+                Eyebrow(tr("Rettungsstaffel · Version %@", appVersion))
                 AccentTitle(plain: "Rotor", accent: "wacht", size: 42)
                 RankBadge(standing: model.standing)
             }
 
             HStack(spacing: 10) {
-                Eyebrow("Stufe")
+                Eyebrow(tr("Stufe"))
                 ForEach(Array(Difficulty.allCases.enumerated()), id: \.element) { i, level in
                     Button(level.label) { model.difficulty = level }
                         .buttonStyle(LevelButtonStyle(selected: model.difficulty == level,
                                                       focused: padFocused(row: 0, col: i)))
                 }
-                Button("Bestenliste") { model.showScores = true }
+                Button(tr("Bestenliste")) { model.showScores = true }
                     .buttonStyle(LevelButtonStyle(selected: false))
                     .padding(.leading, 14)
-                    .accessibilityLabel("Bestenliste anzeigen")
-                Button("Üben") { model.showPractice = true }
+                    .accessibilityLabel(tr("Bestenliste anzeigen"))
+                Button(tr("Üben")) { model.showPractice = true }
                     .buttonStyle(LevelButtonStyle(selected: false))
-                    .accessibilityLabel("Übungsmodus")
-                Button("Endlos") { model.showEndless = true }
+                    .accessibilityLabel(tr("Übungsmodus"))
+                Button(tr("Endlos")) { model.showEndless = true }
                     .buttonStyle(LevelButtonStyle(selected: false))
-                    .accessibilityLabel("Endlosmodus")
+                    .accessibilityLabel(tr("Endlosmodus"))
             }
             .padding(.top, 16)
             .id("levels")
@@ -100,9 +100,9 @@ struct StartView: View {
             .padding(.top, 14)
 
             HStack(spacing: 28) {
-                key("← → ↑ ↓", "Fliegen")
-                key("Esc", "Pause")
-                key("Leertaste", "Löschwasser")
+                key("← → ↑ ↓", tr("Fliegen"))
+                key("Esc", tr("Pause"))
+                key(tr("Leertaste"), tr("Löschwasser"))
             }
             .padding(.top, 14)
             controllerHint.padding(.top, 8)
@@ -127,9 +127,9 @@ struct StartView: View {
     private var controllerHint: some View {
         Group {
             if let n = model.controllerName {
-                Text("Controller verbunden: \(n) · Stick oder Steuerkreuz wählen und fliegen · A bestätigen, Löschwasser · Start Pause")
+                Text(tr("Controller verbunden: %@ · Stick oder Steuerkreuz wählen und fliegen · A bestätigen, Löschwasser · Start Pause", n))
             } else {
-                Text("Kein Controller verbunden. Optional: Xbox, PlayStation oder MFi per Bluetooth oder Kabel anschließen.")
+                Text(tr("Kein Controller verbunden. Optional: Xbox, PlayStation oder MFi per Bluetooth oder Kabel anschließen."))
             }
         }
         .font(Theme.mono(11)).foregroundColor(Theme.muted)
@@ -141,7 +141,7 @@ struct StartView: View {
         let open = model.isUnlocked(m.id)
         let best = model.best(m.id)
         return VStack(alignment: .leading, spacing: 6) {
-            Eyebrow("Einsatz \(m.number ?? 1) · \(m.tagline ?? "")")
+            Eyebrow(tr("Einsatz %d · %@", m.number ?? 1, m.tagline ?? ""))
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             AccentTitle(plain: plain, accent: accent, size: 20)
                 .lineLimit(2).minimumScaleFactor(0.8)
@@ -152,12 +152,12 @@ struct StartView: View {
             Spacer(minLength: 0)
             HStack {
                 if open {
-                    Button("Starten") { model.startMission(m.id) }
+                    Button(tr("Starten")) { model.startMission(m.id) }
                         .buttonStyle(PrimaryButtonStyle())
                         .modifier(DefaultActionIf(first))
 
                 } else {
-                    Text("Gesperrt · schaffe zuerst Einsatz \((m.number ?? 2) - 1)")
+                    Text(tr("Gesperrt · schaffe zuerst Einsatz %d", (m.number ?? 2) - 1))
                         .font(Theme.mono(10)).foregroundColor(Theme.muted)
                 }
                 Spacer()
@@ -193,10 +193,11 @@ struct StartView: View {
             FlightSettingsView().padding(.bottom, 4)
             EffectSettingsView().padding(.bottom, 4)
             VariationSettingsView().padding(.bottom, 4)
+            LanguageSettingsView().padding(.bottom, 4)
             UpdateSettingsView().padding(.bottom, 4)
             Rectangle().fill(Theme.line).frame(height: 1)
             HStack {
-                Text("Eigenes Spiel, nur für den privaten Gebrauch.").font(Theme.mono(11)).foregroundColor(Theme.muted)
+                Text(tr("Eigenes Spiel, nur für den privaten Gebrauch.")).font(Theme.mono(11)).foregroundColor(Theme.muted)
                 Spacer()
                 Wordmark(size: 22)
             }

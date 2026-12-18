@@ -1,0 +1,19 @@
+{
+  "title": "Wildfire on the Slope",
+  "tagline": "Learning to Fight Fire",
+  "summary": "The fire runs uphill toward cabins and towers. Fill the tank low over the lake, extinguish with the space bar and hold the flames back. Smoke cuts visibility.",
+  "briefing": "The forest on the slope is burning, and the wind drives the fire uphill toward cabins, towers and clearings where people are waiting. Fill the tank by flying low over lake and river, and hold the space bar to drop water. Wet ground does not burn: a strip of water in front of the flames stops them. Smoke cuts visibility, heat wears down durability.",
+  "lakes": [
+    "Mountain Lake",
+    "Reservoir"
+  ],
+  "rescuePoints": {
+    "huette": "Mountain Cabin",
+    "turm": "Lookout Tower",
+    "forst": "Forester's House",
+    "lichtung": "Clearing",
+    "alm": "Alpine Hut",
+    "zelt": "Campsite",
+    "hochsitz": "Hunting Stand"
+  }
+}

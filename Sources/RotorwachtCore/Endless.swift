@@ -268,7 +268,7 @@ public enum EndlessGenerator {
         }
         m.helicopters = max(1, helicopters)
         m.number = stage
-        m.tagline = "Endlos · Stufe \(stage)"
+        m.tagline = tr("Endlos · Stufe %d", stage)
         m.summary = nil
         try m.validate()
         return (m, applied)

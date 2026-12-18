@@ -44,10 +44,10 @@ public struct RunLook: Equatable, Sendable {
     /// "Nacht, Regen" etc.; empty when nothing was drawn.
     public var label: String {
         guard varied else { return "" }
-        var parts = [night ? "Nacht" : "Tag"]
-        if rain { parts.append("Regen") }
-        if fog { parts.append("Nebel") }
-        if gust { parts.append("Böen") }
+        var parts = [night ? tr("Nacht") : tr("Tag")]
+        if rain { parts.append(tr("Regen")) }
+        if fog { parts.append(tr("Nebel")) }
+        if gust { parts.append(tr("Böen")) }
         return parts.joined(separator: ", ")
     }
 }

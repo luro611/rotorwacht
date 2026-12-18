@@ -1,0 +1,15 @@
+{
+  "title": "Earthquake in the Old Town",
+  "tagline": "Narrow Alleys",
+  "summary": "Tight squares between tall buildings. Aftershocks drop debris and block landing spots. A viaduct in front of the base: fly under it for bonus points.",
+  "briefing": "After the earthquake, people are stranded on squares between narrow rows of houses and on rooftops. The landing spots are tight, so descend straight down. Aftershocks announce themselves with a rumble, then debris falls: a square it hits is blocked for a while until the rubble is cleared. Pick up others in the meantime.",
+  "rescuePoints": {
+    "platz1": "Market Square",
+    "dach1": "Town Hall Roof",
+    "gasse1": "Dyers Lane",
+    "dach2": "Guildhall",
+    "platz2": "Church Square",
+    "dach3": "Merchant House",
+    "gasse2": "Smiths Lane"
+  }
+}

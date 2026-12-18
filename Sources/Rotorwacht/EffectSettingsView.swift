@@ -8,17 +8,17 @@ struct EffectSettingsView: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 18) {
-                Eyebrow("Effekte")
-                Button("Hoch") { model.effects.level = .high }
+                Eyebrow(tr("Effekte"))
+                Button(tr("Hoch")) { model.effects.level = .high }
                     .buttonStyle(LevelButtonStyle(selected: model.effects.level == .high))
-                    .accessibilityLabel("Effektstufe hoch")
-                Button("Niedrig") { model.effects.level = .low }
+                    .accessibilityLabel(tr("Effektstufe hoch"))
+                Button(tr("Niedrig")) { model.effects.level = .low }
                     .buttonStyle(LevelButtonStyle(selected: model.effects.level == .low))
-                    .accessibilityLabel("Effektstufe niedrig")
+                    .accessibilityLabel(tr("Effektstufe niedrig"))
             }
             Text(model.effects.level == .high
-                 ? "Hoch: Feuerschein, Funken, weicher Rotor, Scheinwerferkegel, Dampf und Gischt. Gilt ab dem nächsten Einsatz."
-                 : "Niedrig: nur das Nötigste, schont ältere Macs. Gilt ab dem nächsten Einsatz.")
+                 ? tr("Hoch: Feuerschein, Funken, weicher Rotor, Scheinwerferkegel, Dampf und Gischt. Gilt ab dem nächsten Einsatz.")
+                 : tr("Niedrig: nur das Nötigste, schont ältere Macs. Gilt ab dem nächsten Einsatz."))
                 .font(Theme.text(11)).foregroundColor(Theme.muted)
         }
     }

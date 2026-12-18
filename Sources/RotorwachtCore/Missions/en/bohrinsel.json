@@ -1,0 +1,13 @@
+{
+  "title": "Oil Rig in the Storm",
+  "tagline": "Fire at Sea",
+  "summary": "Fire on the oil rig in a storm. Ship and life raft sway, and at the crane mast only the winch helps.",
+  "briefing": "Two offshore platforms are on fire off the coast, in the middle of a storm. Fill the tank low over the sea and keep the flames away from those waiting. Supply ship and life raft rise and fall with the waves: set down gently, and the helicopter moves along. Nobody can land at the crane mast; the winch pulls people up there. Lightning announces itself with a red beam.",
+  "rescuePoints": {
+    "west": "West Platform",
+    "schiff": "Supply Ship",
+    "bohrdeck": "Drill Deck",
+    "kranmast": "Crane Mast",
+    "floss": "Life Raft"
+  }
+}

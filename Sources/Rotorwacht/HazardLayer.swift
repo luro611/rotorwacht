@@ -282,7 +282,7 @@ final class HazardLayer: SKNode {
         crackShape.isHidden = nearest == nil
         crustLabel.isHidden = nearest == nil
         if let n = nearest {
-            crustLabel.text = "fest \(Int(n.left.rounded(.up))) s"
+            crustLabel.text = tr("fest %d s", Int(n.left.rounded(.up)))
             crustLabel.position = CGPoint(x: n.x, y: mission.surfaceHeight(at: n.x) + 64)
         }
     }

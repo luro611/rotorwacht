@@ -11,7 +11,7 @@ struct GameView: View {
                 SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
                     .ignoresSafeArea()
             }
-            HUDView(hud: model.hud)
+            HUDView(hud: model.hud, translate: model.sound.radioTranslate)
                 .allowsHitTesting(false)
             if model.paused { PauseOverlay() }
             if model.screen == .result, let r = model.result { ResultOverlay(result: r, mission: model.mission) }
@@ -55,6 +55,8 @@ private struct Stat: View {
 
 struct HUDView: View {
     let hud: HUDSnapshot
+    /// Show the German version under radio messages (German interface and the setting on).
+    var translate = false
 
     private func time(_ s: Double) -> String {
         if s > 50_000 { return "∞" }
@@ -67,37 +69,37 @@ struct HUDView: View {
             HStack(alignment: .top, spacing: 18) {
                 panel {
                     VStack(alignment: .leading, spacing: 10) {
-                        Bar(label: "Treibstoff", value: hud.fuel)
-                        Bar(label: "Haltbarkeit", value: hud.durability)
-                        Bar(label: hud.filling ? "Wasser · füllt" : "Wasser", value: hud.water, warnBelow: 0.12, tint: Theme.ink)
-                        if hud.ice >= 0 { Bar(label: "Eis", value: hud.ice, warnBelow: 0, tint: hud.ice > 0.5 ? Theme.accentStrong : Theme.muted) }
-                        if hud.swelter >= 0 { Bar(label: "Hitze", value: hud.swelter, warnBelow: 0, tint: Theme.accentStrong) }
+                        Bar(label: tr("Treibstoff"), value: hud.fuel)
+                        Bar(label: tr("Haltbarkeit"), value: hud.durability)
+                        Bar(label: hud.filling ? tr("Wasser · füllt") : tr("Wasser"), value: hud.water, warnBelow: 0.12, tint: Theme.ink)
+                        if hud.ice >= 0 { Bar(label: tr("Eis"), value: hud.ice, warnBelow: 0, tint: hud.ice > 0.5 ? Theme.accentStrong : Theme.muted) }
+                        if hud.swelter >= 0 { Bar(label: tr("Hitze"), value: hud.swelter, warnBelow: 0, tint: Theme.accentStrong) }
                     }
                 }
                 panel {
                     HStack(spacing: 18) {
-                        Stat(label: hud.combo >= 2 ? "Punkte · Kombo ×\(hud.combo)" : "Punkte", value: "\(hud.score)")
-                        Stat(label: "An Bord", value: "\(hud.aboard)/\(hud.capacity)")
-                        Stat(label: "Hubschrauber", value: hud.helicoptersTotal < 0 ? "∞" : "\(hud.helicoptersLeft)/\(hud.helicoptersTotal)")
+                        Stat(label: hud.combo >= 2 ? tr("Punkte · Kombo ×%d", hud.combo) : tr("Punkte"), value: "\(hud.score)")
+                        Stat(label: tr("An Bord"), value: "\(hud.aboard)/\(hud.capacity)")
+                        Stat(label: tr("Hubschrauber"), value: hud.helicoptersTotal < 0 ? "∞" : "\(hud.helicoptersLeft)/\(hud.helicoptersTotal)")
                     }
                 }
                 Spacer(minLength: 8)
                 panel {
                     HStack(spacing: 18) {
-                        Stat(label: "Gerettet", value: "\(hud.rescued)/\(hud.total)", alignment: .trailing)
-                        Stat(label: "Zeit", value: time(hud.timeLeft), alignment: .trailing)
+                        Stat(label: tr("Gerettet"), value: "\(hud.rescued)/\(hud.total)", alignment: .trailing)
+                        Stat(label: tr("Zeit"), value: time(hud.timeLeft), alignment: .trailing)
                     }
                 }
             }
             MiniMap(hud: hud).padding(.top, 10)
             if let o = hud.objective { ObjectiveStrip(line: o).padding(.top, 6) }
             if let text = hud.radio {
-                RadioStrip(text: text, id: hud.radioID).padding(.top, 8)
+                RadioStrip(text: text, translation: translate && L10n.language == .de ? hud.radioTranslation : nil, id: hud.radioID).padding(.top, 8)
             }
             Spacer()
             if hud.winch >= 0 {
                 VStack(spacing: 4) {
-                    Bar(label: hud.winchSteady ? "Seilwinde · ruhig halten" : "Seilwinde · zu unruhig", value: hud.winch, warnBelow: 0, tint: hud.winchSteady ? Theme.accent : Theme.accentStrong)
+                    Bar(label: hud.winchSteady ? tr("Seilwinde · ruhig halten") : tr("Seilwinde · zu unruhig"), value: hud.winch, warnBelow: 0, tint: hud.winchSteady ? Theme.accent : Theme.accentStrong)
                 }
                 .padding(.bottom, 8)
             }
@@ -127,7 +129,7 @@ struct ObjectiveStrip: View {
     let line: ObjectiveLine
     var body: some View {
         HStack(spacing: 10) {
-            Text("ZIEL").font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
+            Text(tr("ZIEL")).font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
             Text(line.text).font(Theme.textMedium(13)).foregroundColor(Theme.ink).lineLimit(1)
             if line.progress >= 0 {
                 ZStack(alignment: .leading) {
@@ -191,20 +193,20 @@ struct PauseOverlay: View {
         ZStack {
             Color.black.opacity(0.35)
             VStack(alignment: .leading, spacing: 14) {
-                Eyebrow("Pause")
-                AccentTitle(plain: "Kurz ", accent: "durchatmen", size: 40)
+                Eyebrow(tr("Pause"))
+                AccentTitle(plain: tr("Kurz "), accent: tr("durchatmen"), size: 40)
                 HStack(spacing: 10) {
-                    Button("Weiter") { model.setPaused(false) }
+                    Button(tr("Weiter")) { model.setPaused(false) }
                         .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                         .modifier(PadFocusRing(on: model.controllerName != nil && model.overlayFocus == 0))
-                    Button("Einsatz abbrechen") { model.backToStart() }
+                    Button(tr("Einsatz abbrechen")) { model.backToStart() }
                         .buttonStyle(QuietButtonStyle())
                         .modifier(PadFocusRing(on: model.controllerName != nil && model.overlayFocus == 1))
                 }
-                Text(model.controllerName != nil ? "Esc oder Start setzt den Einsatz fort, A bestätigt." : "Esc setzt den Einsatz fort.")
+                Text(model.controllerName != nil ? tr("Esc oder Start setzt den Einsatz fort, A bestätigt.") : tr("Esc setzt den Einsatz fort."))
                     .font(Theme.mono(11)).foregroundColor(Theme.muted)
                 if model.controllerLost {
-                    Text("Controller getrennt. Wieder anschließen oder mit der Tastatur weiterfliegen.")
+                    Text(tr("Controller getrennt. Wieder anschließen oder mit der Tastatur weiterfliegen."))
                         .font(Theme.mono(11)).foregroundColor(Theme.accentStrong)
                 }
                 SoundSettingsView()
@@ -225,19 +227,19 @@ struct ResultOverlay: View {
     private var lostLabel: String? {
         switch mission?.hazard {
         case "fire": return nil
-        case "volcano": return "Von der Lava erreicht"
-        case "avalanche": return "Von Lawinen erfasst"
-        case "surge": return "Von der Flutwelle erreicht"
+        case "volcano": return tr("Von der Lava erreicht")
+        case "avalanche": return tr("Von Lawinen erfasst")
+        case "surge": return tr("Von der Flutwelle erreicht")
         case "storm", "quake", "rig", "blizzard", "sandstorm", "quarry": return nil
-        default: return "Vom Wasser erreicht"
+        default: return tr("Vom Wasser erreicht")
         }
     }
 
     private var headline: (String, String) {
         switch result.outcome {
-        case .completed: return ("Einsatz ", "geschafft")
-        case .timeUp: return ("Die Zeit ist ", "abgelaufen")
-        case .failed: return ("Alle Hubschrauber ", "verloren")
+        case .completed: return (tr("Einsatz "), tr("geschafft"))
+        case .timeUp: return (tr("Die Zeit ist "), tr("abgelaufen"))
+        case .failed: return (tr("Alle Hubschrauber "), tr("verloren"))
         }
     }
 
@@ -257,46 +259,46 @@ struct ResultOverlay: View {
             HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 if let run = model.endless {
-                    Eyebrow("Endlos · Stufe \(mission?.number ?? run.stage) · \(mission?.title ?? "")")
-                    AccentTitle(plain: run.isOver ? "Der Lauf ist " : "Stufe ", accent: run.isOver ? "zu Ende" : "geschafft", size: 44)
+                    Eyebrow(tr("Endlos · Stufe %d · %@", mission?.number ?? run.stage, mission?.title ?? ""))
+                    AccentTitle(plain: run.isOver ? tr("Der Lauf ist ") : tr("Stufe "), accent: run.isOver ? tr("zu Ende") : tr("geschafft"), size: 44)
                 } else {
-                    Eyebrow("Einsatz \(mission?.number ?? 1) · \(mission?.title ?? "Hochwasser im Flusstal") · \(model.playedLevel.label)\(model.playedLook.label.isEmpty ? "" : " · " + model.playedLook.label)")
+                    Eyebrow(tr("Einsatz %d · %@ · %@%@", mission?.number ?? 1, mission?.title ?? tr("Hochwasser im Flusstal"), model.playedLevel.label, model.playedLook.label.isEmpty ? "" : " · " + model.playedLook.label))
                     AccentTitle(plain: headline.0, accent: headline.1, size: 44)
                 }
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { i in
                         Text("★").font(.system(size: 26)).foregroundColor(i < result.stars ? Theme.accent : Theme.line)
                     }
-                    Text("\(result.score) Punkte").font(Theme.mono(13)).foregroundColor(Theme.muted).padding(.leading, 10)
+                    Text(tr("%d Punkte", result.score)).font(Theme.mono(13)).foregroundColor(Theme.muted).padding(.leading, 10)
                 }
                 VStack(spacing: 0) {
-                    row("Gerettet", "\(result.rescued) von \(result.total)")
+                    row(tr("Gerettet"), tr("%d von %d", result.rescued, result.total))
                     if let l = lostLabel { row(l, "\(result.lost)") }
-                    row(fireMission ? "Vom Feuer verletzt oder nicht abgeholt" : "Verletzt oder nicht abgeholt", "\(result.injured + (lostLabel == nil && !fireMission ? result.lost : 0))")
-                    row("Hubschrauber verloren", "\(result.helicoptersLost)")
+                    row(fireMission ? tr("Vom Feuer verletzt oder nicht abgeholt") : tr("Verletzt oder nicht abgeholt"), "\(result.injured + (lostLabel == nil && !fireMission ? result.lost : 0))")
+                    row(tr("Hubschrauber verloren"), "\(result.helicoptersLost)")
                     if result.timeBonus + result.comboBonus + result.flightBonus + result.bridgeBonus + result.landingBonus + result.objectiveBonus > 0 {
-                        row("Bonus Zeit", "+\(result.timeBonus)")
-                        row("Bonus Kombo (längste Serie ×\(result.bestCombo))", "+\(result.comboBonus)")
-                        if result.flightBonus > 0 { row("Bonus Flüge", "+\(result.flightBonus)") }
-                        if result.bridgeBonus > 0 { row("Bonus Brücken", "+\(result.bridgeBonus)") }
-                        if result.landingBonus > 0 { row("Bonus sanfte Landungen", "+\(result.landingBonus)") }
-                        if result.objectiveBonus > 0 { row("Bonus Ziele", "+\(result.objectiveBonus)") }
+                        row(tr("Bonus Zeit"), "+\(result.timeBonus)")
+                        row(tr("Bonus Kombo (längste Serie ×%d)", result.bestCombo), "+\(result.comboBonus)")
+                        if result.flightBonus > 0 { row(tr("Bonus Flüge"), "+\(result.flightBonus)") }
+                        if result.bridgeBonus > 0 { row(tr("Bonus Brücken"), "+\(result.bridgeBonus)") }
+                        if result.landingBonus > 0 { row(tr("Bonus sanfte Landungen"), "+\(result.landingBonus)") }
+                        if result.objectiveBonus > 0 { row(tr("Bonus Ziele"), "+\(result.objectiveBonus)") }
                     }
-                    row("Zeit", String(format: "%d:%02d", Int(result.timeUsed) / 60, Int(result.timeUsed) % 60))
-                    if model.endless == nil { row("Rang", model.standing.rank.label) }
+                    row(tr("Zeit"), String(format: "%d:%02d", Int(result.timeUsed) / 60, Int(result.timeUsed) % 60))
+                    if model.endless == nil { row(tr("Rang"), model.standing.rank.label) }
                 }
                 .padding(.top, 4)
                 if model.endless == nil, let up = model.promotion {
                     HStack(spacing: 8) {
-                        Text("BEFÖRDERT").font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
-                        Text("zum \(up.label)").font(Theme.serifItalic(22)).foregroundColor(Theme.accent)
+                        Text(tr("BEFÖRDERT")).font(Theme.mono(10)).foregroundColor(Theme.accentStrong)
+                        Text(tr("zum %@", up.label)).font(Theme.serifItalic(22)).foregroundColor(Theme.accent)
                     }
                 }
                 HStack(spacing: 10) {
-                    Button(model.endless == nil ? "Noch einmal" : (model.endless?.isOver == true ? "Neuer Lauf" : "Nächster Einsatz")) { model.playAgain() }
+                    Button(model.endless == nil ? tr("Noch einmal") : (model.endless?.isOver == true ? tr("Neuer Lauf") : tr("Nächster Einsatz"))) { model.playAgain() }
                         .buttonStyle(PrimaryButtonStyle()).modifier(DefaultActionIf((model.lastEntry == nil && model.lastEndlessEntry == nil) || model.nameConfirmed))
                         .modifier(PadFocusRing(on: model.controllerName != nil && model.overlayFocus == 0))
-                    Button("Zum Start") { model.backToStart() }
+                    Button(tr("Zum Start")) { model.backToStart() }
                         .buttonStyle(QuietButtonStyle())
                         .modifier(PadFocusRing(on: model.controllerName != nil && model.overlayFocus == 1))
                 }
@@ -308,11 +310,11 @@ struct ResultOverlay: View {
                 if let run = model.endless {
                     EndlessSidePanel(run: run, next: model.endlessNext)
                 } else {
-                Eyebrow("Bestenliste · \(model.playedLevel.label)")
+                Eyebrow(tr("Bestenliste · %@", model.playedLevel.label))
                 ScoreListView(entries: model.scores(model.missionID, model.playedLevel), highlight: model.lastEntry, compact: true)
                 }
                 if model.lastEntry != nil || model.lastEndlessEntry != nil {
-                    Text("Neuer Eintrag: Platz \(((model.lastEntry?.place ?? model.lastEndlessEntry?.place) ?? 0) + 1)").font(Theme.mono(11)).foregroundColor(Theme.accentStrong)
+                    Text(tr("Neuer Eintrag: Platz %d", ((model.lastEntry?.place ?? model.lastEndlessEntry?.place) ?? 0) + 1)).font(Theme.mono(11)).foregroundColor(Theme.accentStrong)
                     if !model.nameConfirmed { NameField() }
                 }
                 Spacer(minLength: 0)
@@ -339,13 +341,21 @@ struct PadFocusRing: ViewModifier {
 /// A radio message: small mono "Funk" label and the text, thin hairline frame like the other panels.
 struct RadioStrip: View {
     let text: String
+    /// German version, shown small under the English text (nil: not shown).
+    var translation: String? = nil
     let id: Int
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("FUNK").font(Theme.mono(11)).tracking(1.6).foregroundColor(Theme.accent)
-            Text(text).font(Theme.textMedium(14)).foregroundColor(Theme.ink)
-                .lineLimit(2).multilineTextAlignment(.leading)
+            Text(tr("FUNK")).font(Theme.mono(11)).tracking(1.6).foregroundColor(Theme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text).font(Theme.textMedium(14)).foregroundColor(Theme.ink)
+                    .lineLimit(2).multilineTextAlignment(.leading)
+                if let translation, !translation.isEmpty {
+                    Text(translation).font(Theme.text(11)).foregroundColor(Theme.muted)
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                }
+            }
         }
         .frame(maxWidth: 460)
         .padding(.horizontal, 14).padding(.vertical, 7)
@@ -355,6 +365,6 @@ struct RadioStrip: View {
         .transition(.opacity)
         .animation(.easeOut(duration: 0.2), value: id)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Funk: \(text)")
+        .accessibilityLabel(tr("Funk: %@", text))
     }
 }

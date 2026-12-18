@@ -1,0 +1,16 @@
+{
+  "title": "Volcanic Eruption on the Island",
+  "tagline": "Ash and Lava",
+  "summary": "Ash cuts visibility, lava bombs fly in arcs, a lava flow creeps downhill and can be solidified with water. Fuel is short, a tunnel has shutters.",
+  "briefing": "The volcano has erupted. Ashfall cuts visibility, lava bombs fly in high arcs out of the crater (the trajectory is shown), and a lava flow runs down the east slope toward the settlements. Everything it reaches is lost, so pick up the highest places first. Water from the sea or the base camp (space bar) makes the lava solidify for a while: then you can fly low and land there again. Fuel is short: an outpost for refueling waits on the west side.",
+  "outposts": [
+    "West Outpost"
+  ],
+  "rescuePoints": {
+    "dorf": "Fishing Village",
+    "hafen": "Harbor",
+    "warte": "Volcano Observatory",
+    "station": "Mountain Station",
+    "siedlung": "Settlement"
+  }
+}

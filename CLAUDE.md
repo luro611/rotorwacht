@@ -32,6 +32,10 @@ Eigenes Hubschrauber-Rettungsspiel für den Mac, nur zum eigenen Gebrauch. Inspi
 - Autopilot: neue Logik nur bei `feel.thrustLag > 0` (klassisch bleibt bitgleich): `horizontalKeys` mit Vorhersage, Winde, Tore (`lead` + `commit`), Landebereich, Blitzausweichen, Fluten, Feuer mit Tankreserve. Der Endlos-Lauf prüft mit dem Flugverhalten des Spielers (`EndlessRun.feel`, `generate(…, feel:)`); klassisch gibt dieselben Seeds wie 1.0.0.
 - Entwicklungshilfe: `ROTORWACHT_FEEL=classic|refined` für `DebugShots`. `scripts/build.sh` und `pack.sh` lesen die Version nur aus Überschriften `## [x.y.z]` (nicht aus „Unreleased“).
 
+## Sprachen (seit 1.4)
+
+- Deutsch ist die Quellsprache im Code: jeder sichtbare Text als `tr("Deutscher Text")`, mit Zahlen/Namen als Format `tr("%d an Bord.", n)`; Englisch steht in `Sources/RotorwachtCore/L10nTables+*.swift`. SwiftUI-Literale (`Text("…")`, `Button("…")`) immer mit `tr`, sonst meldet `L10nTests`. Einsatztexte englisch in `Missions/en/<id>.json` (`MissionTexts`). Funk ist immer englisch (`RadioMessage(en:de:)`), deutsch nur als kleine Übersetzung. `ROTORWACHT_LANG=de|en`.
+
 ## Musik (seit 0.5.0)
 
 - Alles synthetisch, keine Tondateien. Core: `Music.swift` (Themen `MusicTheme`, Tonleitern, 8-Takt-Form, `MusicScore`), `MusicSynth.swift` (Sequenzer, Stimmen, Echo, Limiter; keine Allokation beim Rendern), `MusicMixer.swift` (Überblenden, Nutzerlautstärke, Pause), `MusicIntensity.swift` (`IntensityTracker`, `SoundSettings`). App: `MusicPlayer.swift` (eigene AVAudioEngine, getrennt von `AudioEngine` für Effekte), `SoundSettingsView.swift`. `AppModel` füttert die Intensität aus dem `HUDSnapshot`.

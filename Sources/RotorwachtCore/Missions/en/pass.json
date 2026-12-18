@@ -1,0 +1,18 @@
+{
+  "title": "Blizzard at the Pass",
+  "tagline": "Whiteout and Ice",
+  "summary": "Snowed-in cars and huts at the pass. The helicopter ices up, whiteout cuts visibility, a gallery has shutters.",
+  "briefing": "The pass is snowed in: people are waiting in cars and mountain huts. Ice builds up in flight and the helicopter gets sluggish. At the base camp or at the road maintenance depot it thaws and refuels. Whiteout cuts visibility, and in front of the base the way leads through an avalanche gallery with shutters. Midway through the mission, a second call comes in from the pass inn.",
+  "outposts": [
+    "Road Maintenance Depot"
+  ],
+  "rescuePoints": {
+    "autos1": "Cars at the Valley Head",
+    "huette1": "Hunting Lodge",
+    "autos2": "Cars at the Bend",
+    "passhaus": "Pass Inn"
+  },
+  "waves": {
+    "zweiter-ruf": "Second call. Pass Inn reports people trapped."
+  }
+}

@@ -94,7 +94,10 @@ final class GameScene: SKScene {
     private var thrustSmooth: Float = 0
     /// Radio messages (text with static) derived from the simulation events; only reads, never steers the simulation.
     private var radio = RadioDirector()
-    private var radioShown: (text: String, until: Double, id: Int)?
+    private var radioShown: (text: String, translation: String?, until: Double, id: Int)?
+    /// Names of the rescue points as radio says them (English), and the radio wording of the Einsatz texts; loaded once.
+    private lazy var radioPointNamesEN: [String] = ((try? MissionLibrary.load(mission.id, language: .en))?.rescuePoints.map(\.name)) ?? mission.rescuePoints.map(\.name)
+    private lazy var radioMissionTexts: RadioTexts = MissionLibrary.radioTexts(mission.id)
     private var radioCount = 0
     /// Radio switched off in the settings: no message, no sound.
     var radioEnabled = true
@@ -168,9 +171,9 @@ final class GameScene: SKScene {
         if let intro = introMessage() {
             say(intro, seconds: 10)
         } else if mission.isFire {
-            say("Pfeil hoch startet. Tief über dem See füllt sich der Tank, die Leertaste wirft Löschwasser ab.", seconds: 10)
+            say(tr("Pfeil hoch startet. Tief über dem See füllt sich der Tank, die Leertaste wirft Löschwasser ab."), seconds: 10)
         } else {
-            say("Pfeil hoch startet den Hubschrauber. Hole die Menschen von den Dächern.", seconds: 9)
+            say(tr("Pfeil hoch startet den Hubschrauber. Hole die Menschen von den Dächern."), seconds: 9)
         }
         audio.setBed(SoundBed.of(mission))
         audio.start()
@@ -181,15 +184,15 @@ final class GameScene: SKScene {
     /// First hint of a newer Einsatz, shown on the ground before take-off.
     private func introMessage() -> String? {
         switch mission.hazard {
-        case "rig": return "Pfeil hoch startet. Feuer an Deck: Tank tief über dem Meer füllen, Leertaste löscht. Schiff und Floß schwanken, sanft aufsetzen."
-        case "surge": return "Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten. Brücken kannst du überfliegen oder für Bonuspunkte unterfliegen."
-        case "blizzard": return "Pfeil hoch startet. Der Hubschrauber vereist im Flug: Im Lager oder am Außenposten taut er wieder auf. Die Sicht wird schlecht."
-        case "sandstorm": return "Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht."
-        case "storm": return "Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite."
-        case "quake": return "Pfeil hoch startet. Die Gassen sind eng: flieg über die Häuser und lande senkrecht auf den Plätzen."
-        case "volcano": return "Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du."
-        case "quarry": return "Pfeil hoch startet. Rote Warnzeichen zeigen fallende Brocken: Gesperrte Plätze sind kurz tabu. Auf der Abbruchkante hilft nur die Seilwinde."
-        case "avalanche": return "Pfeil hoch startet. An Felsvorsprüngen nicht landen: schwebe ruhig darüber, Pfeil runter holt das Seil näher."
+        case "rig": return tr("Pfeil hoch startet. Feuer an Deck: Tank tief über dem Meer füllen, Leertaste löscht. Schiff und Floß schwanken, sanft aufsetzen.")
+        case "surge": return tr("Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten. Brücken kannst du überfliegen oder für Bonuspunkte unterfliegen.")
+        case "blizzard": return tr("Pfeil hoch startet. Der Hubschrauber vereist im Flug: Im Lager oder am Außenposten taut er wieder auf. Die Sicht wird schlecht.")
+        case "sandstorm": return tr("Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht.")
+        case "storm": return tr("Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite.")
+        case "quake": return tr("Pfeil hoch startet. Die Gassen sind eng: flieg über die Häuser und lande senkrecht auf den Plätzen.")
+        case "volcano": return tr("Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du.")
+        case "quarry": return tr("Pfeil hoch startet. Rote Warnzeichen zeigen fallende Brocken: Gesperrte Plätze sind kurz tabu. Auf der Abbruchkante hilft nur die Seilwinde.")
+        case "avalanche": return tr("Pfeil hoch startet. An Felsvorsprüngen nicht landen: schwebe ruhig darüber, Pfeil runter holt das Seil näher.")
         default: return nil
         }
     }
@@ -198,10 +201,10 @@ final class GameScene: SKScene {
     private func passageHints() {
         for p in mission.passageList where abs(sim.heli.x - (p.x0 + p.x1) / 2) < (p.x1 - p.x0) / 2 + 520 {
             if p.isTunnel {
-                if !p.narrowList.isEmpty { sayOnce("narrow", "Engstellen im Tunnel: Felszacken, Buckel und Träger, also höher oder tiefer ausweichen.", seconds: 8) }
-                sayOnce("tunnel", "Tunnel mit Shuttern: Gelb blinkt vor dem Schließen, Rot heißt zu. Wer im Tor steckt, verliert den Hubschrauber.", seconds: 8)
+                if !p.narrowList.isEmpty { sayOnce("narrow", tr("Engstellen im Tunnel: Felszacken, Buckel und Träger, also höher oder tiefer ausweichen."), seconds: 8) }
+                sayOnce("tunnel", tr("Tunnel mit Shuttern: Gelb blinkt vor dem Schließen, Rot heißt zu. Wer im Tor steckt, verliert den Hubschrauber."), seconds: 8)
             } else {
-                sayOnce("bridge", "Brücke: Drüberfliegen geht immer. Unten durch gibt \(Scoring.bridgeBonus) Bonuspunkte.", seconds: 7)
+                sayOnce("bridge", tr("Brücke: Drüberfliegen geht immer. Unten durch gibt %d Bonuspunkte.", Scoring.bridgeBonus), seconds: 7)
             }
         }
     }
@@ -546,12 +549,16 @@ final class GameScene: SKScene {
         st.total = sim.people.count
         st.outcome = sim.result?.outcome
         let names = mission.rescuePoints.map(\.name)
-        radio.feed(events, status: st, pointName: { names.indices.contains($0) ? names[$0] : "" })
+        let namesEN = radioPointNamesEN
+        let texts = radioMissionTexts
+        radio.feed(events, status: st, pointName: { names.indices.contains($0) ? names[$0] : "" },
+                   pointNameEN: { namesEN.indices.contains($0) ? namesEN[$0] : "" },
+                   missionText: { texts.pair($0) })
         // The end of the Einsatz is said at once; the result card follows a moment later.
         let over = events.contains(.finished)
         if let m = radio.advance(dt: over ? RadioDirector.gap : dt) {
             radioCount += 1
-            radioShown = (m.text, clock + m.seconds, radioCount)
+            radioShown = (m.text, m.translation, clock + m.seconds, radioCount)
             audio.playRadio()
         }
     }
@@ -581,44 +588,44 @@ final class GameScene: SKScene {
                     audio.play(.thump(Float(min(1, v / 200)) * 0.8 + 0.2))
                     if d > 0 {
                         shake = max(shake, min(14, CGFloat(d) / 2 + 3))
-                        say("Harte Landung: \(Int(d.rounded())) % Haltbarkeit verloren.")
+                        say(tr("Harte Landung: %d %% Haltbarkeit verloren.", Int(d.rounded())))
                     }
                 case .collision(let d):
                     if d > 0.5 {
                         audio.play(.thump(0.9))
                         shake = max(shake, min(14, CGFloat(d) + 3))
-                        say("Zusammenstoß: \(Int(d.rounded())) % Haltbarkeit verloren.")
+                        say(tr("Zusammenstoß: %d %% Haltbarkeit verloren.", Int(d.rounded())))
                     }
                 case .splash(let v):
                     audio.play(.splash)
                     spawnSpray(count: Int(min(24, v / 8)), strong: true)
-                    if v > 60 { say("Im Wasser gelandet. Sofort wieder hoch!") }
+                    if v > 60 { say(tr("Im Wasser gelandet. Sofort wieder hoch!")) }
                 case .liftoff: break
                 case .outOfFuel:
                     audio.play(.alarm)
-                    say("Treibstoff leer. Notlandung!", seconds: 6)
+                    say(tr("Treibstoff leer. Notlandung!"), seconds: 6)
                 }
             case .fireStarted:
                 audio.play(.ignite)
-                let first = mission.hazard == "rig" ? "Feuer an Deck! Es läuft auf die Wartenden zu. Lösche mit der Leertaste." : "Feuer! Es läuft bergauf auf die Wartenden zu. Lösche mit der Leertaste."
-                say(fireSaid ? "Ein neues Feuer ist ausgebrochen." : first, seconds: 7)
+                let first = mission.hazard == "rig" ? tr("Feuer an Deck! Es läuft auf die Wartenden zu. Lösche mit der Leertaste.") : tr("Feuer! Es läuft bergauf auf die Wartenden zu. Lösche mit der Leertaste.")
+                say(fireSaid ? tr("Ein neues Feuer ist ausgebrochen.") : first, seconds: 7)
                 fireSaid = true
             case .fireWarning(let pi):
                 audio.play(.warn)
-                say("Feuer nähert sich: \(mission.rescuePoints[pi].name). Löschen oder abholen!", seconds: 6)
+                say(tr("Feuer nähert sich: %@. Löschen oder abholen!", mission.rescuePoints[pi].name), seconds: 6)
             case .hurtByFire(_, let pi):
                 if hurtSaid.insert(pi).inserted {
                     audio.play(.alarm)
-                    say("\(mission.rescuePoints[pi].name): Menschen vom Feuer verletzt.", seconds: 6)
+                    say(tr("%@: Menschen vom Feuer verletzt.", mission.rescuePoints[pi].name), seconds: 6)
                 }
             case .scorched:
                 shake = max(shake, 3)
-                say("Hitze! Die Haltbarkeit sinkt. Flieg höher oder lösche die Flammen.", seconds: 4)
+                say(tr("Hitze! Die Haltbarkeit sinkt. Flieg höher oder lösche die Flammen."), seconds: 4)
             case .tankFull:
                 audio.play(.ding)
-                say("Tank voll.", seconds: 2)
+                say(tr("Tank voll."), seconds: 2)
             case .tankEmpty:
-                say(mission.hazard == "rig" || mission.hazard == "volcano" ? "Tank leer. Tief über dem Meer füllen, oder im Lager." : "Tank leer. Tief über See oder Fluss füllen, oder im Lager.", seconds: 5)
+                say(mission.hazard == "rig" || mission.hazard == "volcano" ? tr("Tank leer. Tief über dem Meer füllen, oder im Lager.") : tr("Tank leer. Tief über See oder Fluss füllen, oder im Lager."), seconds: 5)
             case .boarded: audio.play(.ding)
             case .rescued: audio.play(.rescued)
             case .lost(_, let pi):
@@ -626,86 +633,86 @@ final class GameScene: SKScene {
                 audio.play(.alarm)
                 let name = mission.rescuePoints[pi].name
                 switch mission.hazard {
-                case "volcano": say("Die Lava hat \(name) erreicht. Menschen verloren.", seconds: 6)
-                case "avalanche": say("Die Lawine hat \(name) erfasst. Menschen verloren.", seconds: 6)
-                case "surge": say("Die Flutwelle hat \(name) erreicht. Menschen verloren.", seconds: 6)
-                default: say("Das Wasser hat \(name) erreicht. Menschen verloren.", seconds: 6)
+                case "volcano": say(tr("Die Lava hat %@ erreicht. Menschen verloren.", name), seconds: 6)
+                case "avalanche": say(tr("Die Lawine hat %@ erfasst. Menschen verloren.", name), seconds: 6)
+                case "surge": say(tr("Die Flutwelle hat %@ erreicht. Menschen verloren.", name), seconds: 6)
+                default: say(tr("Das Wasser hat %@ erreicht. Menschen verloren.", name), seconds: 6)
                 }
             case .floodWarning(let pi):
                 audio.play(.warn)
-                say("Wasser steigt: \(mission.rescuePoints[pi].name) bald überflutet.", seconds: 6)
+                say(tr("Wasser steigt: %@ bald überflutet.", mission.rescuePoints[pi].name), seconds: 6)
             case .cabinFull:
                 audio.play(.warn)
-                say("Kabine voll. Bringe die Menschen ins Lager rechts.", seconds: 6)
+                say(tr("Kabine voll. Bringe die Menschen ins Lager rechts."), seconds: 6)
             case .helicopterLost(let remaining):
                 audio.play(.crash)
                 shake = 18
                 spawnExplosion()
-                say(remaining > 0 ? "Hubschrauber verloren. Noch \(remaining) im Einsatz." : "Der letzte Hubschrauber ist verloren.", seconds: 6)
+                say(remaining > 0 ? tr("Hubschrauber verloren. Noch %d im Einsatz.", remaining) : tr("Der letzte Hubschrauber ist verloren."), seconds: 6)
             case .respawned:
-                say("Ersatzhubschrauber im Lager bereit.")
+                say(tr("Ersatzhubschrauber im Lager bereit."))
                 lowFuelWarned = false
             case .finished: break
             case .strikeWarning:
                 audio.play(.warn)
-                sayOnce("strike", "Blitz im Anmarsch: Verlasse den roten Kreis, bevor der Strahl einschlägt.", seconds: 7)
+                sayOnce("strike", tr("Blitz im Anmarsch: Verlasse den roten Kreis, bevor der Strahl einschlägt."), seconds: 7)
             case .lightning(_, let hit):
-                if hit { sayOnce("hit\(Int(clock))", "Blitzschlag! Die Haltbarkeit sinkt.", seconds: 4) }
+                if hit { sayOnce("hit\(Int(clock))", tr("Blitzschlag! Die Haltbarkeit sinkt."), seconds: 4) }
             case .tremor(let kind, _):
                 audio.play(.rumble)
-                if kind == "lavaBomb" { sayOnce("bombs", "Der Vulkan grollt: Lavabrocken. Achte auf die gestrichelten Flugbahnen.", seconds: 7) }
-                else { say("Nachbeben! Trümmer fallen gleich: Weg von den Plätzen.", seconds: 5) }
+                if kind == "lavaBomb" { sayOnce("bombs", tr("Der Vulkan grollt: Lavabrocken. Achte auf die gestrichelten Flugbahnen."), seconds: 7) }
+                else { say(tr("Nachbeben! Trümmer fallen gleich: Weg von den Plätzen."), seconds: 5) }
             case .objectLaunched(let kind):
                 if kind == "lavaBomb" { audio.play(.pop) }
             case .impact(let kind, _, let blocked):
                 audio.play(kind == "lavaBomb" ? .ignite : .thump(0.5))
                 if let pi = blocked {
-                    say(kind == "lavaBomb" ? "Lavabrocken versperrt \(mission.rescuePoints[pi].name)." : "\(mission.rescuePoints[pi].name): Landeplatz von Trümmern blockiert.", seconds: 6)
+                    say(kind == "lavaBomb" ? tr("Lavabrocken versperrt %@.", mission.rescuePoints[pi].name) : tr("%@: Landeplatz von Trümmern blockiert.", mission.rescuePoints[pi].name), seconds: 6)
                 }
             case .struckByObject(let kind, let d):
                 if kind != "lightning" { audio.play(.thump(0.9)) }
                 shake = max(shake, min(16, CGFloat(d) / 1.5 + 4))
-                if kind != "lightning" { say("Getroffen! \(Int(d.rounded())) % Haltbarkeit verloren.", seconds: 4) }
+                if kind != "lightning" { say(tr("Getroffen! %d %% Haltbarkeit verloren.", Int(d.rounded())), seconds: 4) }
             case .padBlocked: break
             case .padCleared(let pi):
-                say("\(mission.rescuePoints[pi].name) ist wieder frei.", seconds: 4)
+                say(tr("%@ ist wieder frei.", mission.rescuePoints[pi].name), seconds: 4)
             case .flowStarted(let fi):
                 audio.play(.rumble)
-                if mission.flowList[fi].kind == "avalanche" { say("Eine Lawine geht ab!", seconds: 4) }
-                if mission.flowList[fi].kind == "lava" { sayOnce("lavawater", "Lava lässt sich löschen: Tank im Meer oder im Lager füllen, tief darüber die Leertaste halten. Auf der Kruste kannst du eine Weile fliegen und landen.", seconds: 9) }
+                if mission.flowList[fi].kind == "avalanche" { say(tr("Eine Lawine geht ab!"), seconds: 4) }
+                if mission.flowList[fi].kind == "lava" { sayOnce("lavawater", tr("Lava lässt sich löschen: Tank im Meer oder im Lager füllen, tief darüber die Leertaste halten. Auf der Kruste kannst du eine Weile fliegen und landen."), seconds: 9) }
             case .flowWarning(let fi, let pi):
                 audio.play(.warn)
                 let kind = mission.flowList[fi].kind
                 if let pi = pi {
                     let name = mission.rescuePoints[pi].name
-                    say(kind == "lava" ? "Lava nähert sich: \(name)!" : (kind == "surge" ? "Die Flutwelle nähert sich: \(name)!" : "Lawine auf Kurs: \(name)!"), seconds: 6)
+                    say(kind == "lava" ? tr("Lava nähert sich: %@!", name) : (kind == "surge" ? tr("Die Flutwelle nähert sich: %@!", name) : tr("Lawine auf Kurs: %@!", name)), seconds: 6)
                 } else {
-                    say(kind == "lava" ? "Ein Lavastrom setzt sich in Bewegung. Hole die Menschen weiter oben zuerst."
-                        : (kind == "surge" ? "Der Damm bricht: Die Flutwelle läuft los. Hole die Menschen am Damm zuerst." : "Eine Lawine löst sich gleich. Wen sie erreicht, ist verloren."), seconds: 7)
+                    say(kind == "lava" ? tr("Ein Lavastrom setzt sich in Bewegung. Hole die Menschen weiter oben zuerst.")
+                        : (kind == "surge" ? tr("Der Damm bricht: Die Flutwelle läuft los. Hole die Menschen am Damm zuerst.") : tr("Eine Lawine löst sich gleich. Wen sie erreicht, ist verloren.")), seconds: 7)
                 }
             case .flowScorched(let fi):
                 shake = max(shake, 5)
                 let kind = mission.flowList[fi].kind
-                say(kind == "lava" ? "Hitze der Lava! Flieg höher oder lösche sie mit Wasser." : (kind == "surge" ? "Die Flutwelle reißt am Hubschrauber! Flieg höher." : "Die Lawine reißt am Hubschrauber! Flieg höher."), seconds: 4)
+                say(kind == "lava" ? tr("Hitze der Lava! Flieg höher oder lösche sie mit Wasser.") : (kind == "surge" ? tr("Die Flutwelle reißt am Hubschrauber! Flieg höher.") : tr("Die Lawine reißt am Hubschrauber! Flieg höher.")), seconds: 4)
             case .winchStarted:
-                sayOnce("winch", "Seilwinde läuft: Halte den Hubschrauber ruhig über dem Vorsprung.", seconds: 5)
+                sayOnce("winch", tr("Seilwinde läuft: Halte den Hubschrauber ruhig über dem Vorsprung."), seconds: 5)
             case .winchSlipped:
-                if clock - cableHint > 8 { cableHint = clock; say("Zu unruhig: Das Seil verliert die Person. Ruhig halten, nicht höher als das Seil.", seconds: 5) }
+                if clock - cableHint > 8 { cableHint = clock; say(tr("Zu unruhig: Das Seil verliert die Person. Ruhig halten, nicht höher als das Seil."), seconds: 5) }
             case .iced:
                 audio.play(.warn)
-                say("Vereisung! Der Hubschrauber wird träge. Im Lager oder am Außenposten taut er ab.", seconds: 7)
+                say(tr("Vereisung! Der Hubschrauber wird träge. Im Lager oder am Außenposten taut er ab."), seconds: 7)
             case .deiced:
                 audio.play(.ding)
-                say("Eisfrei.", seconds: 3)
+                say(tr("Eisfrei."), seconds: 3)
             case .lavaCooled(let fi):
                 audio.play(.ding)
                 let s = Int(mission.flowList[fi].crustSeconds.rounded())
-                say("Die Lava erstarrt: Für etwa \(s) s ist der Boden hier fest.", seconds: 6)
+                say(tr("Die Lava erstarrt: Für etwa %d s ist der Boden hier fest.", s), seconds: 6)
             case .outpostCovered(let i):
                 audio.play(.warn)
-                say("\(mission.outpostList[i].name) liegt unter Lava: erst mit Wasser zum Erstarren bringen.", seconds: 6)
+                say(tr("%@ liegt unter Lava: erst mit Wasser zum Erstarren bringen.", mission.outpostList[i].name), seconds: 6)
             case .refueling:
-                say("Außenposten: Der Hubschrauber tankt.", seconds: 4)
+                say(tr("Außenposten: Der Hubschrauber tankt."), seconds: 4)
             case .shutterWarning(let pi, let si):
                 if abs(mission.passageList[pi].shutterList[si].x - sim.heli.x) < 900 { audio.play(.pop) }
             case .shutterClosing(let pi, let si):
@@ -713,54 +720,54 @@ final class GameScene: SKScene {
             case .shutterCrush:
                 audio.play(.crash)
                 shake = max(shake, 16)
-                say("Vom Shutter erwischt: Dieser Hubschrauber ist verloren.", seconds: 5)
+                say(tr("Vom Shutter erwischt: Dieser Hubschrauber ist verloren."), seconds: 5)
             case .scored(let points, let combo):
-                say(combo >= 2 ? "+\(points) Punkte · Kombo ×\(combo)" : "+\(points) Punkte", seconds: 2.5)
+                say(combo >= 2 ? tr("+%d Punkte · Kombo ×%d", points, combo) : tr("+%d Punkte", points), seconds: 2.5)
             case .comboBroken(let was):
-                say("Kombo ×\(was) abgebrochen.", seconds: 3)
+                say(tr("Kombo ×%d abgebrochen.", was), seconds: 3)
             case .objectiveDone(_, _, let points):
                 audio.play(.ding)
-                say(points > 0 ? "Ziel erreicht: +\(points) Punkte" : "Ziel abgeschlossen.", seconds: 4)
+                say(points > 0 ? tr("Ziel erreicht: +%d Punkte", points) : tr("Ziel abgeschlossen."), seconds: 4)
             case .objectiveStarted: break
             case .waveCalled:
                 audio.play(.alarm)
             case .flightBonus(let points, let people, let all):
                 audio.play(.ding)
-                say(all ? "Alle in einem Flug! +\(points) Punkte" : "Voller Flug mit \(people) Menschen: +\(points) Punkte", seconds: 4)
+                say(all ? tr("Alle in einem Flug! +%d Punkte", points) : tr("Voller Flug mit %d Menschen: +%d Punkte", people, points), seconds: 4)
             case .obstacleHit(let kind, let d, let x, let y):
                 let solid = d >= 100
                 audio.play(solid ? .crash : .thump(0.8))
                 shake = max(shake, solid ? 16 : 9)
                 obstacles?.sparks(at: CGPoint(x: x, y: y), big: solid)
-                let what: [String: String] = ["powerline": "Hochspannungsleitung", "crane": "Kran", "cablecar": "Seilbahn", "windmill": "Windrad"]
-                if solid { say("\(what[kind] ?? "Hindernis") getroffen: Dieser Hubschrauber ist verloren.", seconds: 5) }
-                else { say("Draht berührt, Funken! Die Haltbarkeit sinkt. Über oder unter den Leitungen fliegen.", seconds: 4) }
+                let what: [String: String] = ["powerline": tr("Hochspannungsleitung"), "crane": tr("Kran"), "cablecar": tr("Seilbahn"), "windmill": tr("Windrad")]
+                if solid { say(tr("%@ getroffen: Dieser Hubschrauber ist verloren.", what[kind] ?? tr("Hindernis")), seconds: 5) }
+                else { say(tr("Draht berührt, Funken! Die Haltbarkeit sinkt. Über oder unter den Leitungen fliegen."), seconds: 4) }
             case .weatherWarning(let kind, let seconds):
                 audio.play(.warn)
                 let s = Int(seconds.rounded())
                 switch kind {
-                case "gust": say("Böen im Anmarsch (\(s) s): Der Windsack zeigt die Richtung.", seconds: 6)
-                case "windShift": say("Windwechsel in \(s) s: Der Windsack zeigt die neue Richtung.", seconds: 6)
-                case "fog": say("Nebelbank zieht auf (\(s) s): Die Sicht wird schlecht, Gelände und Hindernisse im Kopf behalten.", seconds: 7)
-                default: say("Gewitter zieht auf (\(s) s): Blitze im Anflug, auf die roten Kreise achten.", seconds: 7)
+                case "gust": say(tr("Böen im Anmarsch (%d s): Der Windsack zeigt die Richtung.", s), seconds: 6)
+                case "windShift": say(tr("Windwechsel in %d s: Der Windsack zeigt die neue Richtung.", s), seconds: 6)
+                case "fog": say(tr("Nebelbank zieht auf (%d s): Die Sicht wird schlecht, Gelände und Hindernisse im Kopf behalten.", s), seconds: 7)
+                default: say(tr("Gewitter zieht auf (%d s): Blitze im Anflug, auf die roten Kreise achten.", s), seconds: 7)
                 }
             case .landed(let grade, _):
                 if grade == .smooth {
                     audio.play(.ding)
-                    say("Sanfte Landung", seconds: 2)
+                    say(tr("Sanfte Landung"), seconds: 2)
                     spawnWash(x: sim.heli.x, y: sim.heli.y, wet: false, power: 1)
                 }
             case .landingBonus(let points):
-                say("Sanfte Landung bei der Arbeit: +\(points) Punkte", seconds: 3)
+                say(tr("Sanfte Landung bei der Arbeit: +%d Punkte", points), seconds: 3)
             case .bridgeBonus(let points, let pi):
                 audio.play(.ding)
                 passages?.celebrate(pi)
-                say("Unter der Brücke durch: +\(points) Punkte", seconds: 3)
+                say(tr("Unter der Brücke durch: +%d Punkte", points), seconds: 3)
             case .passageContact(let kind, let d):
                 if d > 1 {
                     audio.play(.thump(0.7))
                     shake = max(shake, min(10, CGFloat(d) / 2 + 3))
-                    sayOnce("contact-\(kind)-\(Int(clock / 4))", kind == "roof" ? "Decke berührt: tiefer fliegen." : (kind == "deck" ? "Hart auf die Brücke gesetzt." : "Gegen die Wand geflogen: höher oder durch die Öffnung."), seconds: 3)
+                    sayOnce("contact-\(kind)-\(Int(clock / 4))", kind == "roof" ? tr("Decke berührt: tiefer fliegen.") : (kind == "deck" ? tr("Hart auf die Brücke gesetzt.") : tr("Gegen die Wand geflogen: höher oder durch die Öffnung.")), seconds: 3)
                 }
             }
         }
@@ -1020,7 +1027,7 @@ final class GameScene: SKScene {
         if h.fuel < mission.fuel.capacity * 0.2, h.fuel > 0, !lowFuelWarned, !h.onGround {
             lowFuelWarned = true
             audio.play(.warn)
-            say("Treibstoff knapp. Zurück ins Lager!")
+            say(tr("Treibstoff knapp. Zurück ins Lager!"))
         }
         if h.fuel > mission.fuel.capacity * 0.5 { lowFuelWarned = false }
     }
@@ -1387,7 +1394,7 @@ final class GameScene: SKScene {
         if let w = sim.hz.winch { snap.winch = w.progress; snap.winchSteady = w.steady } else { snap.winch = -1 }
         snap.messages = messages.map { $0.text }
         snap.objective = currentObjective()
-        if let r = radioShown, r.until > clock { snap.radio = r.text; snap.radioID = r.id }
+        if let r = radioShown, r.until > clock { snap.radio = r.text; snap.radioTranslation = r.translation; snap.radioID = r.id }
         if case .crashed = sim.phase { snap.crashed = true }
         onHUD?(snap)
     }

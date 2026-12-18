@@ -303,7 +303,8 @@ final class WindSock: SKNode {
             arrow.text = (n.direction > 0 ? "►" : "◄") + " \(Int(n.secondsLeft.rounded(.up))) s"
             arrow.isHidden = !on
         } else if let n = notices.first {
-            arrow.text = (n.kind == "fog" ? "Nebel " : "Gewitter ") + "\(Int(n.secondsLeft.rounded(.up))) s"
+            let secs = Int(n.secondsLeft.rounded(.up))
+            arrow.text = n.kind == "fog" ? tr("Nebel %d s", secs) : tr("Gewitter %d s", secs)
             arrow.isHidden = Int(time * 3) % 2 != 0
         } else {
             arrow.isHidden = true

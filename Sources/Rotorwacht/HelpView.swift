@@ -8,53 +8,54 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 header
-                section("Ziel", [
-                    "Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht.",
-                    "Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Elf Einsätze von der Flut im Flusstal bis zum Felssturz im Steinbruch."])
-                section("Steuerung", [
-                    "Pfeiltasten: fliegen. Pfeil hoch startet, hebt und gibt Schub, Pfeil runter sinkt, links und rechts neigen den Hubschrauber und fahren.",
-                    "Leertaste: Löschwasser abwerfen, solange sie gehalten wird.",
-                    "Esc: Pause. Von dort geht es mit „Weiter“ oder erneutem Esc zurück in den Einsatz.",
-                    "Controller (Xbox, PlayStation, MFi, per Bluetooth oder Kabel): Stick oder Steuerkreuz fliegen und wählen, A bestätigt und wirft Wasser ab, Start pausiert. Die Tastatur geht jederzeit parallel.",
-                    "An der Seilwinde schwebst du ruhig über dem Vorsprung (in Seillänge, kaum Tempo, gerade); dann zieht das Seil die Menschen von selbst hoch. Wackelst du, läuft die Winde zurück."])
-                section("Ablauf eines Einsatzes", [
-                    "Du startest im Lager rechts. Lies das Briefing, dann Pfeil hoch.",
-                    "Lande sanft auf der markierten Fläche eines Rettungspunkts. Die Wartenden steigen ein. Die Kabine fasst zwölf Menschen (je Einsatz kann das abweichen); ist sie voll, meldet der Funk „Kabine voll“.",
-                    "Fliege zurück ins Lager und lande dort: Die Menschen steigen aus und zählen als gerettet. Im Lager tankst du auch auf.",
-                    "Du hast mehrere Hubschrauber (je nach Stufe). Ein harter Absturz kostet einen. Sind alle weg oder ist die Zeit um, endet der Einsatz.",
-                    "Oben links stehen Treibstoff, Haltbarkeit und Wasser, daneben Punkte, Menschen an Bord und Hubschrauber, oben rechts gerettet und Zeit. Die Übersichtskarte zeigt die Rettungspunkte, darunter erscheint der Funk."])
-                section("Rettungspunkte und Landen", [
-                    "Rettungspunkte sind Inseln, Dächer, Plätze und Vorsprünge. Setze langsam, gerade und mit wenig seitlichem Tempo auf. Harte Landungen schaden, sehr harte zerstören den Hubschrauber.",
-                    "Vorsprünge mit Seilwinde (Gebirge, Bohrinsel, Staudamm, Steinbruch) landest du nicht an: Du schwebst darüber, das Seil zieht die Menschen hoch.",
-                    "Manche Punkte sind eine Weile gesperrt (Trümmer, Brocken). Warte, bis die Sperre weg ist.",
-                    "Bei verfeinertem Flugverhalten werden sanfte Landungen bei der Arbeit mit 10 Punkten belohnt."])
-                section("Treibstoff und Löschwasser", [
-                    "Treibstoff verbrennt beim Fliegen. Im Lager und an Außenposten (Tankstellen) füllst du nach. Hitze und Vereisung machen den Motor durstiger oder träger.",
-                    "Bei Bränden und Lava ist der Tank wichtig: Fülle ihn tief über See oder Fluss (oder im Lager) und wirf mit der Leertaste ab. Wasser löscht Flammen und lässt Lava erstarren. Dampf zeigt, dass es wirkt."])
-                section("Wertung, Sterne und Bestenliste", [
-                    "100 Punkte je gerettetem Menschen, dazu Zeitbonus, Kettenbonus für Rettungen ohne Schaden, 50 Punkte für eine volle Kabine, 300 für alle Menschen in einem Flug, 75 fürs Unterfliegen einer Brücke und 150 je erledigtem Zwischenziel. Minus 50 je verlorenem Hubschrauber, plus die übrigen Sekunden bei vollem Erfolg.",
-                    "Sterne: einer ab der Hälfte der Menschen, zwei ab 80 Prozent, drei bei allen und ohne verlorenen Hubschrauber.",
-                    "Die Bestenliste führt je Einsatz und Stufe die besten Läufe, mit Namen und, wenn der Durchlauf gewürfelt war, mit Tageszeit und Wetter."])
-                section("Stufen und Rang", [
-                    "Fünf Stufen: Anfänger (sechs Hubschrauber, viel Zeit, schwächere Gefahren), Leicht, Mittel, Schwer und Profi (ein Hubschrauber, wenig Zeit, kurze Warnzeiten).",
-                    "Dein Rang wächst mit den Sternen, schwerere Stufen zählen mehr: Anwärter, Helfer, Retter, Rettungsflieger, Bergungsflieger, Staffelflieger, Staffelführer, Rettungsmeister, Einsatzleiter. Der Rang steht im Startmenü und in der Wertung."])
-                section("Gefahren und Wetter", [
-                    "Wind und Böen schieben dich zur Seite; ein Windsack zeigt die Richtung. Nebel und Sandsturm nehmen die Sicht, nachts leuchtet dein Scheinwerfer.",
-                    "Gewitter: Ein roter Strahl kündigt einen Blitz an, fliege zur Seite. Trümmer, Lavabrocken und Lawinen fallen auf gestrichelten oder rot markierten Bahnen.",
-                    "Hochwasser, Flutwellen und steigendes Wasser holen die Wartenden ein: Hole zuerst die Gefährdetsten. Feuer und Lava breiten sich aus.",
-                    "Brücken überfliegst du oder unterfliegst sie für Bonuspunkte. Tunnel haben Shutter: Gelb warnt, Rot ist zu, im Tor steckenzubleiben kostet den Hubschrauber.",
-                    "Hindernisse: Hochspannungsleitungen, Kräne, Seilbahnen und Windräder. Leitungen und Rotoren berühren schadet.",
-                    "Manche Einsätze haben Zwischenziele (z. B. einen Mast instand setzen, indem du am Ort ein paar Sekunden gelandet stehst); danach können weitere Notrufe eingehen. Einsätze werden je Durchlauf mit Tageszeit und Wetter gewürfelt, abschaltbar."])
-                section("Üben und Endlos", [
-                    "Üben: kurze Kurse je Gefahr ohne Wertung, mit unbegrenzten Hubschraubern.",
-                    "Endlos: Einsätze aus den Bausteinen der anderen, immer schwerer, mit einem begrenzten Vorrat an Hubschraubern."])
-                section("Einstellungen im Startmenü", [
-                    "Ton: Musik, Effekte und Funk an oder aus, mit Lautstärken. Funk sind kurze Textmeldungen mit Rauschen.",
-                    "Flugverhalten: „Klassisch“ ist das Verhalten von 1.0, „Verfeinert“ (Standard) hat weicheren Schub, spürbare Böen und gewertete Landungen; dazu „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz.",
-                    "Effekte hoch oder niedrig (niedrig spart Leistung). Durchläufe wechselnd oder wie geschrieben."])
-                section("Updates", [
-                    "Im Menü „Hilfe“ und im Startmenü findest du „Nach Updates suchen“. Rotorwacht fragt dann bei lurohome.de die Liste der Versionen ab; es wird kein Systemprofil gesendet (wie bei jedem Abruf sieht der Server deine IP-Adresse). „Automatisch“ sucht einmal am Tag.",
-                    "Updates funktionieren, wenn die App im Ordner „Programme“ liegt. Während eines Einsatzes erscheint nie ein Fenster, ein Update wird erst danach installiert. Die erste Version mit diesem Knopf (1.3.0) installierst du einmal von Hand, danach aktualisiert sich die App selbst."])
+                section(tr("Ziel"), [
+                    tr("Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht."),
+                    tr("Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Elf Einsätze von der Flut im Flusstal bis zum Felssturz im Steinbruch.")])
+                section(tr("Steuerung"), [
+                    tr("Pfeiltasten: fliegen. Pfeil hoch startet, hebt und gibt Schub, Pfeil runter sinkt, links und rechts neigen den Hubschrauber und fahren."),
+                    tr("Leertaste: Löschwasser abwerfen, solange sie gehalten wird."),
+                    tr("Esc: Pause. Von dort geht es mit „Weiter“ oder erneutem Esc zurück in den Einsatz."),
+                    tr("Controller (Xbox, PlayStation, MFi, per Bluetooth oder Kabel): Stick oder Steuerkreuz fliegen und wählen, A bestätigt und wirft Wasser ab, Start pausiert. Die Tastatur geht jederzeit parallel."),
+                    tr("An der Seilwinde schwebst du ruhig über dem Vorsprung (in Seillänge, kaum Tempo, gerade); dann zieht das Seil die Menschen von selbst hoch. Wackelst du, läuft die Winde zurück.")])
+                section(tr("Ablauf eines Einsatzes"), [
+                    tr("Du startest im Lager rechts. Lies das Briefing, dann Pfeil hoch."),
+                    tr("Lande sanft auf der markierten Fläche eines Rettungspunkts. Die Wartenden steigen ein. Die Kabine fasst zwölf Menschen (je Einsatz kann das abweichen); ist sie voll, meldet der Funk „Cabin full“ (die deutsche Übersetzung steht darunter)."),
+                    tr("Fliege zurück ins Lager und lande dort: Die Menschen steigen aus und zählen als gerettet. Im Lager tankst du auch auf."),
+                    tr("Du hast mehrere Hubschrauber (je nach Stufe). Ein harter Absturz kostet einen. Sind alle weg oder ist die Zeit um, endet der Einsatz."),
+                    tr("Oben links stehen Treibstoff, Haltbarkeit und Wasser, daneben Punkte, Menschen an Bord und Hubschrauber, oben rechts gerettet und Zeit. Die Übersichtskarte zeigt die Rettungspunkte, darunter erscheint der Funk.")])
+                section(tr("Rettungspunkte und Landen"), [
+                    tr("Rettungspunkte sind Inseln, Dächer, Plätze und Vorsprünge. Setze langsam, gerade und mit wenig seitlichem Tempo auf. Harte Landungen schaden, sehr harte zerstören den Hubschrauber."),
+                    tr("Vorsprünge mit Seilwinde (Gebirge, Bohrinsel, Staudamm, Steinbruch) landest du nicht an: Du schwebst darüber, das Seil zieht die Menschen hoch."),
+                    tr("Manche Punkte sind eine Weile gesperrt (Trümmer, Brocken). Warte, bis die Sperre weg ist."),
+                    tr("Bei verfeinertem Flugverhalten werden sanfte Landungen bei der Arbeit mit 10 Punkten belohnt.")])
+                section(tr("Treibstoff und Löschwasser"), [
+                    tr("Treibstoff verbrennt beim Fliegen. Im Lager und an Außenposten (Tankstellen) füllst du nach. Hitze und Vereisung machen den Motor durstiger oder träger."),
+                    tr("Bei Bränden und Lava ist der Tank wichtig: Fülle ihn tief über See oder Fluss (oder im Lager) und wirf mit der Leertaste ab. Wasser löscht Flammen und lässt Lava erstarren. Dampf zeigt, dass es wirkt.")])
+                section(tr("Wertung, Sterne und Bestenliste"), [
+                    tr("100 Punkte je gerettetem Menschen, dazu Zeitbonus, Kettenbonus für Rettungen ohne Schaden, 50 Punkte für eine volle Kabine, 300 für alle Menschen in einem Flug, 75 fürs Unterfliegen einer Brücke und 150 je erledigtem Zwischenziel. Minus 50 je verlorenem Hubschrauber, plus die übrigen Sekunden bei vollem Erfolg."),
+                    tr("Sterne: einer ab der Hälfte der Menschen, zwei ab 80 Prozent, drei bei allen und ohne verlorenen Hubschrauber."),
+                    tr("Die Bestenliste führt je Einsatz und Stufe die besten Läufe, mit Namen und, wenn der Durchlauf gewürfelt war, mit Tageszeit und Wetter.")])
+                section(tr("Stufen und Rang"), [
+                    tr("Fünf Stufen: Anfänger (sechs Hubschrauber, viel Zeit, schwächere Gefahren), Leicht, Mittel, Schwer und Profi (ein Hubschrauber, wenig Zeit, kurze Warnzeiten)."),
+                    tr("Dein Rang wächst mit den Sternen, schwerere Stufen zählen mehr: Anwärter, Helfer, Retter, Rettungsflieger, Bergungsflieger, Staffelflieger, Staffelführer, Rettungsmeister, Einsatzleiter. Der Rang steht im Startmenü und in der Wertung.")])
+                section(tr("Gefahren und Wetter"), [
+                    tr("Wind und Böen schieben dich zur Seite; ein Windsack zeigt die Richtung. Nebel und Sandsturm nehmen die Sicht, nachts leuchtet dein Scheinwerfer."),
+                    tr("Gewitter: Ein roter Strahl kündigt einen Blitz an, fliege zur Seite. Trümmer, Lavabrocken und Lawinen fallen auf gestrichelten oder rot markierten Bahnen."),
+                    tr("Hochwasser, Flutwellen und steigendes Wasser holen die Wartenden ein: Hole zuerst die Gefährdetsten. Feuer und Lava breiten sich aus."),
+                    tr("Brücken überfliegst du oder unterfliegst sie für Bonuspunkte. Tunnel haben Shutter: Gelb warnt, Rot ist zu, im Tor steckenzubleiben kostet den Hubschrauber."),
+                    tr("Hindernisse: Hochspannungsleitungen, Kräne, Seilbahnen und Windräder. Leitungen und Rotoren berühren schadet."),
+                    tr("Manche Einsätze haben Zwischenziele (z. B. einen Mast instand setzen, indem du am Ort ein paar Sekunden gelandet stehst); danach können weitere Notrufe eingehen. Einsätze werden je Durchlauf mit Tageszeit und Wetter gewürfelt, abschaltbar.")])
+                section(tr("Üben und Endlos"), [
+                    tr("Üben: kurze Kurse je Gefahr ohne Wertung, mit unbegrenzten Hubschraubern."),
+                    tr("Endlos: Einsätze aus den Bausteinen der anderen, immer schwerer, mit einem begrenzten Vorrat an Hubschraubern.")])
+                section(tr("Einstellungen im Startmenü"), [
+                    tr("Ton: Musik, Effekte und Funk an oder aus, mit Lautstärken. Funk sind kurze Textmeldungen mit Rauschen. Der Funk ist in beiden Sprachen englisch, wie in der Luftfahrt üblich; in der deutschen Fassung steht die deutsche Übersetzung klein darunter (abschaltbar mit „Funk übersetzen“)."),
+                    tr("Flugverhalten: „Klassisch“ ist das Verhalten von 1.0, „Verfeinert“ (Standard) hat weicheren Schub, spürbare Böen und gewertete Landungen; dazu „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz."),
+                    tr("Effekte hoch oder niedrig (niedrig spart Leistung). Durchläufe wechselnd oder wie geschrieben."),
+                    tr("Sprache: System, Deutsch oder English. Die Wahl gilt sofort, die Einsätze werden neu geladen; Bestenlisten und Spielstände bleiben erhalten.")])
+                section(tr("Updates"), [
+                    tr("Im Menü „Hilfe“ und im Startmenü findest du „Nach Updates suchen“. Rotorwacht fragt dann bei lurohome.de die Liste der Versionen ab; es wird kein Systemprofil gesendet (wie bei jedem Abruf sieht der Server deine IP-Adresse). „Automatisch“ sucht einmal am Tag."),
+                    tr("Updates funktionieren, wenn die App im Ordner „Programme“ liegt. Während eines Einsatzes erscheint nie ein Fenster, ein Update wird erst danach installiert. Die erste Version mit diesem Knopf (1.3.0) installierst du einmal von Hand, danach aktualisiert sich die App selbst.")])
                 footer
             }
             .padding(.horizontal, 40).padding(.vertical, 32)
@@ -67,12 +68,12 @@ struct HelpView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Eyebrow("Bedienungsanleitung")
+            Eyebrow(tr("Bedienungsanleitung"))
             HStack(spacing: 0) {
-                Text("Rotor").font(Theme.serif(40)).foregroundColor(Theme.ink)
-                Text("wacht").font(Theme.serifItalic(40)).foregroundColor(Theme.accent)
+                Text(verbatim: "Rotor").font(Theme.serif(40)).foregroundColor(Theme.ink)
+                Text(verbatim: "wacht").font(Theme.serifItalic(40)).foregroundColor(Theme.accent)
             }
-            Text("Ein Hubschrauber-Rettungsspiel. Menschen abholen, ins Lager bringen, Gefahren umfliegen.")
+            Text(tr("Ein Hubschrauber-Rettungsspiel. Menschen abholen, ins Lager bringen, Gefahren umfliegen."))
                 .font(Theme.text(14)).foregroundColor(Theme.muted)
         }
     }
@@ -90,7 +91,7 @@ struct HelpView: View {
 
     private var footer: some View {
         HStack {
-            Text("Eigenes Spiel, nur für den privaten Gebrauch.").font(Theme.mono(11)).foregroundColor(Theme.muted)
+            Text(tr("Eigenes Spiel, nur für den privaten Gebrauch.")).font(Theme.mono(11)).foregroundColor(Theme.muted)
             Spacer()
             Wordmark(size: 22)
         }
@@ -105,9 +106,9 @@ struct HelpMenuItems: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Nach Updates suchen …") { updates.check() }
+        Button(tr("Nach Updates suchen …")) { updates.check() }
             .disabled(!updates.canCheck || model.screen == .playing)
         Divider()
-        Button("Bedienungsanleitung") { openWindow(id: "anleitung") }
+        Button(tr("Bedienungsanleitung")) { openWindow(id: "anleitung") }
     }
 }

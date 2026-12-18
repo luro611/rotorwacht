@@ -2,9 +2,13 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [1.3.2] – 2026-12-18
+## [1.4.0] – 2026-12-18
 
-- **Update-Fenster auf Deutsch:** Die App meldet jetzt `CFBundleDevelopmentRegion` de und `CFBundleLocalizations` de und en. Vorher kannte macOS für die App nur Englisch, und Sparkle zeigte „Looking for updates“ trotz vorhandener deutscher Texte. Die Spieloberfläche selbst ist weiterhin nur Deutsch (siehe Planung 14).
+Deutsch und Englisch (Planung 14).
+- **Sprache:** Startmenü „Sprache: System | Deutsch | English“, gilt sofort (Einsätze werden neu geladen, Bestenlisten und Spielstände bleiben). Standard: Systemsprache, sonst Englisch. Alle Menüs, Anzeigen, Meldungen, Rang- und Stufennamen, Übungskurse, die Bedienungsanleitung und die 11 Einsätze (Titel, Beschreibungen, Rettungspunkte, Ziele) gibt es auf Englisch (`Missions/en/<id>.json`).
+- **Funk** ist in beiden Sprachen englisch (Luftfahrt-Phraseologie, z. B. „Cabin full. Return to base.“); in der deutschen Fassung steht die deutsche Übersetzung klein darunter, abschaltbar mit „Funk übersetzen“ (`SoundSettings.radioTranslate`).
+- Technik: `L10n.swift` (`tr("Deutscher Text")`, Format `tr("%d an Bord.", n)`), Tabellen `L10nTables+*.swift`, `MissionTexts.swift`; `L10nTests` prüfen, dass jeder Text eine Übersetzung hat und kein Oberflächentext ohne `tr` bleibt. `ROTORWACHT_LANG=de|en` für Entwicklung.
+- Update-Fenster auf Deutsch (de und en in der `Info.plist`, vorher zeigte Sparkle Englisch).
 
 ## [1.3.1] – 2026-12-18
 

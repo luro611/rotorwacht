@@ -2,5 +2,160 @@ import Foundation
 
 extension L10nTables {
     /// German text → English text.
-    static let ui: [String: String] = [:]
+    static let ui: [String: String] = [
+        "Sprache": "Language",
+        "System": "System",
+        "Funk übersetzen": "Translate radio",
+        "Funk nicht übersetzen": "Radio not translated",
+        "Deutsche Übersetzung unter dem Funk ein- oder ausschalten": "Show or hide the German translation under the radio",
+        // Start menu
+        "Rettungsstaffel · Version %@": "Rescue Squadron · Version %@",
+        "Stufe": "Level",
+        "Bestenliste": "High scores",
+        "Bestenliste anzeigen": "Show high scores",
+        "Üben": "Practice",
+        "Übungsmodus": "Practice mode",
+        "Endlos": "Endless",
+        "Endlosmodus": "Endless mode",
+        "Fliegen": "Fly",
+        "Pause": "Pause",
+        "Leertaste": "Space",
+        "Löschwasser": "Water drop",
+        "Controller verbunden: %@ · Stick oder Steuerkreuz wählen und fliegen · A bestätigen, Löschwasser · Start Pause":
+            "Controller connected: %@ · Stick or D-pad to choose and fly · A to confirm, water drop · Start to pause",
+        "Kein Controller verbunden. Optional: Xbox, PlayStation oder MFi per Bluetooth oder Kabel anschließen.":
+            "No controller connected. Optional: connect an Xbox, PlayStation or MFi controller by Bluetooth or cable.",
+        "Einsatz %d · %@": "Mission %d · %@",
+        "Starten": "Start",
+        "Gesperrt · schaffe zuerst Einsatz %d": "Locked · complete mission %d first",
+        "Eigenes Spiel, nur für den privaten Gebrauch.": "A home-made game, for private use only.",
+
+        // Rank, run variation
+        "Rang": "Rank",
+        "noch %d Punkte bis %@": "%d points to %@",
+        "höchster Rang erreicht": "highest rank reached",
+        "Rang %@, %d Punkte": "Rank %@, %d points",
+        "Durchläufe": "Runs",
+        "Wechselnd": "Varied",
+        "Wie geschrieben": "As written",
+        "Tageszeit und Wetter wechseln": "Vary time of day and weather",
+        "Tageszeit und Wetter fest": "Fixed time of day and weather",
+        "Wechselnd: Tageszeit und Wetter wählt jeder Durchlauf neu, innerhalb der Grenzen des Einsatzes. Die Bestenliste zeigt, wie geflogen wurde.":
+            "Varied: each run draws a new time of day and weather, within the limits of the mission. The high scores show how it was flown.",
+        "Wie geschrieben: jeder Einsatz immer mit demselben Himmel und Wetter. Gilt ab dem nächsten Einsatz.":
+            "As written: every mission always has the same sky and weather. Applies from the next mission.",
+
+        // Flight, effects, sound
+        "Flugverhalten": "Flight model",
+        "Klassisch": "Classic",
+        "Verfeinert": "Refined",
+        "Flugverhalten klassisch": "Classic flight model",
+        "Flugverhalten verfeinert": "Refined flight model",
+        "Kamera schaut voraus": "Camera looks ahead",
+        "Kamera ruhig": "Camera steady",
+        "Kamera schaut voraus ein- oder ausschalten": "Turn camera look-ahead on or off",
+        "Verfeinert: weicher Schub, Böen spürbar, Landungen werden gewertet. Gilt ab dem nächsten Einsatz; der Modus wird in den Bestenlisten nicht vermerkt.":
+            "Refined: smoother thrust, gusts you can feel, landings are scored. Applies from the next mission; the mode is not recorded in the high scores.",
+        "Klassisch: Flugverhalten wie in 1.0 (Staub und Funken sehen etwas anders aus). Gilt ab dem nächsten Einsatz.":
+            "Classic: flight model as in 1.0 (dust and sparks look slightly different). Applies from the next mission.",
+        "Effekte": "Effects",
+        "Hoch": "High",
+        "Niedrig": "Low",
+        "Effektstufe hoch": "High effects level",
+        "Effektstufe niedrig": "Low effects level",
+        "Hoch: Feuerschein, Funken, weicher Rotor, Scheinwerferkegel, Dampf und Gischt. Gilt ab dem nächsten Einsatz.":
+            "High: fire glow, sparks, soft rotor, headlight cone, steam and spray. Applies from the next mission.",
+        "Niedrig: nur das Nötigste, schont ältere Macs. Gilt ab dem nächsten Einsatz.":
+            "Low: just the essentials, easier on older Macs. Applies from the next mission.",
+        "Ton": "Sound",
+        "Musik an": "Music on",
+        "Musik aus": "Music off",
+        "Musik": "Music",
+        "Musik ein- oder ausschalten": "Turn music on or off",
+        "Funk an": "Radio on",
+        "Funk aus": "Radio off",
+        "Funk": "Radio",
+        "Funkmeldungen ein- oder ausschalten": "Turn radio messages on or off",
+        "Lautstärke %@": "%@ volume",
+
+        // Updates
+        "Updates": "Updates",
+        "Nach Updates suchen": "Check for updates",
+        "Automatisch an": "Automatic on",
+        "Automatisch aus": "Automatic off",
+        "Automatisch nach Updates suchen ein- oder ausschalten": "Turn automatic update checks on or off",
+        "Updates sind noch nicht eingerichtet.": "Updates are not set up yet.",
+        "Zum Aktualisieren die App in den Ordner „Programme“ legen.": "To update, put the app in the Applications folder.",
+        "Neue Version %@ ist da.": "Version %@ is available.",
+        "Beim Suchen wird nur die Liste der Versionen von lurohome.de abgerufen.": "Checking only fetches the list of versions from lurohome.de.",
+        "Suche läuft …": "Checking …",
+        "Das Update wird installiert, sobald du aus dem Einsatz zurück bist.": "The update will be installed as soon as you are back from the mission.",
+        "Automatisch nach Updates suchen?": "Check for updates automatically?",
+        "Dann fragt Rotorwacht einmal am Tag bei lurohome.de nach der Liste der Versionen. Es wird kein Systemprofil gesendet. Du kannst es jederzeit im Startmenü ändern.":
+            "Rotorwacht will then ask lurohome.de once a day for the list of versions. No system profile is sent. You can change this at any time in the start menu.",
+        "Nein": "No",
+        "Ja, automatisch": "Yes, automatically",
+
+        // Window, settings, errors
+        "Rotorwacht Bedienungsanleitung": "Rotorwacht Manual",
+        "Fehler": "Error",
+        "OK": "OK",
+        "Einstellungen · Controller": "Settings · Controller",
+        "Gamepad ": "Connect a ",
+        "anschließen": "gamepad",
+        "Verbunden: %@": "Connected: %@",
+        "Kein Controller verbunden. Xbox, PlayStation oder MFi per Bluetooth oder Kabel anschließen, die Tastatur geht immer.":
+            "No controller connected. Connect an Xbox, PlayStation or MFi controller by Bluetooth or cable; the keyboard always works.",
+        "Linker Stick / Steuerkreuz": "Left stick / D-pad",
+        "Fliegen (Stick dosiert Schub und Fahrt)": "Fly (the stick controls thrust and speed)",
+        "A / Kreuz": "A / Cross",
+        "Löschwasser; im Menü bestätigen": "Water drop; confirm in menus",
+        "B / Kreis": "B / Circle",
+        "Im Menü zurück": "Back in menus",
+        "Start / Menü": "Start / Menu",
+        "Name für neue Einträge": "Name for new entries",
+        "Totzone des Sticks": "Stick dead zone",
+        "Einsatzdatei nicht gefunden: %@": "Mission file not found: %@",
+        "Einsatzdatei %@ ist fehlerhaft: %@": "Mission file %@ is broken: %@",
+        "Endlos-Einsatz konnte nicht erzeugt werden: %@": "The endless mission could not be created: %@",
+
+        // High scores, practice, endless
+        "dd.MM.yy": "MM/dd/yy",
+        "Noch keine Einträge.": "No entries yet.",
+        "Bestenliste · Top 10": "High scores · Top 10",
+        "Die besten ": "The best ",
+        "Piloten": "pilots",
+        "Gespeichert auf diesem Mac. Name ändern: Einstellungen (Cmd+,).": "Saved on this Mac. Change the name in Settings (Cmd+,).",
+        "Schließen": "Close",
+        "Name": "Name",
+        "Pilot": "Pilot",
+        "Eintragen": "Save",
+        "Üben · ohne Wertung": "Practice · unscored",
+        "Gefahren ": "Practice ",
+        "üben": "hazards",
+        "Unbegrenzt Hubschrauber, nach einem Verlust geht es sofort am Start weiter. Kein Punktestand, keine Bestenliste, der Fortschritt bleibt unverändert.":
+            "Unlimited helicopters; after a loss you restart right away. No score, no high scores, your progress stays unchanged.",
+        "Langsamer: an": "Slower: on",
+        "Langsamer: aus": "Slower: off",
+        "Shutter, Gefahren, Wetter, Eis, Hitze und Seegang langsamer und milder": "Shutters, hazards, weather, ice, heat and swell slower and milder",
+        "Üben starten": "Start practice",
+        "Noch keine Läufe.": "No runs yet.",
+        "Stufe %d": "Stage %d",
+        "Endlos · Lauf beendet": "Endless · run over",
+        "Endlos · Lauf läuft": "Endless · run in progress",
+        "Stufen geschafft": "Stages cleared",
+        "Punkte im Lauf": "Points this run",
+        "Hubschrauber im Bestand": "Helicopters in reserve",
+        "Ein Ersatzhubschrauber kommt dazu.": "A spare helicopter joins you.",
+        "Bestenliste · Endlos · %@": "High scores · Endless · %@",
+        "Weiter mit dem nächsten Einsatz: etwas schwerer, die Hubschrauber bleiben im Bestand.":
+            "On to the next mission: a little harder, and your helicopters carry over.",
+        "Endlos · ohne Ende": "Endless · no end",
+        "Einsatz um ": "Mission after ",
+        "Einsatz": "mission",
+        "Zufällig zusammengesetzte Einsätze aus den Bausteinen der Kampagnen-Einsätze, einer nach dem anderen, jeder etwas schwerer. Du startest mit %d Hubschraubern für den ganzen Lauf, nach je %d geschafften Stufen kommt einer dazu (höchstens %d). Eine Stufe ist geschafft, wenn mindestens die Hälfte gerettet ist. Der Lauf endet, wenn weniger gerettet wird oder kein Hubschrauber mehr da ist.":
+            "Randomly assembled missions built from the parts of the campaign missions, one after another, each a little harder. You start with %d helicopters for the whole run, and after every %d stages cleared you get another (at most %d). A stage is cleared when at least half are rescued. The run ends when fewer are rescued or no helicopter is left.",
+        "Bestenliste · %@ · Stufen, dann Punkte": "High scores · %@ · stages, then points",
+        "Lauf starten": "Start run",
+    ]
 }

@@ -12,22 +12,22 @@ import Foundation
     @Test func firstBoardingSaysPersonAboard() {
         var d = RadioDirector()
         let m = d.messages(for: [.boarded(personID: 1)], status: status())
-        #expect(m.map(\.text) == ["Person an Bord."])
+        #expect(m.map(\.text) == ["Person on board."])
         let m2 = d.messages(for: [.boarded(personID: 2)], status: status(aboard: 2))
-        #expect(m2.map(\.text) == ["2 an Bord."])
+        #expect(m2.map(\.text) == ["2 on board."])
     }
 
     @Test func fullCabinReplacesCount() {
         var d = RadioDirector()
         _ = d.messages(for: [.boarded(personID: 1)], status: status())
         let m = d.messages(for: [.boarded(personID: 2), .cabinFull], status: status(aboard: 12))
-        #expect(m.map(\.text) == ["Kabine voll. Zurück ins Lager."])
+        #expect(m.map(\.text) == ["Cabin full. Return to base."])
     }
 
     @Test func lowFuelOnlyInFlightAndOnce() {
         var d = RadioDirector()
         #expect(d.messages(for: [], status: status(fuel: 0.1, onGround: true)).isEmpty)
-        #expect(d.messages(for: [], status: status(fuel: 0.1, onGround: false)).map(\.text) == ["Treibstoff knapp."])
+        #expect(d.messages(for: [], status: status(fuel: 0.1, onGround: false)).map(\.text) == ["Low fuel."])
         #expect(d.messages(for: [], status: status(fuel: 0.1, onGround: false)).isEmpty)
         // After refuelling it can be sent again.
         _ = d.messages(for: [], status: status(fuel: 0.9, onGround: false))
@@ -36,8 +36,8 @@ import Foundation
 
     @Test func secondFireCallIsTheSecondReport() {
         var d = RadioDirector()
-        #expect(d.messages(for: [.fireStarted(x: 100)], status: status()).first?.text == "Brandmeldung eingegangen.")
-        #expect(d.messages(for: [.fireStarted(x: 900)], status: status()).first?.text == "Zweite Meldung eingegangen: neuer Brand.")
+        #expect(d.messages(for: [.fireStarted(x: 100)], status: status()).first?.text == "Fire report received.")
+        #expect(d.messages(for: [.fireStarted(x: 900)], status: status()).first?.text == "Second report received: new fire.")
     }
 
     @Test func landingAndEndMessages() {
@@ -45,9 +45,9 @@ import Foundation
         #expect(d.messages(for: [.landed(grade: .smooth, verticalSpeed: 10)], status: status()).count == 1)
         #expect(d.messages(for: [.landed(grade: .normal, verticalSpeed: 40)], status: status()).isEmpty)
         var s = status(rescued: 8, total: 10); s.outcome = .completed
-        #expect(d.messages(for: [.finished], status: s).first?.text == "Einsatz beendet. 8 von 10 gerettet.")
+        #expect(d.messages(for: [.finished], status: s).first?.text == "Mission complete. 8 of 10 rescued.")
         var t = status(); t.outcome = .timeUp
-        #expect(d.messages(for: [.finished], status: t).first?.text == "Zeit abgelaufen. Einsatz beendet.")
+        #expect(d.messages(for: [.finished], status: t).first?.text == "Time expired. Mission ended.")
     }
 
     @Test func theEndOfTheEinsatzComesBeforeOlderUrgentMessages() {
@@ -56,7 +56,7 @@ import Foundation
         d.enqueue(RadioMessage("older", priority: .urgent))
         var s = status(rescued: 3, total: 4); s.outcome = .completed
         d.feed([.finished], status: s)
-        #expect(d.advance(dt: RadioDirector.gap)?.text == "Einsatz beendet. 3 von 4 gerettet.")
+        #expect(d.advance(dt: RadioDirector.gap)?.text == "Mission complete. 3 of 4 rescued.")
     }
 
     @Test func nextBoardingsAreNotSwallowed() {
@@ -122,5 +122,20 @@ import Foundation
         let back = try JSONDecoder().decode(SoundSettings.self, from: JSONEncoder().encode(t.clamped))
         #expect(!back.radioOn && back.radioVolume == 1)
         #expect(try JSONDecoder().decode(SoundSettings.self, from: "{}".data(using: .utf8)!) == SoundSettings())
+    }
+
+    @Test func messagesCarryEnglishTextAndGermanTranslation() {
+        var d = RadioDirector()
+        let m = d.messages(for: [.cabinFull, .padBlocked(pointIndex: 0)], status: status(), pointName: { _ in "Westgrat" }, pointNameEN: { _ in "West Ridge" })
+        #expect(m[0].text == "Cabin full. Return to base." && m[0].translation == "Kabine voll. Zurück ins Lager.")
+        #expect(m[1].text == "West Ridge: landing zone blocked." && m[1].translation == "Westgrat: Landeplatz blockiert.")
+        // Without an English name the German one is used; mission texts stand for both languages by default.
+        var e = RadioDirector()
+        let n = e.messages(for: [.padBlocked(pointIndex: 0), .waveCalled(index: 0, text: "Neu.")], status: status(), pointName: { _ in "Nord" })
+        #expect(n[0].text == "Nord: landing zone blocked.")
+        #expect(n[1].text == "Neu." && n[1].translation == "Neu.")
+        var f = RadioDirector()
+        let o = f.messages(for: [.waveCalled(index: 0, text: "Neu.")], status: status(), missionText: { _ in (en: "New call.", de: "Neuer Ruf.") })
+        #expect(o[0].text == "New call." && o[0].translation == "Neuer Ruf.")
     }
 }

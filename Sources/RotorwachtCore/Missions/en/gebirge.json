@@ -1,0 +1,13 @@
+{
+  "title": "Avalanches in the High Mountains",
+  "tagline": "Winch in the Storm",
+  "summary": "People on narrow rock ledges: hover instead of landing, the winch pulls them up. Wind, avalanches and a gallery with shutters.",
+  "briefing": "High in the mountains, people are stuck on rock ledges far too narrow to land on. Hover above the ledge, no higher than the cable length, and hold the helicopter steady: the winch then pulls up one person after another. Press the down arrow to bring the cable closer. Strong wind pushes you sideways, and avalanches announce themselves from above. Anyone they reach is lost.",
+  "rescuePoints": {
+    "vorsprung1": "West Ridge",
+    "vorsprung2": "Ice Gully",
+    "vorsprung3": "Summit Notch",
+    "vorsprung4": "Steep Face",
+    "huette": "Mountain Hut"
+  }
+}

@@ -11,15 +11,15 @@ public enum Rank: Int, CaseIterable, Sendable, Comparable {
 
     public var label: String {
         switch self {
-        case .anwaerter: "Anwärter"
-        case .helfer: "Helfer"
-        case .retter: "Retter"
-        case .rettungsflieger: "Rettungsflieger"
-        case .bergungsflieger: "Bergungsflieger"
-        case .staffelflieger: "Staffelflieger"
-        case .staffelfuehrer: "Staffelführer"
-        case .rettungsmeister: "Rettungsmeister"
-        case .einsatzleiter: "Einsatzleiter"
+        case .anwaerter: tr("Anwärter")
+        case .helfer: tr("Helfer")
+        case .retter: tr("Retter")
+        case .rettungsflieger: tr("Rettungsflieger")
+        case .bergungsflieger: tr("Bergungsflieger")
+        case .staffelflieger: tr("Staffelflieger")
+        case .staffelfuehrer: tr("Staffelführer")
+        case .rettungsmeister: tr("Rettungsmeister")
+        case .einsatzleiter: tr("Einsatzleiter")
         }
     }
 
