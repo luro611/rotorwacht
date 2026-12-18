@@ -39,3 +39,39 @@ Stand: 18.12.2026, Entwurf von Sonnet, **wartet auf Lutz' Freigabe**; gebaut ist
 3. **Reihenfolge:** Erst die Handtests von Ordnerwerk abwarten (Empfehlung), oder parallel mit Rotorwacht als zweitem Testfall?
 4. **Version:** **1.3.0** (Empfehlung; neue Funktion mit Risiko hoch, 1.2.1 bleibt für Block a/b). Die 1.3.0 muss von Hand installiert werden, ab 1.3.1 gibt es den Knopf-Weg.
 5. Zuerst nur der **kleine Weg** (Variante C: Knopf zeigt „Neue Version da“ und öffnet die Download-Seite, ohne Sparkle, Risiko niedrig) und Sparkle später? Empfehlung: nur wenn U0 schlecht ausfällt.
+
+---
+
+# Freigabe und Detailentwurf (18.12.2026)
+
+Lutz hat die fünf Empfehlungen freigegeben: Quelle lurohome.de, eigener EdDSA-Schlüssel und eigenes Zertifikat, erst die Handtests von Ordnerwerk abwarten, Version **1.3.0** (1.2.1 für Block a/b), kleiner Weg nur bei schlechtem Handtest. Opus prüft diesen Detailentwurf **vor** dem Bau von U1, U4 und U5; vor dem Release prüft Fable Signatur, Schlüssel und Installation (gibt es Fable nicht, Opus mit `/code-review max`).
+
+**Schon gebaut (ohne Schlüssel, Risiko niedrig):** U2 Core-Logik `Sources/RotorwachtCore/UpdateRules.swift` (Build-Nummer, Schlüssel- und HTTPS-Prüfung, „kann sich selbst ersetzen“, „nicht im Einsatz installieren“) mit `UpdateRulesTests`; 314 Tests grün.
+
+## U1 Einbau (swiftc statt Xcode)
+
+1. **Sparkle 2.10.1** (oder die dann stabile) von `github.com/sparkle-project/Sparkle/releases` in einen **neuen eigenen Ordner** laden, Prüfsumme gegen die Release-Seite vergleichen, `Sparkle.framework` (macOS-Slice des XCFramework), `bin/generate_keys` und `bin/sign_update` nach `Vendor/Sparkle/` legen, Prüfsummen in `Vendor/Sparkle/SHA256SUMS`, Version fest im Skript. Der Bau lädt nichts aus dem Netz. Die ZIP/der Ordner `Vendor/` kommt nicht ins Docker-Image und `otf/`-Regel bleibt unberührt.
+2. `scripts/build.sh`: `swiftc … -F Vendor/Sparkle -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks`; Framework per `ditto` nach `Contents/Frameworks/`; Signieren **von innen nach außen** (XPC-Dienste im Framework entfernen, da keine Sandbox; dann `Autoupdate`, `Updater.app`, Framework, App; nie `--deep`) mit dem Zertifikat „Rotorwacht Signatur“ (Variable `ROTORWACHT_SIGN_ID`); ohne Zertifikat weiter ad-hoc, aber `pack.sh` verweigert dann ein Update-ZIP (Name `…-adhoc.zip`, überschreibt nie eine echte).
+3. `Info.plist` (aus `build.sh`): `SUFeedURL=https://lurohome.de/rotorwacht/appcast.xml`, `SUPublicEDKey` (Platzhalter bis zum Schlüssel; `UpdateRules.isConfigured` ist dann falsch und der Knopf bleibt aus), `SUVerifyUpdateBeforeExtraction=YES`, `SURequireSignedFeed=YES`, `SUEnableSystemProfiling=NO`, `SUEnableAutomaticChecks=NO` bis zur ersten Nachfrage, `SUAutomaticallyUpdate=NO`; **`CFBundleVersion` = `UpdateRules.buildNumber(Version)`** (Zahl), `CFBundleShortVersionString` bleibt „1.3.0“. Der Bau bricht ab, wenn die Nummer nicht größer als die im letzten Appcast ist.
+4. Nur `Sources/Rotorwacht` bindet Sparkle ein; `RotorwachtCore` bleibt ohne Sparkle.
+
+## U3 Oberfläche (Designsprache lurohome)
+
+- Im Startmenü unten bei „Ton/Flugverhalten“ eine Zeile **Updates**: Knopf „Nach Updates suchen“ (grau, solange Sparkle prüft; aus mit Hinweis „Updates sind noch nicht eingerichtet“, solange `isConfigured` falsch ist, und mit Hinweis „App nach Programme verschieben“, wenn `canReplaceItself` falsch ist), Schalter „automatisch prüfen“ (Standard aus, erste Nachfrage durch Sparkle), und im Über-Fenster dieselbe Zeile plus Versionsnummer.
+- `SPUStandardUpdaterController` im `AppModel`; `updater(_:shouldPostponeRelaunchForUpdate:untilInvokingBlock:)` hält den Neustart, solange ein Einsatz läuft (`mayInstallNow`), und ruft ihn nach dem Zurückkehren ins Menü; im Einsatz selbst erscheint nie ein Update-Fenster (automatische Prüfung wird im Einsatz nicht angezeigt).
+- Datenschutzsatz („Es wird nur die Liste der Versionen abgerufen“) erst nach dem Kopfzeilen-Test.
+
+## U4 Skripte (nur Lutz im eigenen Terminal, nie in einer Claude-Sitzung; verweigern ohne Terminal und mit `CLAUDECODE`)
+
+`scripts/signatur-anlegen.sh` (Zertifikat „Rotorwacht Signatur“, Sicherung in `~/Rotorwacht-Signatur-Sicherung`), `scripts/updates-schluessel.sh` (EdDSA-Schlüssel mit eigenem Konto `--account rotorwacht`, öffentlichen Schlüssel in `Vendor/…/schluessel.txt` und in den Bau eintragen, Sicherung exportieren), `scripts/update-vorbereiten.sh <Version>` (`sign_update`, Appcast schreiben mit Übernahme der alten Einträge nach Prüfung ihrer Signatur, Appcast signieren, Prüfung: HTTPS, Länge, Nummer größer als bisher, Signatur mit CryptoKit gegen den Schlüssel aus der gebauten `Info.plist`; lädt nichts hoch), `scripts/update-pruefen.sh <Version>` (liest die öffentlichen URLs). Wiederverwendet wird, was bei Ordnerwerk (`Tools/`) schon geprüft ist; Abweichungen werden benannt.
+
+## U5 Veröffentlichung
+
+Reihenfolge: ZIP auf lurohome.de, `curl -I` prüfen, **dann** Appcast; GitHub-Release als Sicherung. Hochladen nur durch die lurohome-Sitzung auf Lutz' Ja. 1.3.0 ist die erste Version mit Knopf und muss von Hand installiert werden; Test alt → neu erst mit 1.3.1 (Probe-Appcast lokal vorher).
+
+## Was Lutz selbst im Terminal tun muss (erst wenn U4 gebaut ist; ich sage Bescheid)
+
+1. `scripts/signatur-anlegen.sh` – erzeugt das Zertifikat „Rotorwacht Signatur“ im Schlüsselbund (Mac-Passwort bestätigen); Sicherungsdatei in Keepass, Kopie außerhalb des Macs, dann die Datei im Sicherungsordner löschen.
+2. `scripts/updates-schluessel.sh` – erzeugt den EdDSA-Schlüssel (Schlüsselbund-Dialog: **„Erlauben“, nicht „Immer erlauben“**), zeigt den öffentlichen Schlüssel, exportiert die Sicherung; ebenfalls Keepass und Kopie außerhalb, Datei löschen. Wiederherstellung einmal üben.
+3. Beim Veröffentlichen: `scripts/update-vorbereiten.sh 1.3.0` in seinem Terminal.
+Bis dahin ist ein Update-Knopf in der App aus („noch nicht eingerichtet“).
