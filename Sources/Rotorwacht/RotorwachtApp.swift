@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct RotorwachtApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel()
+    @StateObject private var updates = UpdateController()
 
     init() { Res.registerFonts() }
 
@@ -21,9 +22,18 @@ struct RotorwachtApp: App {
         WindowGroup("Rotorwacht") {
             RootView()
                 .environmentObject(model)
+                .environmentObject(updates)
                 .frame(minWidth: 960, minHeight: 540)
+                .onAppear { updates.missionRunning = { [weak model] in model?.screen == .playing } }
+                .onChange(of: model.screen) { _, screen in if screen != .playing { updates.missionEnded() } }
         }
         .defaultSize(width: 1280, height: 720)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Nach Updates suchen …") { updates.check() }
+                    .disabled(!updates.canCheck || model.screen == .playing)
+            }
+        }
         Settings {
             SettingsView().environmentObject(model)
         }

@@ -14,3 +14,8 @@ DerivedData/
 .swiftpm/
 xcuserdata/
 *.xcuserstate
+dist/
+*.eddsa
+sparkle_private*
+sparkle-key*
+*.p12
