@@ -87,9 +87,8 @@ if [ "$PROBE" = 1 ]; then
 fi
 
 # ---- echter Lauf ----
-# Von Hand im Terminal, oder von Claude nach dem ausdrücklichen Ja von Lutz für genau diese Version
-# (Lutz, 10.12.2026): ROTORWACHT_UPDATE_JA=<Version> vor dem Aufruf. Gilt nur für diese eine Version.
-if [ -z "$VERSION" ] || [ "${ROTORWACHT_UPDATE_JA:-}" != "$VERSION" ]; then nur_von_hand; fi
+# Nur von Hand im eigenen Terminal, nie aus einer Claude-Sitzung (Planung 13, Opus-Prüfung: keine Ausnahme per Umgebungsvariable).
+nur_von_hand
 [ -n "$VERSION" ] || { hilfe; exit 1; }
 BUILD="$(build_nummer "$VERSION")" || abbruch "Keine gültige Version: $VERSION"
 [ -z "$NOTIZEN" ] || [ -f "$NOTIZEN" ] || abbruch "Notizen nicht gefunden: $NOTIZEN"

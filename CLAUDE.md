@@ -76,3 +76,8 @@ Das Spielfeld hat eine eigene Grafik. Menü, Einstellungen und Über-Fenster fol
 ## Regeln
 
 - Keine Zugangsdaten oder privaten Daten im Repository; Zugangsdaten nur in `.env`, im Repository nur `.env.example`.
+
+## Updates (seit 1.3, Planung 13)
+
+- Den Update-Schlüssel (`scripts/updates-schluessel.sh`, `update-vorbereiten.sh` ohne `--probe`) und das Zertifikat (`signatur-anlegen.sh`) benutzt **nur Lutz im eigenen Terminal**, nie eine Claude-Sitzung; im Schlüsselbund-Dialog „Erlauben“, nie „Immer erlauben“. Private Schlüssel nie ins Repository, nie in einen Chat.
+- 1.3.0 wird erst veröffentlicht, wenn ein Testbau 1.3.1 per lokalem Probe-Appcast erfolgreich aktualisiert wurde (ohne Developer-ID ist ein Schlüsselwechsel nicht möglich). Vor dem Release prüft Fable (sonst Opus `/code-review max`) Signatur, Schlüssel und Installation.
