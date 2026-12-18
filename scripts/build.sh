@@ -5,6 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=$(grep -m1 '^## \[[0-9]' CHANGELOG.md | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' || echo "0.0.0")
 OUT=build/app
+# Update settings (Planung 13): public key and feed address come from update.conf.
+conf() { sed -nE "s/^$1:[[:space:]]*\"([^\"]*)\".*/\1/p" update.conf | head -1; }
+SU_KEY=$(conf SUPublicEDKey); SU_FEED=$(conf SUFeedURL)
+# Sparkle compares CFBundleVersion: major*1,000,000 + minor*10,000 + patch*100.
+IFS=. read -r V1 V2 V3 <<<"$VERSION"
+BUILDNO=$((10#$V1 * 1000000 + 10#$V2 * 10000 + 10#$V3 * 100))
+SPARKLE=Vendor/Sparkle
 APP=build/Rotorwacht.app
 rm -rf "$OUT" "$APP"
 mkdir -p "$OUT" "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -17,9 +24,13 @@ swiftc -O -parse-as-library -wmo -target arm64-apple-macos14.0 -module-name Roto
 echo "• App"
 swiftc -O -parse-as-library -target arm64-apple-macos14.0 -I "$OUT" -module-name Rotorwacht \
   "$OUT/RotorwachtCore.o" Sources/Rotorwacht/*.swift \
+  -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
   -o "$APP/Contents/MacOS/Rotorwacht"
 
 echo "• Bundle"
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 cp -R Sources/Rotorwacht/Fonts Sources/Rotorwacht/Images Sources/Rotorwacht/Renders "$APP/Contents/Resources/"
 cp -R Sources/RotorwachtCore/Missions "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -33,11 +44,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILDNO</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+  <key>SUFeedURL</key><string>$SU_FEED</string>
+  <key>SUPublicEDKey</key><string>$SU_KEY</string>
+  <key>SUVerifyUpdateBeforeExtraction</key><true/>
+  <key>SURequireSignedFeed</key><true/>
+  <key>SUEnableSystemProfiling</key><false/>
+  <key>SUEnableAutomaticChecks</key><false/>
+  <key>SUAutomaticallyUpdate</key><false/>
+  <key>SUScheduledCheckInterval</key><integer>86400</integer>
 </dict></plist>
 PLIST
 
@@ -51,6 +70,18 @@ for s in 16 32 64 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" || true
 
-codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "(ad-hoc signing skipped)"
+# Signing, inside out, never with --deep: Sparkle parts, then the framework, then the app. With the certificate
+# "Rotorwacht Signatur" (scripts/signatur-anlegen.sh) if it exists, otherwise ad-hoc (development build, no update ZIP).
+ID=$(security find-identity -v -p codesigning 2>/dev/null | awk -v n='"Rotorwacht Signatur"' 'index($0, n) && !g {print $2; g=1}')
+if [ -n "${ID:-}" ] && [ "${ROTORWACHT_ADHOC:-}" != 1 ]; then MODE=zertifikat; else ID=-; MODE=adhoc; fi
+sign() { codesign --force --preserve-metadata=entitlements --sign "$ID" "$1" >/dev/null; }
+FW="$APP/Contents/Frameworks/Sparkle.framework"
+sign "$FW/Versions/B/XPCServices/Downloader.xpc"
+sign "$FW/Versions/B/XPCServices/Installer.xpc"
+sign "$FW/Versions/B/Autoupdate"
+sign "$FW/Versions/B/Updater.app"
+sign "$FW"
+codesign --force --sign "$ID" --identifier de.lurohome.rotorwacht "$APP" >/dev/null || echo "(signing failed)"
+echo "  signed: $MODE"
 echo "✓ $APP (version $VERSION)"
 if [ "${1:-}" = "--run" ]; then open "$APP"; fi
