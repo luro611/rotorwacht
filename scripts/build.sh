@@ -41,6 +41,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>de</string>
+  <key>CFBundleLocalizations</key><array><string>de</string><string>en</string></array>
   <key>CFBundleName</key><string>Rotorwacht</string>
   <key>CFBundleDisplayName</key><string>Rotorwacht</string>
   <key>CFBundleIdentifier</key><string>de.lurohome.rotorwacht</string>

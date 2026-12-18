@@ -2,6 +2,10 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [1.3.2] – 2026-12-18
+
+- **Update-Fenster auf Deutsch:** Die App meldet jetzt `CFBundleDevelopmentRegion` de und `CFBundleLocalizations` de und en. Vorher kannte macOS für die App nur Englisch, und Sparkle zeigte „Looking for updates“ trotz vorhandener deutscher Texte. Die Spieloberfläche selbst ist weiterhin nur Deutsch (siehe Planung 14).
+
 ## [1.3.1] – 2026-12-18
 
 Hilfe-Menü und Bedienungsanleitung; zugleich die Version, mit der das Update 1.3.0 auf 1.3.1 über den Knopf ausprobiert wird.
