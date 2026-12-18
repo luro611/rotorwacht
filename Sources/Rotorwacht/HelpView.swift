@@ -16,7 +16,7 @@ struct HelpView: View {
                     "Leertaste: Löschwasser abwerfen, solange sie gehalten wird.",
                     "Esc: Pause. Von dort geht es mit „Weiter“ oder erneutem Esc zurück in den Einsatz.",
                     "Controller (Xbox, PlayStation, MFi, per Bluetooth oder Kabel): Stick oder Steuerkreuz fliegen und wählen, A bestätigt und wirft Wasser ab, Start pausiert. Die Tastatur geht jederzeit parallel.",
-                    "An der Seilwinde schwebst du ruhig über dem Vorsprung (etwa 14 Einheiten bis Seillänge darüber, kaum Tempo, gerade); dann zieht das Seil die Menschen von selbst hoch. Wackelst du, läuft die Winde zurück."])
+                    "An der Seilwinde schwebst du ruhig über dem Vorsprung (in Seillänge, kaum Tempo, gerade); dann zieht das Seil die Menschen von selbst hoch. Wackelst du, läuft die Winde zurück."])
                 section("Ablauf eines Einsatzes", [
                     "Du startest im Lager rechts. Lies das Briefing, dann Pfeil hoch.",
                     "Lande sanft auf der markierten Fläche eines Rettungspunkts. Die Wartenden steigen ein. Die Kabine fasst zwölf Menschen (je Einsatz kann das abweichen); ist sie voll, meldet der Funk „Kabine voll“.",
