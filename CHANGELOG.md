@@ -9,6 +9,7 @@ Plastischere Hintergründe, Menschen, Hubschrauber und ein neuer Einsatz. Nichts
 - **Mittlere Ebene `near-<einsatz>`** (Parallax 0,5, hinter dem Gelände, `NEAR` in `art/panorama.py`): Wälder, Zypressen, Palmen, Büsche, tote Bäume je Einsatz (neue Formen `Kit.shape`). Fehlt das Bild, bleibt es bei den zwei bisherigen Schichten.
 - **Menschen:** Helm, Warnweste, Stiefel, Handschuhe, Gesicht, breitere Schultern, mehr Kleidung; 112 statt 64 Pixel je Meter.
 - **Hubschrauber:** fünf Rotorblätter, dunkleres Glas, Sensorkugel unter der Nase, Blaulichtleiste, Antenne.
+- **Küste, Bohrinsel:** Giebelhäuser und Fischerboote am Hafen, Tanker und Versorgungsboote auf See.
 - **Einsatz 12 „Basistunnel“** (`tunnel`): zwei lange Tunnel (je 2100 Einheiten) durch ein Bergmassiv mit Schlucht dazwischen; drinnen wechseln Hindernisse vom Boden (steigen) und von der Decke (tauchen), dazu Tore mit Warnlicht. 13 Menschen am Nordportal, zwei Fahrten nötig. Neues Musikthema, Rangschwelle oben 230.
 
 ## [1.4.0] – 2026-12-18
