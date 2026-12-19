@@ -99,6 +99,7 @@ def shoot(path, w_u, h_u, build, samples=32, scale=S, key_rot=(74, 0, -50), key_
 ROCKS = {
     "vulkan": dict(rock=(0x2e2421, 0x7d6455), cover=0x9a918a, amount=0.35, conc=0x6d5a4e, haze=0x6a4c40, style="cave"),
     "gebirge": dict(rock=(0x464b52, 0x9c9a94), cover=0xf2f6fa, amount=0.8, conc=0xb4b1a9, haze=0xa9bccd, style="gallery"),
+    "tunnel": dict(rock=(0x3a3a3c, 0x8a8478), cover=0x7c8a56, amount=0.45, conc=0xa39e92, haze=0x9aa8ae, style="vault"),
     "pass": dict(rock=(0x434a55, 0x8b929c), cover=0xeef3f8, amount=1.0, conc=0x9ca1a8, haze=0xb4c1cf, style="vault"),
 }
 

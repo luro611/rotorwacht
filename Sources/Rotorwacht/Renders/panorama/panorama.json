@@ -86,5 +86,57 @@
  "steinbruch-hill": {
   "w": 4010,
   "h": 400
+ },
+ "altstadt-near": {
+  "w": 4780,
+  "h": 300
+ },
+ "hochwasser-near": {
+  "w": 4880,
+  "h": 300
+ },
+ "waldbrand-near": {
+  "w": 4880,
+  "h": 300
+ },
+ "kueste-near": {
+  "w": 5080,
+  "h": 300
+ },
+ "gebirge-near": {
+  "w": 5080,
+  "h": 300
+ },
+ "pass-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "staudamm-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "steinbruch-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "wueste-near": {
+  "w": 5280,
+  "h": 300
+ },
+ "vulkan-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "tunnel-far": {
+  "w": 2456,
+  "h": 640
+ },
+ "tunnel-near": {
+  "w": 6180,
+  "h": 300
+ },
+ "tunnel-hill": {
+  "w": 4710,
+  "h": 400
  }
 }

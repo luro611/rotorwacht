@@ -1,0 +1,466 @@
+{
+  "id": "tunnel",
+  "number": 12,
+  "hazard": "tunnel",
+  "look": "valley",
+  "tagline": "Rauf und runter im Berg",
+  "summary": "Zwei lange Tunnel durch ein ganzes Bergmassiv, dazwischen eine Schlucht. Drinnen geht es über Sperren und unter Deckenträgern hindurch, dazu Tore mit Warnlicht.",
+  "title": "Basistunnel",
+  "briefing": "Ein Bergrutsch hat Menschen rund um das Nordportal abgeschnitten. Der Weg zum Lager führt durch zwei lange Tunnel im Berg, du kannst nicht darüber fliegen. Drinnen versperren Einbauten den Weg: Über manche musst du steigen, unter anderen tauchst du durch, und Tore öffnen und schließen sich im Takt. Achte auf das Warnlicht, halte die Höhe und lass dir Zeit, der Weg ist lang.",
+  "world": {
+    "width": 9800,
+    "ceiling": 1000
+  },
+  "terrain": [
+    [
+      0,
+      430
+    ],
+    [
+      300,
+      330
+    ],
+    [
+      560,
+      220
+    ],
+    [
+      700,
+      200
+    ],
+    [
+      4000,
+      200
+    ],
+    [
+      4150,
+      160
+    ],
+    [
+      4300,
+      60
+    ],
+    [
+      4600,
+      60
+    ],
+    [
+      4750,
+      160
+    ],
+    [
+      4900,
+      200
+    ],
+    [
+      7900,
+      200
+    ],
+    [
+      8300,
+      260
+    ],
+    [
+      8700,
+      200
+    ],
+    [
+      9800,
+      200
+    ]
+  ],
+  "base": {
+    "x": 9150,
+    "width": 420
+  },
+  "rescuePoints": [
+    {
+      "id": "dorf",
+      "name": "Dorf am Nordportal",
+      "kind": "island",
+      "x": 800,
+      "width": 200,
+      "top": 200,
+      "people": 5
+    },
+    {
+      "id": "markt",
+      "name": "Rastplatz",
+      "kind": "island",
+      "x": 1250,
+      "width": 180,
+      "top": 200,
+      "people": 4
+    },
+    {
+      "id": "kapelle",
+      "name": "Kapelle am Hang",
+      "kind": "island",
+      "x": 1650,
+      "width": 160,
+      "top": 200,
+      "people": 4
+    }
+  ],
+  "helicopters": 3,
+  "capacity": 12,
+  "timeLimit": 1100,
+  "fuel": {
+    "capacity": 140,
+    "burnPerSecond": 0.5,
+    "refuelPerSecond": 12
+  },
+  "flood": {
+    "startLevel": -200,
+    "risePerSecond": 0,
+    "maxLevel": -200
+  },
+  "wind": {
+    "base": 0,
+    "gusts": []
+  },
+  "passages": [
+    {
+      "id": "west",
+      "kind": "tunnel",
+      "x0": 1900,
+      "x1": 4000,
+      "roof": 440,
+      "shutters": [
+        {
+          "x": 1925,
+          "period": 11,
+          "open": 6.5,
+          "phase": 0.0,
+          "warn": 1.5
+        },
+        {
+          "x": 3030,
+          "period": 11,
+          "open": 6.5,
+          "phase": 3.5,
+          "warn": 1.5
+        },
+        {
+          "x": 3975,
+          "period": 11,
+          "open": 6.5,
+          "phase": 7.0,
+          "warn": 1.5
+        }
+      ],
+      "narrows": [
+        {
+          "x0": 2350,
+          "x1": 2420,
+          "rise": 110
+        },
+        {
+          "x0": 2760,
+          "x1": 2830,
+          "drop": 110
+        },
+        {
+          "x0": 3280,
+          "x1": 3350,
+          "rise": 110
+        },
+        {
+          "x0": 3640,
+          "x1": 3710,
+          "drop": 100
+        }
+      ],
+      "levels": {
+        "beginner": {
+          "narrows": [
+            {
+              "x0": 2300,
+              "x1": 2370,
+              "rise": 70
+            }
+          ]
+        },
+        "easy": {
+          "narrows": [
+            {
+              "x0": 2300,
+              "x1": 2370,
+              "rise": 70
+            },
+            {
+              "x0": 2750,
+              "x1": 2820,
+              "drop": 70
+            },
+            {
+              "x0": 3300,
+              "x1": 3370,
+              "rise": 70
+            }
+          ]
+        },
+        "hard": {
+          "narrows": [
+            {
+              "x0": 2350,
+              "x1": 2420,
+              "rise": 115
+            },
+            {
+              "x0": 2760,
+              "x1": 2830,
+              "drop": 115
+            },
+            {
+              "x0": 3280,
+              "x1": 3350,
+              "rise": 115
+            },
+            {
+              "x0": 3640,
+              "x1": 3710,
+              "drop": 105
+            }
+          ]
+        },
+        "pro": {
+          "narrows": [
+            {
+              "x0": 2350,
+              "x1": 2420,
+              "rise": 120
+            },
+            {
+              "x0": 2760,
+              "x1": 2830,
+              "drop": 120
+            },
+            {
+              "x0": 3280,
+              "x1": 3350,
+              "rise": 120
+            },
+            {
+              "x0": 3640,
+              "x1": 3710,
+              "drop": 110
+            }
+          ],
+          "shutters": [
+            {
+              "x": 1925,
+              "period": 11,
+              "open": 6.5,
+              "phase": 0.0,
+              "warn": 1.5
+            },
+            {
+              "x": 2530,
+              "period": 11,
+              "open": 6.5,
+              "phase": 3.5,
+              "warn": 1.5
+            },
+            {
+              "x": 3030,
+              "period": 11,
+              "open": 6.5,
+              "phase": 7.0,
+              "warn": 1.5
+            },
+            {
+              "x": 3975,
+              "period": 11,
+              "open": 6.5,
+              "phase": 10.5,
+              "warn": 1.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ost",
+      "kind": "tunnel",
+      "x0": 4900,
+      "x1": 7000,
+      "roof": 440,
+      "shutters": [
+        {
+          "x": 4925,
+          "period": 11,
+          "open": 6.5,
+          "phase": 0.0,
+          "warn": 1.5
+        },
+        {
+          "x": 6030,
+          "period": 11,
+          "open": 6.5,
+          "phase": 3.5,
+          "warn": 1.5
+        },
+        {
+          "x": 6975,
+          "period": 11,
+          "open": 6.5,
+          "phase": 7.0,
+          "warn": 1.5
+        }
+      ],
+      "narrows": [
+        {
+          "x0": 5350,
+          "x1": 5420,
+          "drop": 110
+        },
+        {
+          "x0": 5790,
+          "x1": 5860,
+          "rise": 110
+        },
+        {
+          "x0": 6250,
+          "x1": 6320,
+          "drop": 110
+        },
+        {
+          "x0": 6650,
+          "x1": 6720,
+          "rise": 110
+        }
+      ],
+      "levels": {
+        "beginner": {
+          "narrows": [
+            {
+              "x0": 5300,
+              "x1": 5370,
+              "drop": 70
+            }
+          ]
+        },
+        "easy": {
+          "narrows": [
+            {
+              "x0": 5300,
+              "x1": 5370,
+              "drop": 70
+            },
+            {
+              "x0": 5800,
+              "x1": 5870,
+              "rise": 70
+            },
+            {
+              "x0": 6300,
+              "x1": 6370,
+              "drop": 70
+            }
+          ]
+        },
+        "hard": {
+          "narrows": [
+            {
+              "x0": 5350,
+              "x1": 5420,
+              "drop": 115
+            },
+            {
+              "x0": 5790,
+              "x1": 5860,
+              "rise": 115
+            },
+            {
+              "x0": 6250,
+              "x1": 6320,
+              "drop": 115
+            },
+            {
+              "x0": 6650,
+              "x1": 6720,
+              "rise": 115
+            }
+          ]
+        },
+        "pro": {
+          "narrows": [
+            {
+              "x0": 5350,
+              "x1": 5420,
+              "drop": 120
+            },
+            {
+              "x0": 5790,
+              "x1": 5860,
+              "rise": 120
+            },
+            {
+              "x0": 6250,
+              "x1": 6320,
+              "drop": 120
+            },
+            {
+              "x0": 6650,
+              "x1": 6720,
+              "rise": 120
+            }
+          ],
+          "shutters": [
+            {
+              "x": 4925,
+              "period": 11,
+              "open": 6.5,
+              "phase": 2.0,
+              "warn": 1.5
+            },
+            {
+              "x": 5560,
+              "period": 11,
+              "open": 6.5,
+              "phase": 5.5,
+              "warn": 1.5
+            },
+            {
+              "x": 6030,
+              "period": 11,
+              "open": 6.5,
+              "phase": 9.0,
+              "warn": 1.5
+            },
+            {
+              "x": 6975,
+              "period": 11,
+              "open": 6.5,
+              "phase": 12.5,
+              "warn": 1.5
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "leitung",
+      "kind": "powerline",
+      "x": 7600,
+      "x1": 7900,
+      "height": 150,
+      "height1": 150
+    }
+  ],
+  "weather": [
+    {
+      "kind": "fog",
+      "start": 60,
+      "duration": 70,
+      "warn": 10,
+      "density": 0.6,
+      "x0": 300,
+      "x1": 1700,
+      "tint": "fog"
+    }
+  ]
+}

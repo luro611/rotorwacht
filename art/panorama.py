@@ -335,6 +335,59 @@ class Kit:
             self.cache[key] = me
         return self.cache[key]
 
+    def shape(self, kind, variant, colour, mist):
+        """extra plants: cypress, bush, palm, dead tree (height about 1 unit-metre)"""
+        key = (kind, variant, colour, mist)
+        if key not in self.cache:
+            rng = hexrand(500 + variant)
+            bm = bmesh.new()
+            mats = [self.material(colour, mist)]
+            if kind == "cypress":
+                for k in range(4):
+                    m = Matrix.Translation((rng.uniform(-0.02, 0.02), 0, 0.22 + k * 0.2)) @ Matrix.Diagonal((0.075 - k * 0.012, 0.075 - k * 0.012, 0.2, 1))
+                    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=m)
+            elif kind == "bush":
+                for _ in range(4):
+                    m = Matrix.Translation((rng.uniform(-0.25, 0.25), rng.uniform(-0.06, 0.06), rng.uniform(0.1, 0.22)))
+                    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rng.uniform(0.14, 0.22), matrix=m)
+            elif kind == "palm":
+                mats = [self.material(colour, mist), self.material(0x6b5a44, mist)]
+                trunk = []
+                lean = rng.uniform(-0.12, 0.12)
+                for k in range(7):
+                    t = k / 6
+                    trunk.append((lean * t * t, 0.0, 0.05 + 0.68 * t))
+                for k in range(6):
+                    a, b = trunk[k], trunk[k + 1]
+                    bmesh.ops.create_cone(bm, cap_ends=False, segments=5, radius1=0.022, radius2=0.018, depth=0.12,
+                                          matrix=Matrix.Translation(((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2)))
+                    for f in bm.faces[-5:]:
+                        f.material_index = 1
+                tx, tz = trunk[-1][0], trunk[-1][2]
+                for k in range(9):
+                    ang = k / 9 * 2 * math.pi + rng.uniform(-0.2, 0.2)
+                    ln = rng.uniform(0.26, 0.34)
+                    pts = [(tx, 0, tz), (tx + math.cos(ang) * ln * 0.55, 0.02, tz + 0.1 + abs(math.sin(ang)) * 0.03),
+                           (tx + math.cos(ang) * ln, 0.0, tz - 0.06)]
+                    v = [bm.verts.new(p) for p in pts] + [bm.verts.new((pts[1][0], 0.02, pts[1][2] - 0.045))]
+                    bm.faces.new((v[0], v[1], v[2], v[3]))
+            else:   # dead
+                mats = [self.material(colour, mist)]
+                for k in range(3):
+                    bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.03 - k * 0.006, radius2=0.012,
+                                          depth=0.5, matrix=Matrix.Translation((0, 0, 0.25 + k * 0.2)))
+                for k in range(5):
+                    ang = rng.uniform(-1.2, 1.2)
+                    m = Matrix.Translation((math.sin(ang) * 0.1, 0, 0.45 + k * 0.1)) @ Matrix.Rotation(ang, 4, "Y")
+                    bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.012, radius2=0.004, depth=0.24, matrix=m)
+            me = bpy.data.meshes.new(kind)
+            bm.to_mesh(me)
+            bm.free()
+            for m in mats:
+                me.materials.append(m)
+            self.cache[key] = me
+        return self.cache[key]
+
     def house(self, wall, roof, mist, w, h, windows, lit_share=0.12, flat=False, seed=0):
         """a house of width w and wall height h (units) with a pitched or flat roof and rows of windows"""
         key = ("house", wall, roof, mist, w, h, windows, flat, seed)
@@ -469,7 +522,9 @@ def woods(kit, W, ground, count, rng, colours, mist, size=(18, 36), depth=(2.0, 
         z = ground(x, d)
         s = rng.uniform(*size) * U
         c = colours[rng.randrange(len(colours))]
-        if kind == "conifer" or (kind == "mixed" and rng.random() < 0.65):
+        if kind in ("cypress", "bush", "palm", "dead"):
+            kit.place(kit.shape(kind, rng.randrange(4), c, mist), x, z - 2, d, s, rot=rng.uniform(-0.2, 0.2))
+        elif kind == "conifer" or (kind == "mixed" and rng.random() < 0.65):
             kit.place(kit.conifer(rng.randrange(4), c, mist, snow), x, z - 3, d, s, rot=rng.uniform(0, 6.3))
         else:
             kit.place(kit.broadleaf(rng.randrange(4), c, mist), x, z - 4, d, s * 0.9, rot=rng.uniform(0, 6.3))
@@ -573,7 +628,7 @@ def sea(name, W, horizon, depth, near, far, glint, haze_colour, seed, rough=1.0,
 # Each function gets the layer width in units and the kit; heights are units above the bottom edge of the layer.
 
 SKYHAZE = {"hochwasser": 0xc4cbcc, "waldbrand": 0xcfc0ac, "kueste": 0x34465e, "altstadt": 0xddc9ac, "vulkan": 0x85593f,
-           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0, "steinbruch": 0xdcc6aa}
+           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0, "steinbruch": 0xdcc6aa, "tunnel": 0xbfcbc6}
 
 
 def valley_mist(W, name, crest, depth, seed, strength=0.55):
@@ -998,6 +1053,27 @@ def hill_staudamm(W, kit):
     sea("river", W, 34, 0.2, 0x3a352c, 0x8a7a60, 0xe8dcc4, haze, 41.0, rough=0.8, haze_far=0.0)
 
 
+def far_tunnel(W, kit):
+    two_ranges(W, "tunnel",
+               dict(rock=0x5e5f5c, rock2=0x8a8a82, forest=(0x3b5236, 0x587048), tree_line=0.6, haze=0.3, low=0.55, snow=(0xf1f4f6, 0xc8d2dc), snow_line=0.8),
+               dict(rock=0x74808a, rock2=0xa4adb4, snow=(0xf1f4f6, 0xb9c7d6), snow_line=0.7, haze=0.5, low=0.5),
+               skyline(5.3, 210, 110, 0.5), skyline(8.8, 140, 70, 0.25))
+
+
+def hill_tunnel(W, kit):
+    haze = SKYHAZE["tunnel"]
+    rng = hexrand(61)
+    back = meadow(haze, W, 150, 60, 12, 0x4f6a48, 0x6d8454, 0x7d8a58, 0.28, fields=0.2)
+    woods(kit, W, back, int(W * 0.26), rng, (0x2f4a3c, 0x3d5a44, 0x4a6648), 0.28, (18, 34), (4.0, 14.0), "mixed")
+    for fx in (0.05, 0.52, 0.93):         # portals' village roofs and a few chalets
+        x = W * fx
+        for k in range(4):
+            hx = x + k * 34 + rng.uniform(-8, 8)
+            kit.place(kit.gable_house(rng.choice((0xe2d6c0, 0xc9a48a, 0xdcd8cc)), rng.choice((0x9a4e38, 0x5a544e)), 0.2,
+                                      rng.randrange(20, 30, 4), rng.randrange(14, 22, 4), seed=k, timber=k % 2 == 0), hx, back(hx, 3.4) - 4, 3.2)
+    woods(kit, W, lambda x, d: 30 + fbm(x * 0.01, 3, 0, 3) * 26, int(W * 0.03), rng, (0x35503e, 0x4a6040), 0.14, (20, 34), (0.5, 1.6), "mixed")
+
+
 def far_steinbruch(W, kit):
     two_ranges(W, "steinbruch",
                dict(rock=0x7a6455, rock2=0xb59578, haze=0.12, low=0.4, low_height=0.35),
@@ -1037,19 +1113,50 @@ def hill_wueste(W, kit):
             kit.place(kit.broadleaf(rng.randrange(4), 0x6a6a38, 0.1), x, 28 + rng.uniform(-6, 8), 0.8, rng.uniform(12, 22) * U)
 
 
+NEAR_H = 300
+NEAR_F = 0.5
+# near-<mission>: trees, bushes and houses of the middle distance (parallax 0.5, behind the terrain). Per Einsatz:
+# meadow colours, ground height, and tree groups (kind, colours, count, size, snow).
+NEAR = {
+    "tunnel": dict(g=(0x5f7f3c, 0x7a9a4a, 0x4e6b34), mist=0.16, base=70, groups=[("conifer", (0x37542f, 0x2f4a2a, 0x3f5a30), 170, (46, 90), None), ("mixed", (0x4d6b33, 0x5f7f3c), 80, (36, 66), None), ("bush", (0x56733a,), 50, (18, 30), None)]),
+    "hochwasser": dict(g=(0x5f7f3c, 0x7a9a4a, 0x4e6b34), mist=0.14, base=70, groups=[("mixed", (0x4d6b33, 0x5f7f3c, 0x6f8c45, 0x3e5a2c), 150, (40, 80), None), ("bush", (0x56733a, 0x6a8845), 60, (18, 30), None)]),
+    "waldbrand": dict(g=(0x6b7a3c, 0x55663a, 0x7a7442), mist=0.16, base=80, groups=[("conifer", (0x34502e, 0x2f4a2a, 0x3f5a30), 190, (46, 90), None), ("dead", (0x2c241f,), 40, (30, 60), None)]),
+    "altstadt": dict(g=(0x8d7660, 0x7e7452, 0x9a8466), mist=0.2, base=60, groups=[("cypress", (0x4b5a38, 0x56653f), 70, (46, 80), None), ("broad", (0x6a7a46, 0x7a8a4e), 50, (30, 54), None), ("bush", (0x6a7a46,), 60, (16, 26), None)]),
+    "kueste": dict(g=(0x56705a, 0x48604c, 0x667e66), mist=0.2, base=60, groups=[("conifer", (0x2e4a40, 0x365548), 110, (40, 76), None), ("bush", (0x3e5a4c,), 60, (18, 30), None)]),
+    "gebirge": dict(g=(0xe4ecf2, 0xcfdbe6, 0xf2f6fa), mist=0.16, base=70, groups=[("conifer", (0x2f4a3c, 0x3a5646), 150, (46, 90), 0xe8eff6)]),
+    "pass": dict(g=(0xe4ecf2, 0xcfdbe6, 0xf2f6fa), mist=0.18, base=70, groups=[("conifer", (0x2f4a3c, 0x3a5646), 110, (46, 86), 0xe8eff6), ("dead", (0x3a3128,), 30, (30, 56), None)]),
+    "staudamm": dict(g=(0x6f8a4a, 0x587040, 0x80964f), mist=0.16, base=70, groups=[("conifer", (0x37542f, 0x2f4a2a), 150, (46, 90), None), ("bush", (0x56733a,), 50, (18, 30), None)]),
+    "steinbruch": dict(g=(0x9a8a70, 0x867a62, 0xaa9a7c), mist=0.18, base=50, groups=[("bush", (0x6b7440, 0x7d8248), 90, (18, 34), None), ("dead", (0x4a3d30,), 25, (28, 50), None)]),
+    "wueste": dict(g=(0xd3ad68, 0xc89c5c, 0xe0c080), mist=0.2, base=50, groups=[("palm", (0x5d7a3a, 0x6c8a44), 45, (50, 90), None), ("bush", (0x8a8a4a, 0x7a7a42), 110, (16, 30), None)]),
+    "vulkan": dict(g=(0x4b4541, 0x3a322e, 0x5a504a), mist=0.2, base=60, groups=[("dead", (0x1c1612,), 90, (30, 70), None), ("bush", (0x2e2824,), 60, (16, 28), None)]),
+}
+
+
+def near_layer(mid):
+    cfg = NEAR[mid]
+
+    def build(W, kit):
+        rng = hexrand(900 + len(mid))
+        c1, c2, c3 = cfg["g"]
+        ground = meadow(SKYHAZE[mid], W, cfg["base"], 28, 77, c1, c2, c3, cfg["mist"], depth=8.0, haze_low=0.15)
+        for kind, colours, count, size, snow in cfg["groups"]:
+            woods(kit, W, ground, count, rng, colours, cfg["mist"], size=size, depth=(1.0, 7.0), kind=kind, snow=snow)
+    return build
+
+
 FAR = {"hochwasser": far_hochwasser, "waldbrand": far_waldbrand, "kueste": far_kueste, "altstadt": far_altstadt,
        "vulkan": far_vulkan, "gebirge": far_gebirge, "bohrinsel": far_bohrinsel, "staudamm": far_staudamm,
-       "pass": far_pass, "wueste": far_wueste, "steinbruch": far_steinbruch}
+       "pass": far_pass, "wueste": far_wueste, "steinbruch": far_steinbruch, "tunnel": far_tunnel}
 HILL = {"hochwasser": hill_hochwasser, "waldbrand": hill_waldbrand, "kueste": hill_kueste, "altstadt": hill_altstadt,
         "vulkan": hill_vulkan, "gebirge": hill_gebirge, "bohrinsel": hill_bohrinsel, "staudamm": hill_staudamm,
-        "pass": hill_pass, "wueste": hill_wueste, "steinbruch": hill_steinbruch}
+        "pass": hill_pass, "wueste": hill_wueste, "steinbruch": hill_steinbruch, "tunnel": hill_tunnel}
 # sun: (energy, rotation), fill energy, sky light
 LIGHT = {
     "hochwasser": (2.6, (58, 0, -62), 0.5, 0.85), "waldbrand": (3.0, (62, 0, -58), 0.4, 0.8),
     "kueste": (1.7, (52, 0, 55), 0.3, 0.7), "altstadt": (2.9, (60, 0, -58), 0.5, 0.85),
     "vulkan": (1.6, (60, 0, 50), 0.35, 0.7), "gebirge": (3.0, (60, 0, -62), 0.5, 0.85),
     "bohrinsel": (1.4, (45, 0, -40), 0.5, 0.9), "staudamm": (3.3, (68, 0, -64), 0.35, 0.75),
-    "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8), "steinbruch": (3.0, (62, 0, -60), 0.45, 0.85),
+    "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8), "steinbruch": (3.0, (62, 0, -60), 0.45, 0.85), "tunnel": (2.8, (58, 0, -60), 0.5, 0.85),
 }
 
 
@@ -1096,6 +1203,8 @@ def main():
         W = mission["world"]["width"]
         if not layers or "far" in layers:
             meta[mid + "-far"] = render_layer("far-" + mid, mid, int(W * 0.12 + 1280), FAR_H, preview, FAR.get(mid, far_hochwasser))
+        if mid in NEAR and (not layers or "near" in layers):
+            meta[mid + "-near"] = render_layer("near-" + mid, mid, int(W * NEAR_F + 1280), NEAR_H, preview, near_layer(mid))
         if not layers or "hill" in layers:
             meta[mid + "-hill"] = render_layer("hill-" + mid, mid, int(W * 0.35 + 1280), 400, preview, HILL.get(mid, hill_hochwasser))
         json.dump(meta, open(mf, "w"), indent=1)

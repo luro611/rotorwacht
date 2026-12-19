@@ -1,0 +1,11 @@
+{
+  "title": "Base Tunnel",
+  "tagline": "Up and Down Inside the Mountain",
+  "summary": "Two long tunnels through a whole massif with a gorge in between. Inside you climb over barriers and dive under beams, with gates on a warning light.",
+  "briefing": "A landslide has cut off people in the villages at the north portal. The way to the camp leads through two long tunnels inside the mountain, and you cannot fly over. Inside, fittings block the way: over some you must climb, under others you dive, and gates open and close in rhythm. Watch the warning light, hold your height and take your time, the way is long.",
+  "rescuePoints": {
+    "dorf": "Village at the North Portal",
+    "markt": "Rest Area",
+    "kapelle": "Hillside Chapel"
+  }
+}

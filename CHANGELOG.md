@@ -2,6 +2,15 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [Unreleased] – Hintergründe 1.5 (Zweig `claude/hintergruende-140`)
+
+Plastischere Hintergründe, Menschen, Hubschrauber und ein neuer Einsatz. Nichts davon ist veröffentlicht.
+- **Altstadt:** Fachwerk- und Giebelhäuser im Panorama (`Kit.gable_house`: überkragende Obergeschosse, Gebälk, Fensterläden, Schornsteine), Fassaden im Gelände mit Fachwerk, Läden, Ziegeldach und Steinsockel statt Plattenbau-Fenstergitter.
+- **Mittlere Ebene `near-<einsatz>`** (Parallax 0,5, hinter dem Gelände, `NEAR` in `art/panorama.py`): Wälder, Zypressen, Palmen, Büsche, tote Bäume je Einsatz (neue Formen `Kit.shape`). Fehlt das Bild, bleibt es bei den zwei bisherigen Schichten.
+- **Menschen:** Helm, Warnweste, Stiefel, Handschuhe, Gesicht, breitere Schultern, mehr Kleidung; 112 statt 64 Pixel je Meter.
+- **Hubschrauber:** fünf Rotorblätter, dunkleres Glas, Sensorkugel unter der Nase, Blaulichtleiste, Antenne.
+- **Einsatz 12 „Basistunnel“** (`tunnel`): zwei lange Tunnel (je 2100 Einheiten) durch ein Bergmassiv mit Schlucht dazwischen; drinnen wechseln Hindernisse vom Boden (steigen) und von der Decke (tauchen), dazu Tore mit Warnlicht. 13 Menschen am Nordportal, zwei Fahrten nötig. Neues Musikthema, Rangschwelle oben 230.
+
 ## [1.4.0] – 2026-12-18
 
 Deutsch und Englisch (Planung 14).

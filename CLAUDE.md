@@ -14,6 +14,8 @@ Eigenes Hubschrauber-Rettungsspiel für den Mac, nur zum eigenen Gebrauch. Inspi
 - Nächster Schritt: merge, dann Spielgefühl von 1.1 mit echter Hand prüfen, Feinschliff, Tag `v1.1.0` (nur auf Ansage von Lutz). Danach 1.2 …
 - Bis 19.11.2026 hieß das Projekt „Wühltisch“ (erster Entwurf mit Kaufhaus-Thema, Missverständnis: gemeint war Choplifter, nicht „Shoplifter“).
 
+- **Hintergründe 1.5 (Zweig `claude/hintergruende-140`, nicht gemergt):** Schicht `near-<einsatz>` (Parallax 0,5), Altstadt-Häuser, neue Menschen und Hubschrauber, Einsatz 12 `tunnel`. Siehe CHANGELOG „Unreleased“. `art/panorama.py --layer=near` rendert nur die mittlere Schicht.
+
 ## Bauen und Testen
 
 - `scripts/install.sh [--open]` baut und legt die App unter /Applications ab (Start per Doppelklick oder Spotlight, kein Terminal nötig). `scripts/build.sh [--run]` baut `build/Rotorwacht.app` mit `swiftc` (nur Command Line Tools, kein Xcode). `scripts/test.sh` führt die Tests (Swift Testing) aus.

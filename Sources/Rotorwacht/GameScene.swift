@@ -256,6 +256,10 @@ final class GameScene: SKScene {
         // Layers: far mountains (0.12), wooded hills (0.35): rendered panoramas, code-drawn chunks as fallback
         addPanorama(name: "far", factor: 0.12, z: -90, height: 640) { x0, w, h in Art.mountainChunk(x0: x0, w: w, h: h, look: look) }
         addPanorama(name: "hill", factor: 0.35, z: -80, height: 400) { x0, w, h in Art.hillChunk(x0: x0, w: w, h: h, look: look) }
+        // Middle distance (0.5): trees, bushes, hedges; behind the terrain, only where a picture exists
+        if Render.texture("panorama", "near-\(mission.id)") != nil {
+            addPanorama(name: "near", factor: 0.5, z: -60, height: 300) { _, _, _ in SKTexture() }
+        }
     }
 
     private func addPanorama(name: String, factor f: CGFloat, z: CGFloat, height: CGFloat,
@@ -269,7 +273,7 @@ final class GameScene: SKScene {
         layer.zPosition = z
         let s = SKSpriteNode(texture: tex, size: CGSize(width: total.rounded(.down), height: height))
         s.anchorPoint = .zero
-        s.position = CGPoint(x: -640, y: f * 360 - 420)
+        s.position = CGPoint(x: -640, y: f * 360 - 420 + (name == "near" ? 140 : 0))
         layer.addChild(s)
         addChild(layer)
         parallaxLayers.append((layer, f))

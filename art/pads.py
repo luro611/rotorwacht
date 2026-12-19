@@ -277,7 +277,7 @@ STYLE = {
     ("kueste", "klippe1"): "fels", ("kueste", "klippe2"): "fels",
     ("vulkan", "hafen"): "pflaster", ("staudamm", "zeltplatz"): "wiese", ("staudamm", "weiler"): "kies",
     ("pass", "autos1"): "schnee", ("pass", "autos2"): "schnee",
-    ("wueste", "karawane"): "sand", ("wueste", "jeep"): "sand", ("wueste", "brunnen"): "sand", ("steinbruch", "brecher"): "kies", ("steinbruch", "rampe"): "kies", ("steinbruch", "sohle"): "kies", ("steinbruch", "pumpwerk"): "kies", ("altstadt", "platz1"): "pflaster", ("altstadt", "gasse1"): "pflaster",
+    ("wueste", "karawane"): "sand", ("wueste", "jeep"): "sand", ("wueste", "brunnen"): "sand", ("tunnel", "dorf"): "pflaster", ("tunnel", "markt"): "kies", ("tunnel", "kapelle"): "kies", ("steinbruch", "brecher"): "kies", ("steinbruch", "rampe"): "kies", ("steinbruch", "sohle"): "kies", ("steinbruch", "pumpwerk"): "kies", ("altstadt", "platz1"): "pflaster", ("altstadt", "gasse1"): "pflaster",
     ("altstadt", "platz2"): "pflaster", ("altstadt", "gasse2"): "pflaster",
 }
 

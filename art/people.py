@@ -9,7 +9,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
-PPM = 64
+PPM = 112
 FW, FH = 1.9, 2.5
 FOOT_V = 0.02
 
@@ -61,37 +61,59 @@ def build(t):
     hips = joint("hips", root, (0, 0, 0.93))
     ell("pelvis", (0, 0, 0.0), (0.12, 0.17, 0.13), legs, hips)
     chest = joint("chest", hips, (0, 0, 0.08))
-    ell("torso", (0, 0, 0.27), (0.14 if not kid else 0.15, 0.21, 0.30), top, chest)
+    ell("torso", (0, 0, 0.25), (0.14 if not kid else 0.15, 0.20, 0.30), top, chest)
+    ell("yoke", (0, 0, 0.46), (0.12, 0.235, 0.085), top, chest)            # broader shoulders
+    box("belt", (0, 0, -0.02), (0.30, 0.38, 0.045), mat("belt", 0x23201d, rough=0.6), chest, 0.01)
+    ell("collar", (0.0, 0, 0.58), (0.075, 0.08, 0.04), top, chest)
     ell("neck", (0, 0, 0.60), (0.05, 0.05, 0.07), skin, chest)
     head = joint("head", chest, (0, 0, 0.72))
     hs = 1.25 if kid else 1.0
     ell("skull", (0, 0, 0.09 * hs), (0.105 * hs, 0.095 * hs, 0.125 * hs), skin, head)
     ell("hair", (-0.025, 0, 0.14 * hs), (0.11 * hs, 0.10 * hs, 0.10 * hs), hair, head)
+    dark = mat("eye", 0x1c1816, rough=0.4)
+    for sy in (0.042, -0.042):                                                # face: eyes, nose, brows
+        ell("eye", (0.092 * hs, sy * hs, 0.105 * hs), (0.013, 0.012, 0.016), dark, head)
+        box("brow", (0.093 * hs, sy * hs, 0.128 * hs), (0.012, 0.05, 0.008), hair, head, 0.002)
+    ell("nose", (0.108 * hs, 0, 0.08 * hs), (0.02, 0.016, 0.028), skin, head)
+    ell("ear", (-0.01, 0.1 * hs, 0.08 * hs), (0.02, 0.012, 0.03), skin, head)
+    ell("earL", (-0.01, -0.1 * hs, 0.08 * hs), (0.02, 0.012, 0.03), skin, head)
     if t["extra"] == "cap":
+        ell("scarf", (0.03, 0, 0.55), (0.10, 0.12, 0.045), mat("scarf", 0x8a3b2e, rough=0.9), chest)
         ell("cap", (0.0, 0, 0.17), (0.115, 0.105, 0.07), mat("capm", 0xb4452d, rough=0.6), head)
         box("brim", (0.1, 0, 0.14), (0.12, 0.17, 0.02), mat("capm", 0xb4452d), head, 0.005)
     if t["extra"] == "pony":
         ell("pony", (-0.14, 0, 0.05), (0.06, 0.05, 0.13), hair, head)
+        ell("hairback", (-0.07, 0, 0.06), (0.09, 0.10, 0.12), hair, head)
+        box("jackhem", (0, 0, -0.05), (0.31, 0.41, 0.05), mat("jh", 0x2a5a82, rough=0.7), chest, 0.01)
     if t["extra"] == "vest":
         box("vstripe", (0.0, 0.0, 0.22), (0.30, 0.43, 0.05), refl, chest, 0.005)
+        box("vstripe2", (0.0, 0.0, 0.36), (0.30, 0.43, 0.04), refl, chest, 0.005)
+        helmet = mat("helmet", 0xf2d21b, rough=0.35)                          # rescue helmet
+        ell("helmet", (0.0, 0, 0.15), (0.125, 0.115, 0.095), helmet, head)
+        box("hbrim", (0.07, 0, 0.115), (0.12, 0.19, 0.018), helmet, head, 0.004)
+        box("hband", (0.0, 0, 0.115), (0.23, 0.22, 0.014), refl, head, 0.004)
     if t["extra"] == "pack":
-        box("pack", (-0.19, 0, 0.30), (0.17, 0.30, 0.38), mat("pack", 0x3d8a7a, rough=0.8), chest, 0.04)
+        box("pack", (-0.19, 0, 0.30), (0.20, 0.32, 0.46), mat("pack", 0x3d8a7a, rough=0.8), chest, 0.05)
+        ell("roll", (-0.2, 0, 0.58), (0.09, 0.15, 0.07), mat("roll", 0xc0562f, rough=0.8), chest)
+        ell("beanie", (0.0, 0, 0.17), (0.115, 0.105, 0.065), mat("beanie", 0xb4452d, rough=0.9), head)
         ell("hood", (-0.08, 0, 0.62), (0.10, 0.12, 0.09), top, chest)
     # legs
     J = {"chest": chest, "head": head, "hips": hips}
     for side, sy in (("L", 0.095), ("R", -0.095)):
         hip = joint("hip" + side, hips, (0, sy, -0.02))
-        ell("thigh" + side, (0, 0, -0.22), (0.075, 0.075, 0.235), legs, hip)
+        ell("thigh" + side, (0, 0, -0.22), (0.092, 0.092, 0.235), legs, hip)
         knee = joint("knee" + side, hip, (0, 0, -0.45))
-        ell("shin" + side, (0, 0, -0.22), (0.062, 0.062, 0.235), legs, knee)
+        ell("shin" + side, (0, 0, -0.22), (0.075, 0.075, 0.235), legs, knee)
         ank = joint("ankle" + side, knee, (0, 0, -0.45))
-        box("shoe" + side, (0.06, 0, -0.035), (0.27, 0.11, 0.09), shoe, ank, 0.03)
+        box("shoe" + side, (0.065, 0, -0.04), (0.29, 0.12, 0.10), shoe, ank, 0.035)
+        box("shinguard" + side, (0, 0, 0.06), (0.14, 0.14, 0.12), shoe, ank, 0.03)
         J["hip" + side], J["knee" + side], J["ankle" + side] = hip, knee, ank
         sh = joint("shoulder" + side, chest, (0, sy * 2.35, 0.50))
         ell("upper" + side, (0, 0, -0.14), (0.055, 0.055, 0.16), top, sh)
         el = joint("elbow" + side, sh, (0, 0, -0.29))
         ell("fore" + side, (0, 0, -0.13), (0.047, 0.047, 0.15), top, el)
-        ell("hand" + side, (0, 0, -0.30), (0.05, 0.045, 0.06), skin, el)
+        ell("hand" + side, (0, 0, -0.30), (0.05, 0.045, 0.06), skin if t["extra"] != "vest" else mat("glove", 0x23201d, rough=0.6), el)
+        ell("cuff" + side, (0, 0, -0.245), (0.052, 0.052, 0.025), top, el)
         J["shoulder" + side], J["elbow" + side] = sh, el
     return J
 

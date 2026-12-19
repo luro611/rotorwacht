@@ -52,7 +52,7 @@ def paint_material():
         n.inputs["Metallic"].default_value = metal
         n.inputs["Coat Weight"].default_value = coat
         return n
-    red, white, glass = bsdf(RED, 0.28, 0.6), bsdf(WHITE, 0.3, 0.5), bsdf(0x4c6d82, 0.08, 1.0, 0.2)
+    red, white, glass = bsdf(RED, 0.28, 0.6), bsdf(WHITE, 0.3, 0.5), bsdf(0x22343f, 0.05, 1.0, 0.3)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Object"], sep.inputs[0])
@@ -152,6 +152,10 @@ def build():
     for sgn in (-1, 1):
         L["body"].append(prim("sphere", "cowl", (-0.7, 0.42 * sgn, 2.85), (2.1, 0.62, 0.42), mats=[m_white]))
         L["body"].append(prim("cyl", "exhaust", (-1.85, 0.42 * sgn, 2.9), (0.26, 0.26, 0.5), rot=(0, 90, 0), mats=[m_dark]))
+    # modern touches: sensor ball under the nose, roof light bar, aerial
+    L["body"].append(prim("sphere", "flir", (2.35, 0, 0.42), (0.36, 0.36, 0.36), mats=[m_dark]))
+    L["body"].append(prim("cube", "lightbar", (1.15, 0, 2.86), (0.5, 1.0, 0.09), mats=[mat("lbar", 0x3a8cff, emit=0x3a8cff, strength=2.2)], bevel=0.03))
+    L["body"].append(prim("cyl", "aerial", (-2.6, 0, 3.05), (0.04, 0.04, 0.5), mats=[m_dark]))
     # Mast and rotor head
     L["body"].append(prim("cyl", "mast", (0.0, 0, 3.15), (0.3, 0.3, 0.9), mats=[m_dark]))
     L["body"].append(prim("cyl", "hub", (0.0, 0, 3.6), (0.62, 0.62, 0.2), mats=[m_grey]))
@@ -229,8 +233,8 @@ def build():
 
     # Main rotor: 4 blades at rest, plus translucent blur disc
     R = 5.2
-    for k in range(4):
-        az = 18 + 90 * k
+    for k in range(5):
+        az = 18 + 72 * k
         b = prim("cube", "blade", (0, 0, 3.58), (R, 0.34, 0.05), mats=[m_blade], bevel=0.01)
         b.location = (math.cos(math.radians(az)) * (R / 2 + 0.3), math.sin(math.radians(az)) * (R / 2 + 0.3), 3.58)
         b.rotation_euler = (0, 0, math.radians(az))
