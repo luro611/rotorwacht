@@ -148,6 +148,38 @@ def terrain_material(look, town):
         withwin.inputs[7].default_value = srgb(0x4e6b7e)
         nt.links.new(wm, withwin.inputs[0]); nt.links.new(withframe.outputs[2], withwin.inputs[6])
         color = withwin.outputs[2]
+        # 1.4.x Altstadt: every second building half-timbered, narrow windows with shutters, tiled eaves
+        gx, gz = cell(X, 2.3), cell(Z, 2.9)
+        def rng_(v, a, b):
+            return math("MULTIPLY", math("GREATER_THAN", v, a), math("LESS_THAN", v, b))
+        def mixc(a, b, fac):
+            mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
+            nt.links.new(fac, mx.inputs[0]); nt.links.new(a, mx.inputs[6])
+            if isinstance(b, int):
+                mx.inputs[7].default_value = srgb(b)
+            else:
+                nt.links.new(b, mx.inputs[7])
+            return mx.outputs[2]
+        below_eave = math("MULTIPLY", math("GREATER_THAN", depth, 0.95), math("LESS_THAN", depth, 10.4))
+        odd = math("MODULO", math("FLOOR", math("MULTIPLY", tint, float(n))), 2.0)
+        beams = math("MAXIMUM", math("MAXIMUM", math("LESS_THAN", gx, 0.06), math("GREATER_THAN", gx, 0.94)),
+                     math("MAXIMUM", math("LESS_THAN", gz, 0.05), math("GREATER_THAN", gz, 0.95)))
+        strut = math("LESS_THAN", math("ABSOLUTE", math("SUBTRACT", gx, gz)), 0.06)
+        beams = math("MULTIPLY", math("MULTIPLY", beams, odd), below_eave)
+        sh_c = ramp(math("SUBTRACT", tint, math("FLOOR", math("MULTIPLY", tint, 4.0))),
+                    [(0.0, 0x4f6a52), (0.34, 0x8a3b2e), (0.67, 0x4a5e70), (1.0, 0x5a4030)])
+        shutters = math("MULTIPLY", math("MAXIMUM", rng_(gx, 0.13, 0.3), rng_(gx, 0.7, 0.87)), rng_(gz, 0.3, 0.78))
+        windows = math("MULTIPLY", rng_(gx, 0.3, 0.7), rng_(gz, 0.3, 0.78))
+        tile = ramp(noise_tex(26.0, 2.0), [(0.2, 0xa4503a), (0.8, 0x7e3b2b)])
+        c = mixc(pl.outputs["Color"], 0x4a3426, beams)
+        c = mixc(c, sh_c, math("MULTIPLY", shutters, below_eave))
+        c = mixc(c, 0x2f3f4a, math("MULTIPLY", windows, below_eave))
+        c = mixc(c, tile, math("LESS_THAN", depth, 0.95))
+        stone = ramp(noise_tex(11.0, 3.0), [(0.25, 0x6f6459), (0.75, 0x8d7f6d)])
+        mortar = math("LESS_THAN", cell(Z, 0.8), 0.09)
+        stone = mixc(stone, 0x4a4138, mortar)
+        c = mixc(c, stone, math("GREATER_THAN", depth, 10.4))
+        color = c
         # ground floor below street level is plain soil
         low = nt.nodes.new("ShaderNodeMix"); low.data_type = "RGBA"
         nt.links.new(attr_node(nt, "below"), low.inputs[0])

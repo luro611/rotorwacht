@@ -377,6 +377,71 @@ class Kit:
             self.cache[key] = self.mesh("house", verts, faces, mats, fm)
         return self.cache[key]
 
+    def gable_house(self, wall, roof, mist, w, h, seed=0, timber=True, shutter=0x4f6a52, steep=1.1, chimney=True):
+        """Altstadt house: gable towards the viewer, jettied upper storeys, timber frame, shuttered windows, chimney"""
+        key = ("gable", wall, roof, mist, w, h, seed, timber, shutter, steep, chimney)
+        if key not in self.cache:
+            rng = hexrand(seed * 13 + w * 5 + h)
+            a, b, d = w * U / 2, h * U, 0.6
+            verts, faces, fm = [], [], []
+
+            def quad(p, i):
+                base = len(verts)
+                verts.extend(p)
+                faces.append(tuple(range(base, base + len(p))))
+                fm.append(i)
+
+            def rect(x0, x1, z0, z1, y, i):
+                quad([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], i)
+
+            storeys = max(2, min(4, int(h / 14)))
+            sh = b / storeys
+            ry = -d
+            for k in range(storeys):
+                jet = 0.05 * k * min(1.0, a * 4)            # upper floors reach out a little
+                x0, x1 = -a - jet * 0.4, a + jet * 0.4
+                y = ry - 0.04 * k
+                z0, z1 = k * sh, (k + 1) * sh
+                rect(x0, x1, z0, z1, y, 0)
+                if k:
+                    rect(x0 - 0.01, x1 + 0.01, z0 - 0.012, z0 + 0.025, y - 0.02, 4)      # jetty beam
+                if timber and k:
+                    for j in range(max(2, int(w / 9))):
+                        px = x0 + (j + 0.5) * (x1 - x0) / max(2, int(w / 9))
+                        rect(px - 0.012, px + 0.012, z0, z1, y - 0.012, 4)
+                    rect(x0, x1, z1 - 0.014, z1 + 0.006, y - 0.012, 4)
+                cols = max(1, int(w / 10))
+                for c in range(cols):
+                    cx = x0 + (c + 0.5) * (x1 - x0) / cols
+                    ww, wh = min(3.0, w / cols * 0.34) * U, min(5.8 * U, sh * 0.5)
+                    zc = z0 + sh * 0.52
+                    lit = self.night and rng.random() < 0.55
+                    rect(cx - ww / 2, cx + ww / 2, zc - wh / 2, zc + wh / 2, y - 0.03, 3 if lit else 2)
+                    sw = ww * 0.55
+                    rect(cx - ww / 2 - sw, cx - ww / 2, zc - wh / 2, zc + wh / 2, y - 0.025, 5)
+                    rect(cx + ww / 2, cx + ww / 2 + sw, zc - wh / 2, zc + wh / 2, y - 0.025, 5)
+            # side walls (dark enough to read as depth) and the gable
+            top = b
+            rh = a * steep
+            yt = ry - 0.04 * (storeys - 1)
+            ov = 1.1
+            quad([(-a * ov, yt - 0.03, top), (a * ov, yt - 0.03, top), (0, yt - 0.03, top + rh * ov)], 1)      # barge boards
+            quad([(-a * 0.97, yt - 0.04, top), (a * 0.97, yt - 0.04, top), (0, yt - 0.04, top + rh * 0.93)], 0)
+            if timber:
+                quad([(-a * 0.97, yt - 0.045, top), (-a * 0.97 + 0.02, yt - 0.045, top), (0.008, yt - 0.045, top + rh * 0.93), (-0.008, yt - 0.045, top + rh * 0.93)], 4)
+            rect(-ww / 2, ww / 2, top + rh * 0.28, top + rh * 0.28 + 5 * U, yt - 0.05, 2)             # attic window
+            rect(-a * ov, a * ov, top - 0.012, top + 0.02, yt - 0.05, 4)
+            if chimney:
+                cxp = rng.choice((-1, 1)) * a * 0.45
+                zt = top + rh * (1 - abs(cxp) / a) * 0.9
+                rect(cxp - 0.07, cxp + 0.07, zt - 0.05, zt + 0.22, ry - 0.02, 4)
+                rect(cxp - 0.09, cxp + 0.09, zt + 0.2, zt + 0.25, ry - 0.025, 1)
+            mats = [self.material(wall, mist), self.material(roof, mist), self.material(0x2f3d48, mist),
+                    self.material(0xffd089, mist * 0.4, lit=False), self.material(0x46321f, mist),
+                    self.material(shutter, mist)]
+            self.cache[key] = self.mesh("gable", verts, faces, mats, fm)
+        return self.cache[key]
+
     def box(self, colour, mist, x, z, w, h, depth, d=0.4, lit=True):
         """a beam or block, x centred, standing on z (units)"""
         a = w * U / 2
@@ -598,8 +663,9 @@ def far_altstadt(W, kit):
             h = rng.randrange(hh[0], hh[1], 4)
             z = zbase + fbm(x * 0.004, row * 3.0, 0, 3) * 28
             kit.box(0x9c8470, mist, x, 0, w + 6, z, depth + 0.4)
-            kit.place(kit.house(rng.choice(walls), rng.choice((0xa8553a, 0x8d4a38, 0xb56a48)), mist, w, h, True,
-                                flat=rng.random() < 0.2, seed=rng.randrange(4)), x, z, depth)
+            kit.place(kit.gable_house(rng.choice(walls), rng.choice((0xa8553a, 0x8d4a38, 0xb56a48)), mist, w, h,
+                                      seed=rng.randrange(6), timber=rng.random() < 0.55,
+                                      shutter=rng.choice((0x4f6a52, 0x8a3b2e, 0x4a5e70)), steep=rng.uniform(0.8, 1.4)), x, z, depth)
             x += w * rng.uniform(0.7, 1.05)
     for i, fx in enumerate((0.17, 0.46, 0.71, 0.9)):
         x = W * fx
@@ -840,8 +906,9 @@ def hill_altstadt(W, kit):
                     kit.box(rng.choice(walls), mist, x - w / 2 + k * 6 + 3, 0, 6.4, z + rng.uniform(4, h * 0.8), depth)
             else:
                 kit.box(0x8a735f, mist, x, 0, w, z, depth)
-                kit.place(kit.house(rng.choice(walls), rng.choice(roofs), mist, w, h, True, flat=rng.random() < 0.15,
-                                    seed=rng.randrange(5)), x, z, depth)
+                kit.place(kit.gable_house(rng.choice(walls), rng.choice(roofs), mist, w, h, seed=rng.randrange(8),
+                                          timber=rng.random() < 0.5, shutter=rng.choice((0x4f6a52, 0x8a3b2e, 0x4a5e70)),
+                                          steep=rng.uniform(0.8, 1.5)), x, z, depth)
                 if rng.random() < 0.3:
                     kit.box(0x8a5e4a, mist, x + w * 0.22, z + h, 4, 12, depth)
             if rng.random() < 0.12:

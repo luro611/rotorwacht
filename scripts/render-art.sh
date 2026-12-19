@@ -12,7 +12,7 @@ run() {
   echo "• $1"
   local log; log=$(mktemp)
   # A failing Blender run must stop the script; the log is only shown on errors.
-  if ! "$BLENDER" -b -P "art/$1.py" -- "${@:2}" >"$log" 2>&1 || grep -qiE "^Error|Traceback" "$log"; then
+  if ! "$BLENDER" -b -P "art/$1.py" -- "${@:2}" >"$log" 2>&1 || grep -qiE "^Error|Traceback|IndentationError|SyntaxError" "$log"; then
     grep -iE "error|traceback|^  File" "$log" || tail -20 "$log"; rm -f "$log"; echo "✗ $1 failed" >&2; exit 1
   fi
   rm -f "$log"
