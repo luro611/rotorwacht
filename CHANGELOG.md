@@ -5,7 +5,8 @@ Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 ## [Unreleased] – Hintergründe 1.5 (Zweig `claude/hintergruende-140`)
 
 Plastischere Hintergründe, Menschen, Hubschrauber und ein neuer Einsatz. Nichts davon ist veröffentlicht.
-- **Altstadt:** Fachwerk- und Giebelhäuser im Panorama (`Kit.gable_house`: überkragende Obergeschosse, Gebälk, Fensterläden, Schornsteine), Fassaden im Gelände mit Fachwerk, Läden, Ziegeldach und Steinsockel statt Plattenbau-Fenstergitter.
+- **Altstadt:** Fachwerk- und Giebelhäuser im Panorama (`Kit.gable_house`: überkragende Obergeschosse, Gebälk, Fensterläden, Schornsteine), Fassaden im Gelände mit Fachwerk, Läden, Ziegeldach und Steinsockel statt Plattenbau-Fenstergitter. Jeder Block ist jetzt eine Häuserzeile aus einzelnen Häusern mit gestuften Dächern (Geländeprofil in `altstadt.json` geteilt, Dachflächen der Rettungspunkte unverändert), Ziegeldach, Ladengeschoss aus Stein mit Eingängen und Markisen, Obergeschosse nach Straßenhöhe.
+- **Fehler behoben:** Der Lichtkegel des Hubschraubers bleibt nach einem Absturz nicht mehr stehen (Nacht und Tunnel).
 - **Mittlere Ebene `near-<einsatz>`** (Parallax 0,5, hinter dem Gelände, `NEAR` in `art/panorama.py`): Wälder, Zypressen, Palmen, Büsche, tote Bäume je Einsatz (neue Formen `Kit.shape`). Fehlt das Bild, bleibt es bei den zwei bisherigen Schichten.
 - **Menschen:** Helm, Warnweste, Stiefel, Handschuhe, Gesicht, breitere Schultern, mehr Kleidung; 112 statt 64 Pixel je Meter.
 - **Hubschrauber:** fünf Rotorblätter, dunkleres Glas, Sensorkugel unter der Nase, Blaulichtleiste, Antenne.

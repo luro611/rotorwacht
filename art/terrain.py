@@ -148,37 +148,56 @@ def terrain_material(look, town):
         withwin.inputs[7].default_value = srgb(0x4e6b7e)
         nt.links.new(wm, withwin.inputs[0]); nt.links.new(withframe.outputs[2], withwin.inputs[6])
         color = withwin.outputs[2]
-        # 1.4.x Altstadt: every second building half-timbered, narrow windows with shutters, tiled eaves
-        gx, gz = cell(X, 2.3), cell(Z, 2.9)
-        def rng_(v, a, b):
-            return math("MULTIPLY", math("GREATER_THAN", v, a), math("LESS_THAN", v, b))
-        def mixc(a, b, fac):
+        # Altstadt 1.5: every plateau is one house with its own plaster, grid width, timber or plain walls; storeys are
+        # counted from the street (z = 6.25 m): shop floor in stone with arched openings, jettied upper floors, tiled roof
+        STREET = 100.0 * U
+        Zs = math("SUBTRACT", Z, STREET)
+        hv = math("SUBTRACT", math("MULTIPLY", tint, 7.3), math("FLOOR", math("MULTIPLY", tint, 7.3)))     # 0..1 per house
+        cw = math("ADD", 1.9, math("MULTIPLY", hv, 0.9))
+        gx, gz = cell(X, cw), cell(Zs, 2.9)
+        def rng_(v, lo, hi):
+            return math("MULTIPLY", math("GREATER_THAN", v, lo), math("LESS_THAN", v, hi))
+        def mixc(a_, b_, fac):
             mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
-            nt.links.new(fac, mx.inputs[0]); nt.links.new(a, mx.inputs[6])
-            if isinstance(b, int):
-                mx.inputs[7].default_value = srgb(b)
+            nt.links.new(fac, mx.inputs[0]); nt.links.new(a_, mx.inputs[6])
+            if isinstance(b_, int):
+                mx.inputs[7].default_value = srgb(b_)
             else:
-                nt.links.new(b, mx.inputs[7])
+                nt.links.new(b_, mx.inputs[7])
             return mx.outputs[2]
-        below_eave = math("MULTIPLY", math("GREATER_THAN", depth, 0.95), math("LESS_THAN", depth, 10.4))
+        upper = math("MULTIPLY", math("GREATER_THAN", Zs, 3.1), math("GREATER_THAN", depth, 2.0))
         odd = math("MODULO", math("FLOOR", math("MULTIPLY", tint, float(n))), 2.0)
         beams = math("MAXIMUM", math("MAXIMUM", math("LESS_THAN", gx, 0.06), math("GREATER_THAN", gx, 0.94)),
                      math("MAXIMUM", math("LESS_THAN", gz, 0.05), math("GREATER_THAN", gz, 0.95)))
-        strut = math("LESS_THAN", math("ABSOLUTE", math("SUBTRACT", gx, gz)), 0.06)
-        beams = math("MULTIPLY", math("MULTIPLY", beams, odd), below_eave)
-        sh_c = ramp(math("SUBTRACT", tint, math("FLOOR", math("MULTIPLY", tint, 4.0))),
-                    [(0.0, 0x4f6a52), (0.34, 0x8a3b2e), (0.67, 0x4a5e70), (1.0, 0x5a4030)])
+        beams = math("MULTIPLY", math("MULTIPLY", beams, odd), upper)
+        jetty = math("MULTIPLY", math("LESS_THAN", gz, 0.09), upper)                                    # dark jetty beam per floor
+        sh_c = ramp(hv, [(0.0, 0x4f6a52), (0.34, 0x8a3b2e), (0.67, 0x4a5e70), (1.0, 0x5a4030)])
         shutters = math("MULTIPLY", math("MAXIMUM", rng_(gx, 0.13, 0.3), rng_(gx, 0.7, 0.87)), rng_(gz, 0.3, 0.78))
         windows = math("MULTIPLY", rng_(gx, 0.3, 0.7), rng_(gz, 0.3, 0.78))
+        sill = math("MULTIPLY", rng_(gx, 0.26, 0.74), rng_(gz, 0.24, 0.3))
         tile = ramp(noise_tex(26.0, 2.0), [(0.2, 0xa4503a), (0.8, 0x7e3b2b)])
+        tile_lines = math("LESS_THAN", cell(Z, 0.32), 0.14)
+        stone = ramp(noise_tex(11.0, 3.0), [(0.25, 0x75695c), (0.75, 0x9a8b78)])
+        blocks = math("MAXIMUM", math("LESS_THAN", cell(Zs, 0.7), 0.07), math("LESS_THAN", cell(math("ADD", X, math("MULTIPLY", math("FLOOR", math("DIVIDE", Zs, 0.7)), 0.35)), 1.1), 0.05))
+        stone = mixc(stone, 0x4a4138, blocks)
+        shop = math("MULTIPLY", math("LESS_THAN", Zs, 3.1), math("GREATER_THAN", depth, 2.0))
+        sgx = cell(X, math("ADD", 2.6, math("MULTIPLY", hv, 1.6)))
+        opening = math("MULTIPLY", rng_(sgx, 0.3, 0.7), math("LESS_THAN", Zs, 2.3))
+        arch = math("LESS_THAN", math("ADD", math("MULTIPLY", math("SUBTRACT", sgx, 0.5), math("SUBTRACT", sgx, 0.5)), math("MULTIPLY", math("SUBTRACT", math("DIVIDE", Zs, 2.5), 0.0), math("SUBTRACT", math("DIVIDE", Zs, 2.5), 0.0)) ), 1.2)
+        opening = math("MULTIPLY", opening, math("GREATER_THAN", Zs, -1.0))
+        awning = math("MULTIPLY", rng_(sgx, 0.2, 0.8), rng_(Zs, 2.5, 2.95))
         c = mixc(pl.outputs["Color"], 0x4a3426, beams)
-        c = mixc(c, sh_c, math("MULTIPLY", shutters, below_eave))
-        c = mixc(c, 0x2f3f4a, math("MULTIPLY", windows, below_eave))
-        c = mixc(c, tile, math("LESS_THAN", depth, 0.95))
-        stone = ramp(noise_tex(11.0, 3.0), [(0.25, 0x6f6459), (0.75, 0x8d7f6d)])
-        mortar = math("LESS_THAN", cell(Z, 0.8), 0.09)
-        stone = mixc(stone, 0x4a4138, mortar)
-        c = mixc(c, stone, math("GREATER_THAN", depth, 10.4))
+        c = mixc(c, 0x4a3426, jetty)
+        c = mixc(c, sh_c, math("MULTIPLY", shutters, upper))
+        c = mixc(c, 0x2f3f4a, math("MULTIPLY", windows, upper))
+        c = mixc(c, 0xeee6d6, math("MULTIPLY", sill, upper))
+        c = mixc(c, stone, shop)
+        c = mixc(c, 0x44362b, math("MULTIPLY", opening, shop))
+        c = mixc(c, sh_c, math("MULTIPLY", awning, shop))
+        c = mixc(c, tile, math("LESS_THAN", depth, 2.0))
+        c = mixc(c, 0x6a2e22, math("MULTIPLY", tile_lines, math("LESS_THAN", depth, 2.0)))
+        c = mixc(c, 0x3a2a20, math("LESS_THAN", depth, 0.28))
+        c = mixc(c, mixB.outputs[2], math("LESS_THAN", Zs, 0.0))
         color = c
         # ground floor below street level is plain soil
         low = nt.nodes.new("ShaderNodeMix"); low.data_type = "RGBA"
