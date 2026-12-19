@@ -4,9 +4,9 @@ import Foundation
 
 extension MissionSimulation {
     public static let winchTime = 3.2
-    public static let winchTolerance = 38.0
+    public static let winchTolerance = 52.0
     public static let winchMinHeight = 14.0
-    public static let winchMaxSpeed = 30.0
+    public static let winchMaxSpeed = 40.0
     public static let strikeFlash = 0.5
     /// Radius of the helicopter body for hits by objects (around its middle).
     public static let bodyRadius = 34.0
@@ -226,6 +226,13 @@ extension MissionSimulation {
                 break
             }
         }
+        // The cable steadies the helicopter a little (refined flight): it is pulled towards the point and its drift is damped,
+        // so a gust does not push it out of the winch zone at once.
+        if let a = active, feel.thrustLag > 0 {
+            let p = mission.rescuePoints[a.pointIndex]
+            heli.vx += (p.x - heli.x) * 2.2 * dt
+            heli.vx *= max(0, 1 - 2.5 * dt)
+        }
         var holding = false
         for pi in hz.winchProgress.indices where mission.rescuePoints[pi].isWinch {
             if let a = active, a.pointIndex == pi {
@@ -235,7 +242,7 @@ extension MissionSimulation {
                     if people[i].state == .waiting { people[i].state = .hoisting; events.append(.winchStarted(pointIndex: pi)) }
                     hz.winchProgress[pi] = min(1, hz.winchProgress[pi] + dt / Self.winchTime)
                 } else {
-                    hz.winchProgress[pi] = max(0, hz.winchProgress[pi] - 0.5 * dt)
+                    hz.winchProgress[pi] = max(0, hz.winchProgress[pi] - 0.3 * dt)
                 }
                 people[i].progress = hz.winchProgress[pi]
                 if hz.winchProgress[pi] >= 1 {

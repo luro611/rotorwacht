@@ -375,18 +375,9 @@ def interior_cave(w, h, pal, seed):
 
 def interior_gallery(w, h, pal, seed):
     """avalanche gallery: concrete columns with open bays onto the snowy slope in daylight"""
-    sky = M("daysky", 0x9fc4e4, 1.0, emit=0x9fc4e4, strength=0.9)
-    snow = M("daysnow", 0xe9f1f8, 1.0, emit=0xe9f1f8, strength=0.75)
-    far = M("dayfar", 0x7d9ab5, 1.0, emit=0x7d9ab5, strength=0.8)
-    slab("outside", (0, 3.2, h / 2), (w, 0.1, h), sky, 0.0)
-    rng = hexrand(int(seed * 100))
-    x = -w / 2 - 2
-    while x < w / 2:
-        top = rng.uniform(h * 0.35, h * 0.7)
-        poly_slab("peak", [(x, 0), (x + 3.4, top), (x + 6.8, 0)], 3.0, 0.05, far)
-        x += rng.uniform(2.5, 4.5)
-    poly_slab("slope", [(-w / 2, 0), (-w / 2, h * 0.33)] + [(-w / 2 + w * i / 16, h * (0.2 + 0.14 * math.sin(i * 1.3))) for i in range(1, 16)] +
-              [(w / 2, h * 0.28), (w / 2, 0)], 2.85, 0.05, snow)
+    # The bays look at the mountain side: dark rock with a dusting of snow, lit by cold lamps (no flat sky)
+    wall = rock_material("glining", dict(pal, rock=(0x2e3339, 0x7a8089), cover=0xdfe8f0, amount=0.35), bump=1.0)
+    lining(w, h, wall, 2.0, 0.3, seed)
     conc = textured("gconc", 0x77736b, pal["conc"], scale=1.2, bump=0.35, rough=0.9, detail=11.0)
     dark = M("gdark", 0x4a4742, 0.9)
     n = max(2, int(round(w / 4.6)))
@@ -397,6 +388,10 @@ def interior_gallery(w, h, pal, seed):
         slab("foot", (x, 0.25, 0.75), (1.4, 0.8, 0.5), dark, 0.05)
     slab("beam", (0, 0.2, h - 0.35), (w, 1.0, 0.75), conc, 0.05)
     slab("parapet", (0, 0.55, 0.95), (w, 0.4, 1.1), conc, 0.05)
+    for i in range(n):
+        mx = -w / 2 + w * (i + 0.5) / n
+        prim("sphere", "lamp", (mx, 0.45, h - 0.85), (0.6, 0.3, 0.3), mats=[M("coldlamp", 0xdff0ff, 0.3, emit=0xcfe6ff, strength=9)])
+        area_light((mx, -0.2, h - 1.1), 90, (0.8, 0.9, 1.0), 1.2)
     tube("handrail", [(-w / 2, 0.1, 1.75), (w / 2, 0.1, 1.75)], 0.06, dark, 3)
     road(w)
 
