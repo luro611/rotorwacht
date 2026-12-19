@@ -811,6 +811,17 @@ def far_bohrinsel(W, kit):
     x = W * 0.63
     kit.box(0x2a343c, 0.55, x, 160, 74, 10, 30)
     kit.box(0x44525c, 0.55, x - 22, 170, 18, 16, 30)
+    # a tanker: long hull, bridge house, deck pipes and lit windows
+    x = W * 0.36
+    kit.box(0x1f2a31, 0.5, x, 156, 190, 16, 28)
+    kit.box(0x7a3a2e, 0.5, x, 154, 190, 4, 27.8)
+    kit.box(0x4a5862, 0.5, x - 70, 172, 26, 30, 27.9)
+    for k in range(4):
+        kit.box(0xffd08a, 0.35, x - 78 + k * 5, 188, 2.6, 2.6, 27.5, 0.05, lit=False)
+    kit.line(0x2b343b, 0.5, [(x - 50, 172), (x + 85, 172)], 1.6, 27.9)
+    for k in range(5):
+        kit.box(0x3a464e, 0.5, x - 30 + k * 26, 172, 4, 6, 27.9)
+    kit.line(0x2b343b, 0.5, [(x - 66, 202), (x - 66, 224)], 1.0, 27.9)
 
 
 def far_staudamm(W, kit):
@@ -937,10 +948,14 @@ def hill_kueste(W, kit):
         for k in range(6):
             x = x0 + k * 26 - 60 + rng.uniform(-6, 6)
             z = max(14.0, shore(x) * 0.55)
-            kit.place(kit.house(0x34455a, 0x172230, 0.1, rng.randrange(18, 30, 4), rng.randrange(14, 22, 4), True, seed=k + i), x, z, 1.4)
+            kit.place(kit.gable_house(0x34455a, 0x172230, 0.1, rng.randrange(18, 30, 4), rng.randrange(14, 24, 4), seed=k + i,
+                                      timber=False, shutter=0x23364a, steep=rng.uniform(0.7, 1.2)), x, z, 1.4)
             if k % 3 == 0:
                 glow_spot("lamp%d-%d" % (i, k), x + 12, z + 6, 16, 14, 0xffc074, 0.6, 0.2)
     sea("surf", W, 34, 0.6, 0x0c1724, 0x1d2e44, 0x9fb6d0, haze, 12.0, rough=0.8, haze_far=0.1)
+    for fx in (0.19, 0.44, 0.66, 0.86):            # fishing boats at anchor, riding lights on
+        boat(kit, W * fx, 38 + rng.uniform(-4, 6), 0.12, 0.8, hull=0x1a2736, cabin=0x3a4d66, s=0.8)
+        glow_spot("ride%d" % int(fx * 100), W * fx - 5, 62, 9, 8, 0xffd08a, 0.8, 0.5)
 
 
 def hill_altstadt(W, kit):
@@ -1029,6 +1044,13 @@ def hill_pass(W, kit):
         kit.box(0xe0552e, 0.15, x, 66, 3.2, 8, -0.6)
 
 
+def boat(kit, x, z, mist, depth, hull=0x2a343c, cabin=0xc9452b, s=1.0):
+    kit.box(hull, mist, x, z, 46 * s, 9 * s, depth)
+    kit.box(cabin, mist, x - 6 * s, z + 9 * s, 16 * s, 13 * s, depth - 0.05)
+    kit.box(0xffd08a, mist * 0.5, x - 6 * s, z + 14 * s, 9 * s, 3 * s, depth - 0.1, 0.05, lit=False)
+    kit.line(0x2b2f33, mist, [(x - 6 * s, z + 22 * s), (x - 6 * s, z + 38 * s)], 0.9 * s, depth)
+
+
 def hill_bohrinsel(W, kit):
     sea("sea", W, 105, 2.0, 0x16242c, 0x3a4d57, 0xc2d2d8, SKYHAZE["bohrinsel"], 31.0, rough=1.45, haze_far=0.5)
     for i, fx in enumerate((0.3, 0.72)):          # buoys
@@ -1036,6 +1058,9 @@ def hill_bohrinsel(W, kit):
         kit.box(0xb4452d, 0.2, x, 62 + i * 9, 11, 16, 1.0)
         kit.line(0x2b2f33, 0.2, [(x, 76 + i * 9), (x, 96 + i * 9)], 1.0, 1.0)
         glow_spot("buoy%d" % i, x, 98 + i * 9, 11, 9, 0xffb050, 0.9, 0.6)
+    boat(kit, W * 0.2, 50, 0.22, 1.2)
+    boat(kit, W * 0.55, 44, 0.2, 1.1, s=0.8)
+    boat(kit, W * 0.86, 56, 0.24, 1.3, hull=0x3a3030, cabin=0xe8e4dc, s=1.1)
 
 
 def hill_staudamm(W, kit):
