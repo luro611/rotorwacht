@@ -818,7 +818,7 @@ final class GameScene: SKScene {
         obstacles?.sync(sim: sim, dt: dt)
         objectiveLayer?.sync(sim: sim, dt: dt)
         passageHints()
-        atmosphere?.sync(sim: sim, heli: CGPoint(x: h.x - cam.position.x, y: h.y - cam.position.y), dt: dt)
+        atmosphere?.sync(sim: sim, heli: CGPoint(x: h.x - cam.position.x, y: h.y - cam.position.y), dt: dt, heliVisible: !heliRoot.isHidden)
         if sim.hz.tremor > 0, !gamePaused { shake = max(shake, CGFloat(sim.hz.tremor) * 5) }
 
         // Water

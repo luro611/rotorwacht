@@ -167,7 +167,7 @@ final class AtmosphereLayer: SKNode {
     func flash(_ strength: CGFloat = 0.8) { flashLevel = max(flashLevel, strength) }
 
     /// `heli` is the helicopter's position relative to the camera.
-    func sync(sim: MissionSimulation, heli: CGPoint, dt: Double) {
+    func sync(sim: MissionSimulation, heli: CGPoint, dt: Double, heliVisible: Bool = true) {
         if let p = precip, mission.atmosphere?.precipitation != "rain" {
             p.xAcceleration = CGFloat(sim.wind) * 0.7
         }
@@ -184,6 +184,7 @@ final class AtmosphereLayer: SKNode {
                 beam.zRotation = darkness.zRotation
                 // Slight shimmer, brighter in rain, fog or dust; off with the engine.
                 let air: CGFloat = fogSmooth > 0.05 || mission.atmosphere?.precipitation != nil ? 1.5 : 1
+                beam.isHidden = !heliVisible
                 beam.alpha = (h.fuel > 0 ? 1 : 0.2) * air * (0.85 + 0.15 * CGFloat(sin(sim.time * 17)))
             }
         }

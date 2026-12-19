@@ -292,7 +292,8 @@ final class PassageLayer: SKNode {
             }
         }
         // The searchlight of the helicopter lights its surroundings inside.
-        let target: CGFloat = inside ? 1 : 0
+        let down: Bool = { if case .crashed = sim.phase { return true } else { return false } }()
+        let target: CGFloat = inside && !down ? 1 : 0
         spot.alpha += (target * 0.6 - spot.alpha) * CGFloat(min(1, dt * 6))
         spot.position = CGPoint(x: h.x + CGFloat(h.heading) * 70, y: h.y + 30)
     }
