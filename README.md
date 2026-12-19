@@ -7,40 +7,23 @@
 
 Eigenes Hubschrauber-Rettungsspiel für den Mac (Swift, SpriteKit, SwiftUI): nach Naturkatastrophen Menschen von Dächern und Anhöhen holen und ins Lager bringen, bevor Wetter, Wasser oder Treibstoff dir einen Strich durch die Rechnung machen.
 
-**Status:** Version 1.1.0 (Finesse: verfeinertes Flugverhalten, Effekte, Geräuschkulisse und Funk, Zwischenziele, wechselnde Durchläufe, Rang; Grundlage ist der erste fertige Stand 1.0.0 mit zehn Einsätzen, fünf Stufen, Gamepad, Musik, offene Brücken und Tunnel mit Shuttern und Engstellen, löschbare Lava, Bestenliste, Hindernisse, Wetterwechsel, Zeitbonus, Kombos und Endlosmodus; Grafik aus gerenderten 3D-Modellen). Nur zum eigenen Gebrauch, unnotarisiert.
+**Status:** Version 1.5.0 (zwölf Einsätze, fünf Stufen, deutsch und englisch, Update-Knopf, neue Hintergründe in mehreren Ebenen mit eigenem Tunnel-Einsatz; Grundlage ist der erste fertige Stand 1.0.0). Nur zum eigenen Gebrauch, unnotarisiert.
 
 **Lizenz:** MIT für den Code, CC BY 4.0 für eigene Grafik und Ton (siehe `LICENSE`, `LICENSE-ASSETS.md`)
 
-![Startbildschirm mit zehn Einsätzen und fünf Stufen](docs/bilder/start-0.9.png)
-![Brücke im Hochwasser: offenes Deck, Himmel darüber und darunter](docs/bilder/bruecke-hochwasser-1.0.png)
-![Viadukt in der Altstadt, unten durch gibt Bonuspunkte](docs/bilder/bruecke-altstadt-1.0.png)
-![Holzbrücke in der Schlucht](docs/bilder/bruecke-staudamm-1.0.png)
-![Lavaröhre im Vulkan-Einsatz mit Engstellen und Shuttern](docs/bilder/tunnel-vulkan-1.0.png)
-![Lawinengalerie im Gebirge, offene Betongalerie mit Tageslicht](docs/bilder/tunnel-gebirge-1.0.png)
-![Scheiteltunnel am Pass mit vier Toren](docs/bilder/tunnel-pass-1.0.png)
-![Lava mit Wasser gelöscht: Kruste mit Restzeit](docs/bilder/lava-kruste-1.0.png)
-![Hochwasser mit neuen Bergen](docs/bilder/hochwasser-1.0.png)
-![Vulkan mit Hafen und Aschewolke](docs/bilder/vulkan-1.0.png)
-![Nacht an der Küste](docs/bilder/kueste-1.0.png)
-![Wüste](docs/bilder/wueste-1.0.png)
-![Bohrinsel im Sturm](docs/bilder/bohrinsel-0.10.png)
-![Sturmnacht an der Küste, heller als zuvor](docs/bilder/sturmnacht-0.8.png)
-![Hochwasser mit ruhigeren Fernbergen](docs/bilder/hochwasser-0.8.png)
-![Tunnel mit Shuttern im Vulkan-Einsatz](docs/bilder/tunnel-0.6.png)
-![Baukran mit schwenkendem Ausleger in der Altstadt](docs/bilder/kran-0.7.png)
-![Nebelbank mit Windsack und Leitung im Hochwasser-Einsatz](docs/bilder/nebel-0.7.png)
-![Wertungskarte mit Bestenliste](docs/bilder/wertung-bestenliste-0.6.png)
-![Hochwasser mit neuem Hubschrauber und Landeplätzen](docs/bilder/hochwasser-0.4.png)
-![Waldbrand: Landeplätze mit Wartenden am Rand](docs/bilder/waldbrand-landeplatz-0.4.png)
-![Altstadt](docs/bilder/altstadt-0.4.png)
-![Gebirge mit Seilwinde](docs/bilder/gebirge-seilwinde-0.4.png)
-![Einsatz 1: Rettung vom Dach](docs/bilder/flug-0.1.png)
-![Einsatz 2: Löschflug am Waldbrand](docs/bilder/loeschen-0.2.png)
-![Startbildschirm mit sechs Einsätzen, Stufen und Sperren](docs/bilder/start-0.3.png)
-![Einsatz 3: Blitz in der Sturmnacht](docs/bilder/sturmnacht-blitz-0.3.png)
-![Einsatz 4: Gassen der Altstadt](docs/bilder/altstadt-0.3.png)
-![Einsatz 5: Lavabrocken auf gestrichelter Flugbahn](docs/bilder/vulkan-lavabrocken-0.3.png)
-![Einsatz 6: Seilwinde am Felsvorsprung](docs/bilder/gebirge-seilwinde-0.3.png)
+![Startmenü mit zwölf Einsätzen und fünf Stufen](docs/bilder/startmenue.png)
+![Hochwasser im Flusstal](docs/bilder/hochwasser.jpg)
+![Waldbrand am Hang](docs/bilder/waldbrand.jpg)
+![Küste mit Fischerdorf und Booten](docs/bilder/kueste.jpg)
+![Altstadt mit Fachwerkhäusern und Dachaufbauten](docs/bilder/altstadt.jpg)
+![Vulkan mit Tunnel und Shuttern](docs/bilder/vulkan.jpg)
+![Gebirge mit Lawinengalerie und Seilwinde](docs/bilder/gebirge.jpg)
+![Bohrinsel im Sturm](docs/bilder/bohrinsel.jpg)
+![Staudamm mit Seilwinde](docs/bilder/staudamm.jpg)
+![Schneesturm am Pass](docs/bilder/pass.jpg)
+![Wüste mit Sandsturm](docs/bilder/wueste.jpg)
+![Steinbruch mit Sprenganlage](docs/bilder/steinbruch.jpg)
+![Basistunnel durch das Bergmassiv](docs/bilder/tunnel.jpg)
 
 ## Starten
 
@@ -52,7 +35,7 @@ scripts/build.sh --run
 
 Das baut `build/Rotorwacht.app` (ad hoc signiert) und startet sie. Beim ersten Start einer unnotarisierten App: Rechtsklick auf die App, „Öffnen“.
 
-Tests (Swift Testing, 222 Tests für Flugphysik, Landen, Ein-/Aussteigen, Tank, Feuer, Blitz, Trümmer, Lava, Lawinen, Seilwinde, Durchfahrten, Hindernisse, Wetterwechsel, Punkte, Endlosmodus, Übungsmodus, Bestenliste, Fortschritt und Autopilot-Proben aller zehn Einsätze auf allen fünf Stufen):
+Tests (Swift Testing, 322 Tests für Flugphysik, Landen, Ein-/Aussteigen, Tank, Feuer, Blitz, Trümmer, Lava, Lawinen, Seilwinde, Durchfahrten, Hindernisse, Wetterwechsel, Punkte, Endlosmodus, Übungsmodus, Bestenliste, Fortschritt und Autopilot-Proben aller zehn Einsätze auf allen fünf Stufen):
 
 ```bash
 scripts/test.sh
@@ -73,7 +56,7 @@ Controller (Xbox, PlayStation, MFi; optional, per Bluetooth oder Kabel): linker 
 
 Landen: sanft aufsetzen (unter etwa 75 Einheiten Sinkgeschwindigkeit, wenig Seitenfahrt, gerade). Gelandet steigen Menschen von selbst ein; im Lager am rechten Rand steigen sie aus, und der Hubschrauber tankt und wird langsam repariert. Im Wasser landen kostet Haltbarkeit.
 
-Einsätze und Stufen: Auf dem Startbildschirm wählst du Anfänger, Leicht, Mittel, Schwer oder Profi und einen von zehn Einsätzen. Mittel ist die Grundeinstellung, Anfänger verzeiht deutlich mehr, Profi hat nur einen Hubschrauber. Der erste ist offen, jeder weitere, sobald der vorige mit mindestens einem Stern geschafft ist. Sterne und Bestwerte bleiben gespeichert.
+Einsätze und Stufen: Auf dem Startbildschirm wählst du Anfänger, Leicht, Mittel, Schwer oder Profi und einen von zwölf Einsätzen. Mittel ist die Grundeinstellung, Anfänger verzeiht deutlich mehr, Profi hat nur einen Hubschrauber. Der erste ist offen, jeder weitere, sobald der vorige mit mindestens einem Stern geschafft ist. Sterne und Bestwerte bleiben gespeichert.
 
 Neue Gefahren: Blitze kündigen sich mit rotem Strahl und Kreis an, dann zur Seite fliegen. Nachbeben lassen Trümmer fallen und sperren Landeplätze für eine Weile. Lavabrocken fliegen auf gestrichelten Bahnen, der Lavastrom und Lawinen nehmen Rettungspunkte. Außenposten (Symbol in der Übersichtsleiste) betanken den Hubschrauber.
 

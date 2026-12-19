@@ -17,9 +17,10 @@ places() {
     pass) echo 900,5750,6125,6500 ;;
     wueste) echo 900,2100,5300 ;;
     tunnel) echo 900,2400,4450,6000 ;;
+    steinbruch) echo 1200,3000,5000 ;;
   esac
 }
-for m in ${@:-hochwasser waldbrand kueste altstadt vulkan gebirge bohrinsel staudamm pass wueste tunnel}; do
+for m in ${@:-hochwasser waldbrand kueste altstadt vulkan gebirge bohrinsel staudamm pass wueste steinbruch tunnel}; do
   echo "• $m"
   ROTORWACHT_SHOTS="$OUT" ROTORWACHT_MISSION=$m ROTORWACHT_UNLOCK_ALL=1 ROTORWACHT_CAMERA=$(places $m) build/Rotorwacht.app/Contents/MacOS/Rotorwacht >/dev/null 2>&1 || echo "✗ $m"
 done

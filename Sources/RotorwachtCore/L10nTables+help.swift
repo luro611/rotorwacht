@@ -4,6 +4,19 @@ extension L10nTables {
     /// German text → English text.
     static let help: [String: String] = [
         "Ziel": "Goal",
+        "Vulkan: Asche, Lavabrocken und ein Tunnel mit Shuttern.": "Volcano: ash, lava bombs and a tunnel with shutters.",
+        "Bohrinsel im Sturm: Feuer an Deck, Tank tief über dem Meer füllen.": "Oil rig in the storm: fire on deck, fill the tank low over the sea.",
+        "Schneesturm am Pass: Vereisung und schlechte Sicht.": "Snowstorm at the pass: icing and poor visibility.",
+        "Steinbruch: Terrassen mit Plätzen, fallende Brocken, eine Sprenganlage.": "Quarry: terraces with pads, falling rocks, a blasting system.",
+        "Einsätze im Bild": "Missions in pictures",
+        "Hochwasser im Flusstal: Das Wasser steigt, hole die Gefährdetsten zuerst.": "Flood in the river valley: the water rises, rescue the most endangered first.",
+        "Wüste: Sandsturm und ein Funkmast, der instand gesetzt werden will.": "Desert: sandstorm and a radio mast that needs repairing.",
+        "Waldbrand: Löschwasser tief über dem See laden und die Flammen eindämmen.": "Forest fire: take on water low over the lake and contain the flames.",
+        "Küste: Fischerdorf mit Booten, Wind und Seegang.": "Coast: fishing village with boats, wind and swell.",
+        "Altstadt: enge Gassen, Dächer mit Schornsteinen, Gauben und Giebeln.": "Old town: narrow lanes, roofs with chimneys, dormers and gables.",
+        "Staudamm: Vorsprünge mit Seilwinde hoch über dem Wasser.": "Dam: ledges with a winch high above the water.",
+        "Gebirge: Lawinen und Böen; an der Seilwinde ruhig halten.": "Mountains: avalanches and gusts; hold steady at the winch.",
+        "Basistunnel: ein langer Flug durch das Bergmassiv, mit Shuttern und Engstellen.": "Base tunnel: a long flight through the massif, with shutters and narrow places.",
         "Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht.":
             "You fly a rescue helicopter sideways through the landscape. People wait on islands, rooftops, ledges and plazas. Pick them up and bring them to the base camp at the right end of the map before time runs out or the danger reaches them.",
         "Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Zwölf Einsätze von der Flut im Flusstal bis zum Basistunnel.":

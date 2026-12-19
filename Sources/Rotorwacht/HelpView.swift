@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import RotorwachtCore
 
 /// Bedienungsanleitung im Menü „Hilfe“ (eigenes Fenster). Die Angaben stammen aus dem Spiel selbst
@@ -11,6 +12,7 @@ struct HelpView: View {
                 section(tr("Ziel"), [
                     tr("Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht."),
                     tr("Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Zwölf Einsätze von der Flut im Flusstal bis zum Basistunnel.")])
+                gallery
                 section(tr("Steuerung"), [
                     tr("Pfeiltasten: fliegen. Pfeil hoch startet, hebt und gibt Schub, Pfeil runter sinkt, links und rechts neigen den Hubschrauber und fahren."),
                     tr("Leertaste: Löschwasser abwerfen, solange sie gehalten wird."),
@@ -75,6 +77,41 @@ struct HelpView: View {
             }
             Text(tr("Ein Hubschrauber-Rettungsspiel. Menschen abholen, ins Lager bringen, Gefahren umfliegen."))
                 .font(Theme.text(14)).foregroundColor(Theme.muted)
+        }
+    }
+
+    private var shots: [(String, String)] { [
+        ("hochwasser", tr("Hochwasser im Flusstal: Das Wasser steigt, hole die Gefährdetsten zuerst.")),
+        ("waldbrand", tr("Waldbrand: Löschwasser tief über dem See laden und die Flammen eindämmen.")),
+        ("kueste", tr("Küste: Fischerdorf mit Booten, Wind und Seegang.")),
+        ("altstadt", tr("Altstadt: enge Gassen, Dächer mit Schornsteinen, Gauben und Giebeln.")),
+        ("vulkan", tr("Vulkan: Asche, Lavabrocken und ein Tunnel mit Shuttern.")),
+        ("gebirge", tr("Gebirge: Lawinen und Böen; an der Seilwinde ruhig halten.")),
+        ("bohrinsel", tr("Bohrinsel im Sturm: Feuer an Deck, Tank tief über dem Meer füllen.")),
+        ("staudamm", tr("Staudamm: Vorsprünge mit Seilwinde hoch über dem Wasser.")),
+        ("pass", tr("Schneesturm am Pass: Vereisung und schlechte Sicht.")),
+        ("wueste", tr("Wüste: Sandsturm und ein Funkmast, der instand gesetzt werden will.")),
+        ("steinbruch", tr("Steinbruch: Terrassen mit Plätzen, fallende Brocken, eine Sprenganlage.")),
+        ("tunnel", tr("Basistunnel: ein langer Flug durch das Bergmassiv, mit Shuttern und Engstellen.")),
+    ] }
+
+    private var gallery: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Rectangle().fill(Theme.line).frame(height: 1)
+            Eyebrow(tr("Einsätze im Bild"))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], alignment: .leading, spacing: 16) {
+                ForEach(shots, id: \.0) { shot in
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let u = Res.url(shot.0, "jpg", in: "Images/help"), let img = NSImage(contentsOf: u) {
+                            Image(nsImage: img).resizable().aspectRatio(16.0 / 9.0, contentMode: .fit)
+                                .clipShape(RoundedRectangle(cornerRadius: 2))
+                                .overlay(RoundedRectangle(cornerRadius: 2).stroke(Theme.line, lineWidth: 1))
+                        }
+                        Text(shot.1).font(Theme.mono(11)).foregroundColor(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
     }
 
