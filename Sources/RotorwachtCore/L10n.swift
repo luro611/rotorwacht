@@ -59,5 +59,5 @@ public func tr(_ de: String, _ args: CVarArg...) -> String {
 
 /// Tables per area, each in its own file (`L10nTables+<Area>.swift`).
 public enum L10nTables {
-    static var all: [[String: String]] { [core, ui, scene, help] }
+    static var all: [[String: String]] { [core, ui, scene, help, about] }
 }

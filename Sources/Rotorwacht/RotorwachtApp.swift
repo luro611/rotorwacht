@@ -29,6 +29,7 @@ struct RotorwachtApp: App {
         }
         .defaultSize(width: 1280, height: 720)
         .commands {
+            CommandGroup(replacing: .appInfo) { AboutMenuItem() }
             CommandGroup(replacing: .help) {
                 HelpMenuItems().environmentObject(updates).environmentObject(model)
             }
@@ -37,6 +38,10 @@ struct RotorwachtApp: App {
             HelpView().environmentObject(model).id(model.languageChoice)
         }
         .defaultSize(width: 760, height: 720)
+        Window(tr("Rotorwacht Info"), id: "ueber") {
+            AboutView().id(model.languageChoice)
+        }
+        .windowResizability(.contentSize)
         Settings {
             SettingsView().environmentObject(model)
         }

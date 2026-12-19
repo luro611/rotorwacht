@@ -363,6 +363,63 @@ def scatter(mission, gh, look):
                 o = prim("sphere", "rock", (wx * U, rs.uniform(0.2, 1.5), (g + 2) * U), (s * 2, s * 1.4, s * 1.2), mats=[mat("rk%x" % col, col, 0.95)], seg=7, rings=5, smooth=False)
                 parts.append(o)
             gx += 60
+    if look == "town":
+        parts += roof_props(mission, gh)
+    return parts
+
+
+def roof_props(mission, gh):
+    """chimneys, dormers and stepped gables on the roofs; set a little behind the front face, so the facade hides their feet"""
+    rng = hexrand(77)
+    t = mission["terrain"]
+    pts = mission["rescuePoints"]
+    brick = mat("brick", 0x9a5a46, 0.9)
+    cap = mat("chimcap", 0x5a4a40, 0.9)
+    plaster = [mat("pl%d" % i, c, 0.9) for i, c in enumerate((0xe3d3b6, 0xd8bf9c, 0xdcd4c4, 0xe0c9a6))]
+    tile = mat("rooftile", 0xa4503a, 0.8)
+    glass = mat("dglass", 0x2f3f4a, 0.3)
+    wood = mat("dwood", 0x4a3426, 0.8)
+    parts = []
+
+    def block(c, size, m, rot=0.0):
+        o = prim("cube", "rp", (0, 0, 0), size, mats=[m], bevel=0.01)
+        o.location = c
+        o.rotation_euler = (0, math.radians(rot), 0)
+        parts.append(o)
+
+    for i in range(len(t) - 1):
+        if not (t[i][1] == t[i + 1][1] and t[i][1] > 150):
+            continue
+        a, b, h = t[i][0], t[i + 1][0], t[i][1]
+        pad = [r for r in pts if r["x"] + r["width"] / 2 + 60 > a and r["x"] - r["width"] / 2 - 60 < b]
+        free = [(a + 24, b - 24)]
+        for r in pad:
+            lo, hi = r["x"] - r["width"] / 2 - 60, r["x"] + r["width"] / 2 + 60
+            free = [seg for f0, f1 in free for seg in ((f0, min(f1, lo)), (max(f0, hi), f1)) if seg[1] - seg[0] > 40]
+        top = h * U
+        for f0, f1 in free:
+            w = (f1 - f0)
+            kind = rng.choice(("gable", "dormer", "dormer", "dormer"))
+            cx = f0 + w * rng.uniform(0.35, 0.65)
+            y = 0.45
+            if kind == "gable" and w > 110:
+                pm = rng.choice(plaster)
+                for k, (gw, gh_) in enumerate(((3.4, 0.55), (2.6, 0.55), (1.8, 0.55), (1.0, 0.5))):
+                    block((cx * U, y, top + 0.28 + sum(g for _, g in ((3.4, 0.55), (2.6, 0.55), (1.8, 0.55), (1.0, 0.5))[:k])), (gw, 0.6, gh_), pm)
+                block((cx * U, y - 0.32, top + 1.0), (0.45, 0.1, 0.8), glass)
+            elif kind == "dormer" and w > 70:
+                pm = rng.choice(plaster)
+                block((cx * U, y, top + 0.55), (1.5, 0.7, 1.1), pm)
+                block((cx * U, y, top + 1.35), (1.45, 0.75, 1.45), tile, rot=45)
+                block((cx * U, y - 0.38, top + 0.6), (0.55, 0.08, 0.7), glass)
+                block((cx * U, y - 0.4, top + 0.28), (0.85, 0.1, 0.08), wood)
+            # chimney near one end
+            for sgn in (-1, 1):
+                if rng.random() < 0.7:
+                    x = (f0 + 14) if sgn < 0 else (f1 - 14)
+                    hh = rng.uniform(1.5, 2.3)
+                    block((x * U, y + 0.1, top + hh / 2 - 0.05), (0.85, 0.7, hh), brick)
+                    block((x * U, y + 0.1, top + hh + 0.04), (1.05, 0.85, 0.12), cap)
     return parts
 
 
