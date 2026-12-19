@@ -1,6 +1,6 @@
 """People to be rescued: five figure types with wave / walk / climb / hoist poses, rendered from the side or 3/4.
 
-Units: metres, figure faces +x, feet touch z = 0. Camera: orthographic, 64 px per metre, feet at 2 % above the bottom edge
+Units: metres, figure faces +x, feet touch z = 0. Camera: orthographic, 112 px per metre, feet at 2 % above the bottom edge
 so a sprite anchored at (0.5, 0.02) stands exactly on the surface.
 
 Usage: blender -b -P art/people.py [-- --preview]
