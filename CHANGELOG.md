@@ -2,7 +2,7 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased] – Hintergründe 1.5 (Zweig `claude/hintergruende-140`)
+## [1.5.0] – 2026-12-19 – Hintergründe 1.5 (Zweig `claude/hintergruende-140`)
 
 Plastischere Hintergründe, Menschen, Hubschrauber und ein neuer Einsatz. Nichts davon ist veröffentlicht.
 - **Altstadt:** Fachwerk- und Giebelhäuser im Panorama (`Kit.gable_house`: überkragende Obergeschosse, Gebälk, Fensterläden, Schornsteine), Fassaden im Gelände mit Fachwerk, Läden, Ziegeldach und Steinsockel statt Plattenbau-Fenstergitter. Jeder Block ist jetzt eine Häuserzeile aus einzelnen Häusern mit gestuften Dächern (Geländeprofil in `altstadt.json` geteilt, Dachflächen der Rettungspunkte unverändert), Ziegeldach, Ladengeschoss aus Stein mit Eingängen und Markisen, Obergeschosse nach Straßenhöhe.
