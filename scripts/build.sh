@@ -87,7 +87,7 @@ sign "$FW/Versions/B/XPCServices/Installer.xpc"
 sign "$FW/Versions/B/Autoupdate"
 sign "$FW/Versions/B/Updater.app"
 sign "$FW"
-codesign --force --sign "$ID" --identifier de.lurohome.rotorwacht "$APP" >/dev/null || echo "(signing failed)"
+codesign --force --sign "$ID" --identifier de.lurohome.rotorwacht "$APP" >/dev/null || { echo "Signieren fehlgeschlagen (codesign), Abbruch." >&2; exit 1; }
 echo "  signed: $MODE"
 echo "✓ $APP (version $VERSION)"
 if [ "${1:-}" = "--run" ]; then open "$APP"; fi

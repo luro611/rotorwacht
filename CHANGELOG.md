@@ -2,6 +2,12 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [1.5.1] – 2026-12-20 – Startmenü und Build
+
+- **Startmenü:** Die Tonzeile war breiter als das Menü und drückte „Musik“, „Effekte“ und „Funk“ senkrecht untereinander. Jetzt zwei Zeilen (Musik und Effekte, Funk), Beschriftungen mit fester Breite. Gilt auch für die Pausenkarte. Bild: `docs/bilder/1.5.1/`.
+- **Build:** `scripts/build.sh` bricht ab, wenn das Signieren der App fehlschlägt.
+- **Anleitung:** Die zwölf Einsatzbilder und der Text „Zwölf Einsätze“ standen schon in 1.5.0, keine Änderung nötig.
+
 ## [1.5.0] – 2026-12-19 – Hintergründe 1.5 (Zweig `claude/hintergruende-140`)
 
 Plastischere Hintergründe, Menschen, Hubschrauber und ein neuer Einsatz. Nichts davon ist veröffentlicht.
