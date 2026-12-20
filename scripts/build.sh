@@ -80,14 +80,17 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" || true
 # "Rotorwacht Signatur" (scripts/signatur-anlegen.sh) if it exists, otherwise ad-hoc (development build, no update ZIP).
 ID=$(security find-identity -v -p codesigning 2>/dev/null | awk -v n='"Rotorwacht Signatur"' 'index($0, n) && !g {print $2; g=1}')
 if [ -n "${ID:-}" ] && [ "${ROTORWACHT_ADHOC:-}" != 1 ]; then MODE=zertifikat; else ID=-; MODE=adhoc; fi
-sign() { codesign --force --preserve-metadata=entitlements --sign "$ID" "$1" >/dev/null; }
+sign() {
+  codesign --force --preserve-metadata=entitlements --sign "$ID" "$1" >/dev/null 2>&1 || {
+    echo "Signieren fehlgeschlagen: $1, Abbruch." >&2; rm -rf "$OUT"; exit 1; }
+}
 FW="$APP/Contents/Frameworks/Sparkle.framework"
 sign "$FW/Versions/B/XPCServices/Downloader.xpc"
 sign "$FW/Versions/B/XPCServices/Installer.xpc"
 sign "$FW/Versions/B/Autoupdate"
 sign "$FW/Versions/B/Updater.app"
 sign "$FW"
-codesign --force --sign "$ID" --identifier de.lurohome.rotorwacht "$APP" >/dev/null || { echo "Signieren fehlgeschlagen (codesign), Abbruch." >&2; exit 1; }
+codesign --force --sign "$ID" --identifier de.lurohome.rotorwacht "$APP" >/dev/null 2>&1 || { echo "Signieren fehlgeschlagen (codesign), Abbruch." >&2; rm -rf "$OUT"; exit 1; }
 echo "  signed: $MODE"
 echo "✓ $APP (version $VERSION)"
 if [ "${1:-}" = "--run" ]; then open "$APP"; fi
