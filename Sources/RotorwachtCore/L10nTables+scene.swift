@@ -89,7 +89,7 @@ extension L10nTables {
         "Lava nähert sich: %@!": "Lava approaching %@!",
         "Lavabrocken versperrt %@.": "Lava bomb blocks %@.",
         "Lawine auf Kurs: %@!": "Avalanche heading for %@!",
-        "Nachbeben! Trümmer fallen gleich: Weg von den Plätzen.": "Aftershock! Debris is about to fall: get away from the pads.",
+        "Nachbeben! Trümmer fallen gleich: Rote Ringe zeigen die Einschlagstellen.": "Aftershock! Debris is about to fall: red rings mark where it lands.",
         "Nebel %d s": "Fog %d s",
         "Nebelbank zieht auf (%d s): Die Sicht wird schlecht, Gelände und Hindernisse im Kopf behalten.": "Fog bank rolling in (%d s): visibility will be poor, so remember the terrain and obstacles.",
         "Neuer Eintrag: Platz %d": "New entry: place %d",

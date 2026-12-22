@@ -86,6 +86,48 @@ private func events(_ sim: inout MissionSimulation, seconds: Double, input: Pilo
         #expect(sim.hz.rubble.isEmpty)
     }
 
+    private func graceMission() -> Mission {
+        var m = makeMission(people: 2)
+        m.volleys = [Volley(kind: "debris", start: 1, interval: 10, repeats: 4, count: 3, stagger: 0.5, x0: m.rescuePoints[0].x - 20,
+                            x1: m.rescuePoints[0].x + 20, spawnY: 300, speedMin: 0, speedMax: 0, angleMin: 0, angleMax: 0,
+                            gravity: 600, warn: 4, radius: 20, damage: 15, blockTime: 6, grace: 20)]
+        return m
+    }
+
+    @Test func graceSparesAPadAfterItIsCleared() {
+        var sim = MissionSimulation(mission: graceMission())
+        _ = events(&sim, seconds: 4)
+        #expect(sim.isBlocked(0))
+        let p = sim.mission.rescuePoints[0]
+        // Later stones of the same volley and the following volleys fall beside the pad.
+        var landedOnPad = 0
+        for _ in 0..<400 {
+            for e in sim.step(input: PilotInput(), dt: 0.1) { if case .impact(_, let x, _) = e, abs(x - p.x) <= p.width / 2 { landedOnPad += 1 } }
+            if sim.time > 30 { break }
+        }
+        #expect(landedOnPad == 0)
+    }
+
+    @Test func forecastShowsStonesBeforeTheyFall() {
+        var sim = MissionSimulation(mission: graceMission())
+        _ = events(&sim, seconds: 0.5)
+        #expect(sim.impactForecasts.count >= 3)
+        #expect(sim.impactForecasts.allSatisfy { $0.seconds > 0 })
+    }
+
+    @Test func aLandedHelicopterIsNotBuriedAndBoardsAfterClear() {
+        var sim = MissionSimulation(mission: graceMission())
+        sim.debugPlaceHelicopter(HelicopterState(x: sim.mission.rescuePoints[0].x, y: sim.mission.rescuePoints[0].top, fuel: 100, durability: 100))
+        _ = events(&sim, seconds: 12)
+        #expect(!sim.isBlocked(0))
+        #expect(sim.aboardCount > 0)
+    }
+
+    @Test func altstadtVolleysAreFair() throws {
+        let m = try MissionLibrary.load("altstadt")
+        for v in m.volleyList { #expect(v.warn >= 6 && v.blockTime <= 14 && (v.grace ?? 0) >= 30) }
+    }
+
     @Test func nobodyBoardsWhileThePadIsBlocked() {
         var sim = MissionSimulation(mission: debrisMission(blockTime: 8))
         _ = events(&sim, seconds: 3)

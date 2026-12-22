@@ -414,10 +414,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 22
+   "blockTime": 12,
+   "grace": 35
   },
   {
    "kind": "debris",
@@ -434,10 +435,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 22
+   "blockTime": 12,
+   "grace": 35
   },
   {
    "kind": "debris",
@@ -454,10 +456,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 22
+   "blockTime": 12,
+   "grace": 35
   },
   {
    "kind": "debris",
@@ -474,10 +477,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 22
+   "blockTime": 12,
+   "grace": 35
   },
   {
    "kind": "debris",
@@ -494,10 +498,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 20
+   "blockTime": 12,
+   "grace": 35
   },
   {
    "kind": "debris",
@@ -514,10 +519,11 @@
    "angleMin": 0,
    "angleMax": 0,
    "gravity": 520,
-   "warn": 3,
+   "warn": 6,
    "radius": 26,
    "damage": 14,
-   "blockTime": 20
+   "blockTime": 12,
+   "grace": 35
   }
  ],
  "passages": [

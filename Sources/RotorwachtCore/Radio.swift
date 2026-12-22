@@ -111,6 +111,10 @@ public struct RadioDirector: Sendable {
                 out.append(RadioMessage(en: "Fire approaching \((pointNameEN?(pi) ?? pointName(pi))).", de: "Feuer nähert sich \(pointName(pi)).", priority: .urgent, key: "firewarn\(pi)"))
             case .flowWarning(_, let pi):
                 if let pi { out.append(RadioMessage(en: "Hazard at \((pointNameEN?(pi) ?? pointName(pi))).", de: "Gefahr für \(pointName(pi)).", priority: .urgent, key: "flow\(pi)")) }
+            case .tremor(let kind, let seconds):
+                if kind == "debris" {
+                    out.append(RadioMessage(en: "Aftershock! Debris in \(Int(seconds)) seconds. Watch the red rings.", de: "Nachbeben! Trümmer in \(Int(seconds)) Sekunden. Achtung auf die roten Ringe.", priority: .urgent, key: "debris"))
+                }
             case .padBlocked(let pi):
                 out.append(RadioMessage(en: "\((pointNameEN?(pi) ?? pointName(pi))): landing zone blocked.", de: "\(pointName(pi)): Landeplatz blockiert.", key: "blocked\(pi)"))
             case .padCleared(let pi):

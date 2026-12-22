@@ -36,6 +36,7 @@ extension MissionSimulation {
         stepWeather(&events)
         for i in hz.blockedUntil.indices where hz.blockedUntil[i] > 0 && hz.blockedUntil[i] <= time {
             hz.blockedUntil[i] = 0
+            hz.clearedAt[i] = time
             events.append(.padCleared(pointIndex: i))
         }
         hz.rubble.removeAll { $0.until <= time }
@@ -100,18 +101,59 @@ extension MissionSimulation {
                 let due = v.start + Double(k / v.count) * v.interval + Double(k % v.count) * v.stagger
                 guard time >= due else { break }
                 hz.spawned[vi] += 1
-                let r1 = hazardRandom(vi + 7, k), r2 = hazardRandom(vi + 31, k + 5), r3 = hazardRandom(vi + 63, k + 11)
+                let r2 = hazardRandom(vi + 31, k + 5), r3 = hazardRandom(vi + 63, k + 11)
                 let speed = v.speedMin + (v.speedMax - v.speedMin) * r2
                 let a = (v.angleMin + (v.angleMax - v.angleMin) * r3) * Double.pi / 180
                 hz.nextID += 1
                 hz.objects.append(FlyingObject(
-                    id: hz.nextID, kind: v.kind, x: v.x0 + (v.x1 - v.x0) * r1, y: v.spawnY,
+                    id: hz.nextID, kind: v.kind, x: plannedX(vi, k), y: v.spawnY,
                     vx: speed * cos(a), vy: speed * sin(a), gravity: v.gravity,
                     radius: v.radius, damage: v.damage, blockTime: v.blockTime))
                 events.append(.objectLaunched(kind: v.kind))
             }
         }
         hz.tremor = tremor
+    }
+
+    /// Where stone `k` of volley `vi` will fall. With `grace`, a pad that is blocked, just cleared, in use or being
+    /// approached is spared: the stone falls beside it instead.
+    func plannedX(_ vi: Int, _ k: Int) -> Double {
+        let v = mission.volleyList[vi]
+        let x = v.x0 + (v.x1 - v.x0) * hazardRandom(vi + 7, k)
+        guard let grace = v.grace, v.blockTime > 0 else { return x }
+        for (i, p) in mission.rescuePoints.enumerated() where abs(x - p.x) <= p.width / 2 + v.radius {
+            let inUse = (heli.onGround && rescuePointUnderHelicopter() == i)
+                || people.contains { $0.pointIndex == i && $0.state == .boarding }
+                || (abs(heli.x - p.x) <= p.width / 2 + 120 && heli.y - p.top < 150)
+            if isBlocked(i) || time - hz.clearedAt[i] < grace || inUse {
+                let side: Double = x < p.x ? -1 : 1
+                return p.x + side * (p.width / 2 + v.radius + 24)
+            }
+        }
+        return x
+    }
+
+    /// Stones that are announced (within the warning time, at least 4 s) or still falling, with the seconds to impact.
+    public var impactForecasts: [ImpactForecast] {
+        var out: [ImpactForecast] = []
+        for (vi, v) in mission.volleyList.enumerated() where v.kind == "debris" {
+            let total = v.repeats * v.count
+            var k = hz.spawned[vi]
+            while k < total {
+                let due = v.start + Double(k / v.count) * v.interval + Double(k % v.count) * v.stagger
+                if due - time > max(v.warn, 4) { break }
+                let x = plannedX(vi, k)
+                let fall = (2 * max(0, v.spawnY - mission.surfaceHeight(at: x)) / max(1, v.gravity)).squareRoot()
+                out.append(ImpactForecast(x: x, seconds: max(0, due - time) + fall, radius: v.radius, kind: v.kind))
+                k += 1
+            }
+        }
+        for o in hz.objects where o.kind == "debris" {
+            let h = max(0, o.y - mission.surfaceHeight(at: o.x))
+            let t = (-o.vy + (o.vy * o.vy + 2 * o.gravity * h).squareRoot()) / max(1, o.gravity)
+            out.append(ImpactForecast(x: o.x, seconds: t, radius: o.radius, kind: o.kind))
+        }
+        return out
     }
 
     private mutating func stepObjects(dt: Double, alive: Bool, _ events: inout [SimEvent]) {

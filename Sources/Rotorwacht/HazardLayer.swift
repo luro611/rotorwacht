@@ -9,6 +9,8 @@ final class HazardLayer: SKNode {
     private var bolts: [Int: SKSpriteNode] = [:]
     private var objects: [Int: (body: SKSpriteNode, path: SKShapeNode?, trail: Double)] = [:]
     private var rubble: [Int: SKSpriteNode] = [:]
+    private var forecastMarks: [(ring: SKShapeNode, label: SKLabelNode)] = []
+    private var dustTimer = 0.0
     private var flowShapes: [SKShapeNode] = []
     private var flowGlow: [SKShapeNode] = []
     private var flowPuff: [Double] = []
@@ -72,6 +74,7 @@ final class HazardLayer: SKNode {
         clock += dt
         syncStrikes(sim)
         syncObjects(sim, dt: dt)
+        syncForecast(sim, dt: dt)
         syncRubble(sim)
         syncFlows(sim, dt: dt, camX: camX)
         syncCrust(sim, camX: camX)
@@ -178,6 +181,47 @@ final class HazardLayer: SKNode {
     }
 
     // MARK: Rubble
+
+    /// Warning before every stone: a pulsing red ring on the ground with the seconds left, and dust trickling from above.
+    private func syncForecast(_ sim: MissionSimulation, dt: Double) {
+        let list = sim.impactForecasts
+        while forecastMarks.count < list.count {
+            let ring = SKShapeNode(ellipseOf: CGSize(width: 60, height: 16))
+            ring.fillColor = SKColor(red: 0.78, green: 0.2, blue: 0.12, alpha: 0.28)
+            ring.strokeColor = SKColor(red: 0.95, green: 0.35, blue: 0.2, alpha: 0.95)
+            ring.lineWidth = 2
+            ring.zPosition = 9
+            let label = SKLabelNode()
+            label.fontName = "GeistMono-Regular"; label.fontSize = 12; label.fontColor = .white
+            label.zPosition = 9.5
+            addChild(ring); addChild(label)
+            forecastMarks.append((ring, label))
+        }
+        dustTimer -= dt
+        let spawnDust = dustTimer <= 0
+        if spawnDust { dustTimer = 0.18 }
+        for (i, m) in forecastMarks.enumerated() {
+            guard i < list.count else { m.ring.isHidden = true; m.label.isHidden = true; continue }
+            let f = list[i]
+            let y = mission.surfaceHeight(at: f.x)
+            let pulse = 0.8 + 0.2 * sin(clock * 10)
+            m.ring.isHidden = false; m.label.isHidden = false
+            m.ring.position = CGPoint(x: f.x, y: y + 4)
+            m.ring.xScale = CGFloat(f.radius * 2.4 / 60) * (f.seconds < 1.5 ? 1 + 0.12 * CGFloat(sin(clock * 24)) : 1)
+            m.ring.alpha = CGFloat(pulse)
+            m.label.position = CGPoint(x: f.x - 6, y: y + 18)
+            m.label.text = "\(Int(f.seconds.rounded(.up)))"
+            if spawnDust, f.seconds < 5 {
+                let puff = SKSpriteNode(texture: Art.puff(), size: CGSize(width: 14, height: 14))
+                puff.color = SKColor(red: 0.72, green: 0.66, blue: 0.57, alpha: 1); puff.colorBlendFactor = 0.9
+                puff.alpha = 0.55
+                puff.position = CGPoint(x: f.x + CGFloat.random(in: -f.radius...f.radius), y: y + CGFloat.random(in: 90...160))
+                puff.zPosition = 9
+                addChild(puff)
+                puff.run(.sequence([.group([.moveBy(x: CGFloat.random(in: -6...6), y: -70, duration: 0.9), .fadeOut(withDuration: 0.9)]), .removeFromParent()]))
+            }
+        }
+    }
 
     private func syncRubble(_ sim: MissionSimulation) {
         var alive = Set<Int>()

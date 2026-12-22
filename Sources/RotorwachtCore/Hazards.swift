@@ -49,6 +49,17 @@ public struct Volley: Codable, Equatable, Sendable {
     public var damage: Double
     /// Seconds a rescue point stays unusable when an object lands on it (0 = does not block).
     public var blockTime: Double
+    /// Debris only: seconds after a pad is cleared (or while someone lands, boards or approaches it) in which no stone
+    /// is aimed at it; such stones fall beside the pad. Nil: stones fall wherever they were drawn (older missions).
+    public var grace: Double? = nil
+}
+
+/// A stone that is announced but has not landed yet: where, in how many seconds, and whether it falls on a pad.
+public struct ImpactForecast: Equatable, Sendable {
+    public var x: Double
+    public var seconds: Double
+    public var radius: Double
+    public var kind: String
 }
 
 /// A band that moves across the ground and hurts what it covers: lava stream ("lava"), avalanche ("avalanche") or
@@ -183,6 +194,8 @@ public struct HazardState: Equatable, Sendable {
     public var flows: [FlowState]
     /// Per rescue point: time until which it is unusable (0 = free).
     public var blockedUntil: [Double]
+    /// Per rescue point: when it was last cleared of debris.
+    var clearedAt: [Double]
     public var winch: WinchState?
     /// Shaking of the ground, 0...1 (aftershock, eruption).
     public var tremor = 0.0
@@ -214,6 +227,7 @@ public struct HazardState: Equatable, Sendable {
     init(mission: Mission) {
         flows = Array(repeating: FlowState(), count: mission.flowList.count)
         blockedUntil = Array(repeating: 0, count: mission.rescuePoints.count)
+        clearedAt = Array(repeating: -1000, count: mission.rescuePoints.count)
         nextStrike = Array(repeating: 0, count: mission.stormList.count)
         spawned = Array(repeating: 0, count: mission.volleyList.count)
         warnedGroup = Array(repeating: -1, count: mission.volleyList.count)
