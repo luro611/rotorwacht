@@ -2,6 +2,12 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## [Unreleased] – 1.6 (Zweig `claude/version-16`)
+
+- **Altstadt, Steinschlag (Spielfehler):** Trümmer zielten fest auf die Landeflächen, kündigten sich nur mit einer allgemeinen Meldung an, sperrten 22 s und fielen nach dem Räumen sofort wieder auf denselben Platz; wer gerade landete oder einstieg, wurde erneut verschüttet. Jetzt: **Warnringe** mit Sekundenzähler und Staubrieseln an jeder Einschlagstelle, Warnton und Funkspruch („Nachbeben! Trümmer in 6 Sekunden“), 6 s Vorwarnung (vorher 3), Sperre 12 s (vorher 20–22) und eine **Schonzeit** (`grace`, 35 s): Auf einen gesperrten, gerade geräumten, benutzten oder angeflogenen Platz wird kein Stein gezielt, er fällt daneben. Neues optionales Feld `grace` an `volleys` (ohne Feld bleibt alles wie bisher, z. B. Steinbruch). Tests in `HazardTests` (`VolleyTests`).
+- **Altstadt, Vordergrund:** Echte Fachwerkhäuser statt flacher Fassaden (`art/fachwerk.py`, nach Altstädten wie Quedlinburg, Celle, Goslar; eigene Geometrie): überkragende Obergeschosse auf Knaggen, Schwellen, Ständer, Fußstreben und Andreaskreuze, Fenster mit Rahmen, Sprossen, Läden und Blumenkästen, Giebel mit Gebälk und Ortgang, Ziegeldach mit Gauben und Schornstein, Material mit Putz, Eichenmaserung und Ziegelfugen. Rettungsdächer tragen ein Steingesims statt eines Dachs. Nur `terrain` der Altstadt neu gerendert. Bilder: `docs/bilder/1.6/`.
+- **Hintergründe (A, fotorealistischer):** in diesem Durchgang nicht angefasst, siehe Übergabe.
+
 ## [1.5.1] – 2026-12-20 – Startmenü und Build
 
 - **Startmenü:** Die Tonzeile war breiter als das Menü und drückte „Musik“, „Effekte“ und „Funk“ senkrecht untereinander. Jetzt zwei Zeilen (Musik und Effekte, Funk), Beschriftungen mit fester Breite. Gilt auch für die Pausenkarte. Bild: `docs/bilder/1.5.1/`.

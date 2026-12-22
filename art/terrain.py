@@ -364,7 +364,8 @@ def scatter(mission, gh, look):
                 parts.append(o)
             gx += 60
     if look == "town":
-        parts += roof_props(mission, gh)
+        import fachwerk
+        parts += fachwerk.build_town(mission)
     return parts
 
 
