@@ -196,6 +196,8 @@ public struct HazardState: Equatable, Sendable {
     public var blockedUntil: [Double]
     /// Per rescue point: when it was last cleared of debris.
     var clearedAt: [Double]
+    /// Landing spot of announced stones (volley * 100000 + index), fixed when the warning starts.
+    var planned: [Int: Double] = [:]
     public var winch: WinchState?
     /// Shaking of the ground, 0...1 (aftershock, eruption).
     public var tremor = 0.0

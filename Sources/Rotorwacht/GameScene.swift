@@ -666,7 +666,7 @@ final class GameScene: SKScene {
                 audio.play(.rumble)
                 if kind == "debris" { audio.play(.warn) }
                 if kind == "lavaBomb" { sayOnce("bombs", tr("Der Vulkan grollt: Lavabrocken. Achte auf die gestrichelten Flugbahnen."), seconds: 7) }
-                else { say(tr("Nachbeben! Trümmer fallen gleich: Rote Ringe zeigen die Einschlagstellen."), seconds: 6) }
+                else { sayOnce("debrisTip", tr("Nachbeben! Trümmer fallen gleich: Rote Ringe zeigen die Einschlagstellen."), seconds: 6) }
             case .objectLaunched(let kind):
                 if kind == "lavaBomb" { audio.play(.pop) }
             case .impact(let kind, _, let blocked):

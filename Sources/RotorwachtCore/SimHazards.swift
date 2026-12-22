@@ -91,6 +91,7 @@ extension MissionSimulation {
             if time >= groupStart - v.warn {
                 if hz.warnedGroup[vi] < group {
                     hz.warnedGroup[vi] = group
+                    for j in 0..<v.count { hz.planned[vi * 100000 + group * v.count + j] = plannedX(vi, group * v.count + j) }
                     events.append(.tremor(kind: v.kind, seconds: v.warn))
                 }
                 let lead = v.warn > 0 ? min(1, (time - (groupStart - v.warn)) / v.warn) : 1
@@ -106,7 +107,7 @@ extension MissionSimulation {
                 let a = (v.angleMin + (v.angleMax - v.angleMin) * r3) * Double.pi / 180
                 hz.nextID += 1
                 hz.objects.append(FlyingObject(
-                    id: hz.nextID, kind: v.kind, x: plannedX(vi, k), y: v.spawnY,
+                    id: hz.nextID, kind: v.kind, x: spawnX(vi, k), y: v.spawnY,
                     vx: speed * cos(a), vy: speed * sin(a), gravity: v.gravity,
                     radius: v.radius, damage: v.damage, blockTime: v.blockTime))
                 events.append(.objectLaunched(kind: v.kind))
@@ -133,6 +134,18 @@ extension MissionSimulation {
         return x
     }
 
+    /// The announced spot stays; only if the helicopter has since settled on that pad is the stone moved beside it.
+    private func spawnX(_ vi: Int, _ k: Int) -> Double {
+        guard let x = hz.planned[vi * 100000 + k] else { return plannedX(vi, k) }
+        let v = mission.volleyList[vi]
+        guard v.grace != nil, v.blockTime > 0 else { return x }
+        for (i, p) in mission.rescuePoints.enumerated() where abs(x - p.x) <= p.width / 2 + v.radius {
+            let inUse = (heli.onGround && rescuePointUnderHelicopter() == i) || people.contains { $0.pointIndex == i && $0.state == .boarding }
+            if inUse { return plannedX(vi, k) }
+        }
+        return x
+    }
+
     /// Stones that are announced (within the warning time, at least 4 s) or still falling, with the seconds to impact.
     public var impactForecasts: [ImpactForecast] {
         var out: [ImpactForecast] = []
@@ -142,7 +155,7 @@ extension MissionSimulation {
             while k < total {
                 let due = v.start + Double(k / v.count) * v.interval + Double(k % v.count) * v.stagger
                 if due - time > max(v.warn, 4) { break }
-                let x = plannedX(vi, k)
+                let x = hz.planned[vi * 100000 + k] ?? plannedX(vi, k)
                 let fall = (2 * max(0, v.spawnY - mission.surfaceHeight(at: x)) / max(1, v.gravity)).squareRoot()
                 out.append(ImpactForecast(x: x, seconds: max(0, due - time) + fall, radius: v.radius, kind: v.kind))
                 k += 1

@@ -210,7 +210,8 @@ final class HazardLayer: SKNode {
             m.ring.xScale = CGFloat(f.radius * 2.4 / 60) * (f.seconds < 1.5 ? 1 + 0.12 * CGFloat(sin(clock * 24)) : 1)
             m.ring.alpha = CGFloat(pulse)
             m.label.position = CGPoint(x: f.x - 6, y: y + 18)
-            m.label.text = "\(Int(f.seconds.rounded(.up)))"
+            let secs = "\(Int(f.seconds.rounded(.up)))"
+            if m.label.text != secs { m.label.text = secs }
             if spawnDust, f.seconds < 5 {
                 let puff = SKSpriteNode(texture: Art.puff(), size: CGSize(width: 14, height: 14))
                 puff.color = SKColor(red: 0.72, green: 0.66, blue: 0.57, alpha: 1); puff.colorBlendFactor = 0.9
