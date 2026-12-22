@@ -2,11 +2,11 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## [Unreleased] – 1.6 (Zweig `claude/version-16`)
+## [1.6.0] – 2026-12-22 – Steinschlag, Fachwerk, Hintergründe
 
 - **Altstadt, Steinschlag (Spielfehler):** Trümmer zielten fest auf die Landeflächen, kündigten sich nur mit einer allgemeinen Meldung an, sperrten 22 s und fielen nach dem Räumen sofort wieder auf denselben Platz; wer gerade landete oder einstieg, wurde erneut verschüttet. Jetzt: **Warnringe** mit Sekundenzähler und Staubrieseln an jeder Einschlagstelle, Warnton und Funkspruch („Nachbeben! Trümmer in 6 Sekunden“), 6 s Vorwarnung (vorher 3), Sperre 12 s (vorher 20–22) und eine **Schonzeit** (`grace`, 35 s): Auf einen gesperrten, gerade geräumten, benutzten oder angeflogenen Platz wird kein Stein gezielt, er fällt daneben. Neues optionales Feld `grace` an `volleys` (ohne Feld bleibt alles wie bisher, z. B. Steinbruch). Tests in `HazardTests` (`VolleyTests`).
 - **Altstadt, Vordergrund:** Echte Fachwerkhäuser statt flacher Fassaden (`art/fachwerk.py`, nach Altstädten wie Quedlinburg, Celle, Goslar; eigene Geometrie): überkragende Obergeschosse auf Knaggen, Schwellen, Ständer, Fußstreben und Andreaskreuze, Fenster mit Rahmen, Sprossen, Läden und Blumenkästen, Giebel mit Gebälk und Ortgang, Ziegeldach mit Gauben und Schornstein, Material mit Putz, Eichenmaserung und Ziegelfugen. Rettungsdächer tragen ein Steingesims statt eines Dachs. Nur `terrain` der Altstadt neu gerendert. Bilder: `docs/bilder/1.6/`.
-- **Hintergründe (A, fotorealistischer):** in diesem Durchgang nicht angefasst, siehe Übergabe.
+- **Hintergründe (A):** Das Hintergrundmaterial (`paint_material` in `art/panorama.py`) bekommt Raumtiefe: Kantenabdunklung (Ambient Occlusion) in Fugen und unter Dächern, großflächiger Tonwechsel gegen flache Flächen. Altstadt: tiefere, härtere Sonne und weniger Himmelslicht, dadurch klarere Schatten. Alle 36 Ebenen (far, hill, near) neu gerendert. Der Gewinn ist bewusst moderat; echte Fotoanmutung bräuchte eigene Geometrie je Einsatz. Bilder: `docs/bilder/1.6/vorher-/nachher-hintergrund-altstadt.jpg`.
 
 ## [1.5.1] – 2026-12-20 – Startmenü und Build
 

@@ -99,8 +99,34 @@ def paint_material(name, lit=True, haze=0xd3d7d3):
         bump.inputs["Strength"].default_value = 0.75
         bump.inputs["Distance"].default_value = 0.35
         nt.links.new(grain(0.75, 8.0, (1.0, 0.3, 1.2)), bump.inputs["Height"])
+        # 1.6: depth and light. Crevice darkening (ambient occlusion) and a slow large-scale tone drift break up the
+        # flat painted look; sun-facing surfaces turn a little warmer, shaded ones cooler.
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 6
+        ao.inputs["Distance"].default_value = 1.8
+        aom = nt.nodes.new("ShaderNodeMapRange")
+        aom.inputs["From Min"].default_value = 0.0
+        aom.inputs["From Max"].default_value = 1.0
+        aom.inputs["To Min"].default_value = 0.36
+        aom.inputs["To Max"].default_value = 1.1
+        nt.links.new(ao.outputs["AO"], aom.inputs["Value"])
+        drift = grain(0.045, 3.0, (1.0, 1.0, 1.0))
+        dm = nt.nodes.new("ShaderNodeMapRange")
+        dm.inputs["From Min"].default_value = 0.3
+        dm.inputs["From Max"].default_value = 0.7
+        dm.inputs["To Min"].default_value = 0.86
+        dm.inputs["To Max"].default_value = 1.12
+        nt.links.new(drift, dm.inputs["Value"])
+        tone = nt.nodes.new("ShaderNodeMath")
+        tone.operation = "MULTIPLY"
+        nt.links.new(aom.outputs["Result"], tone.inputs[0])
+        nt.links.new(dm.outputs["Result"], tone.inputs[1])
+        mul2 = nt.nodes.new("ShaderNodeVectorMath")
+        mul2.operation = "SCALE"
+        nt.links.new(mul.outputs[0], mul2.inputs[0])
+        nt.links.new(tone.outputs[0], mul2.inputs["Scale"])
         bs = nt.nodes.new("ShaderNodeBsdfDiffuse")
-        nt.links.new(mul.outputs[0], bs.inputs["Color"])
+        nt.links.new(mul2.outputs[0], bs.inputs["Color"])
         nt.links.new(bump.outputs["Normal"], bs.inputs["Normal"])
         base = bs.outputs[0]
     else:
@@ -1178,7 +1204,7 @@ HILL = {"hochwasser": hill_hochwasser, "waldbrand": hill_waldbrand, "kueste": hi
 # sun: (energy, rotation), fill energy, sky light
 LIGHT = {
     "hochwasser": (2.6, (58, 0, -62), 0.5, 0.85), "waldbrand": (3.0, (62, 0, -58), 0.4, 0.8),
-    "kueste": (1.7, (52, 0, 55), 0.3, 0.7), "altstadt": (2.9, (60, 0, -58), 0.5, 0.85),
+    "kueste": (1.7, (52, 0, 55), 0.3, 0.7), "altstadt": (3.4, (50, 0, -58), 0.42, 0.7),
     "vulkan": (1.6, (60, 0, 50), 0.35, 0.7), "gebirge": (3.0, (60, 0, -62), 0.5, 0.85),
     "bohrinsel": (1.4, (45, 0, -40), 0.5, 0.9), "staudamm": (3.3, (68, 0, -64), 0.35, 0.75),
     "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8), "steinbruch": (3.0, (62, 0, -60), 0.45, 0.85), "tunnel": (2.8, (58, 0, -60), 0.5, 0.85),
