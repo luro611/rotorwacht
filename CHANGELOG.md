@@ -2,9 +2,9 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## Unreleased
+## [1.7.0] – 2026-12-31 – Hintergründe mit Bauwerken
 
-- **Hintergründe mit eigener Geometrie:** Elf Hügelschichten haben jetzt Bauwerke passend zum Einsatz (Dörfer und Kapellen, Blockhütten und Feuerwachtürme, Stege, Seilbahn, Staumauer, Observatorium, Lehmbauten, Brecherwerk, Viadukt, ferne Bohrplattformen). Die Schicht liegt im Spiel 110 Einheiten höher, vorher waren ihre Bauwerke fast ganz verdeckt. Bilder: `docs/bilder/1.7/`.
+- **Hintergründe mit eigener Geometrie:** Elf Hügelschichten haben jetzt Bauwerke passend zum Einsatz (Dörfer und Kapellen, Blockhütten und Feuerwachtürme, Stege, Seilbahn, Staumauer, Observatorium, Lehmbauten, Brecherwerk, Viadukt, ferne Bohrplattformen). Die Schicht liegt im Spiel 110 Einheiten höher, vorher waren ihre Bauwerke fast ganz verdeckt. Einzelne tief stehende Bauwerke bleiben an manchen Stellen hinter Bäumen und Gelände verborgen. Unter der Hügel- und der mittleren Schicht wird der unterste Bildstreifen gespiegelt fortgesetzt, damit bei tiefem Flug keine Kante sichtbar ist. Bilder: `docs/bilder/1.7/`.
 - **Englische Texte:** korrigiert (einheitlich „Quarry Edge“, „flight model“, „lava bombs“, „Blizzard“, „Wildfire“).
 
 ## [1.6.0] – 2026-12-22 – Steinschlag, Fachwerk, Hintergründe

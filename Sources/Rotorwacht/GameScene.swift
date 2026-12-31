@@ -275,6 +275,19 @@ final class GameScene: SKScene {
         s.anchorPoint = .zero
         s.position = CGPoint(x: -640, y: f * 360 - 420 + (name == "near" ? 140 : name == "hill" ? 110 : 0))
         layer.addChild(s)
+        if name != "far" {
+            // Low camera positions look below the picture: mirror its lowest strip downwards to hide the cut edge.
+            let strip: CGFloat = 16
+            let low = SKTexture(rect: CGRect(x: 0, y: 0, width: 1, height: strip / height), in: tex)
+            for k in 0..<14 {
+                let copy = SKSpriteNode(texture: low, size: CGSize(width: s.size.width, height: strip))
+                copy.anchorPoint = CGPoint(x: 0, y: 0)
+                let flipped = k % 2 == 0
+                copy.yScale = flipped ? -1 : 1
+                copy.position = CGPoint(x: s.position.x, y: s.position.y - strip * CGFloat(flipped ? k : k + 1))
+                layer.addChild(copy)
+            }
+        }
         addChild(layer)
         parallaxLayers.append((layer, f))
     }
