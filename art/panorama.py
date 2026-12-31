@@ -922,17 +922,35 @@ def hill_hochwasser(W, kit):
     rng = hexrand(4)
     back = meadow(haze, W, 150, 52, 5, 0x4f6a48, 0x6d8454, 0x7d8a58, 0.28, fields=0.4)
     woods(kit, W, back, int(W * 0.22), rng, (0x2f4a3c, 0x3d5a44, 0x4a6648), 0.3, (16, 30), (4.0, 14.0), "mixed")
-    # farms, a church and the flooded plain in front
+    # villages with gabled houses, barns, poplars and a church; the flooded plain in front
     for i, fx in enumerate((0.12, 0.4, 0.66, 0.9)):
         x = W * fx
+        for k in range(9):
+            hx = x + k * 22 + rng.uniform(-5, 5) - 96
+            back_row = k % 2 == 0
+            depth = 3.5 if back_row else 3.1
+            z = back(hx, depth) - (2 if back_row else 10)
+            wall = rng.choice((0xe2d6c0, 0xc9a48a, 0xdcd8cc, 0xb8755a, 0xe8dcc0))
+            roof = rng.choice((0x9a4e38, 0x8a3f30, 0x5a544e, 0x6d4638))
+            if k in (2, 7):     # long barn under a broad roof
+                kit.place(kit.house(0x8a6a4c, roof, 0.16, 40, 14, False, seed=k), hx, z, depth)
+            else:
+                kit.place(kit.gable_house(wall, roof, 0.16, rng.randrange(17, 25, 2), rng.randrange(20, 33, 4),
+                                          seed=i * 10 + k, timber=rng.random() < 0.6, steep=1.0), hx, z, depth)
         for k in range(5):
-            hx = x + k * 30 + rng.uniform(-8, 8) - 60
-            kit.place(kit.house(rng.choice((0xe2d6c0, 0xc9a48a, 0xdcd8cc)), rng.choice((0x9a4e38, 0x5a544e)), 0.18,
-                                rng.randrange(20, 34, 4), rng.randrange(14, 22, 4), True, seed=k), hx, back(hx, 3.4) - 6, 3.2)
+            px = x + rng.uniform(-130, 130)
+            kit.place(kit.shape("cypress", k % 3, 0x3b5538, 0.2), px, back(px, 3.8) - 4, 3.8, rng.uniform(44, 68) * U)
         if i % 2 == 1:
-            kit.box(0xded6c6, 0.18, x + 20, back(x + 20, 3.6) - 6, 14, 52, 3.4)
-            kit.place(kit.house(0xded6c6, 0x4e5a60, 0.18, 15, 2, False), x + 20, back(x + 20, 3.6) + 46, 3.4, 1.0)
-            kit.place(kit.conifer(0, 0x4e5a60, 0.18), x + 20, back(x + 20, 3.6) + 54, 3.4, 24 * U, sx=15 * U)
+            cx = x + 34
+            base = back(cx, 3.3) - 8
+            kit.box(0xded6c6, 0.16, cx, base, 16, 58, 3.3)
+            for zz in (40, 50):
+                kit.box(0x3c4650, 0.16, cx, base + zz, 4, 6, 3.3, d=0.45)
+            a2, h0, h1 = 10 * U, 0.0, 34 * U
+            v = [(-a2, -0.5, h0), (a2, -0.5, h0), (a2, 0.5, h0), (-a2, 0.5, h0), (0, 0, h1)]
+            f = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]
+            kit.place(kit.mesh("spire", v, f, [kit.material(0x4e5a60, 0.16)]), cx, base + 58, 3.3)
+            kit.place(kit.house(0xded6c6, 0x8a3f30, 0.16, 38, 24, True, seed=40), cx + 26, base, 3.35)
     sea("flood", W, 76, 2.0, 0x4a5c56, 0x93a6a6, 0xd7e2e2, haze, 2.0, rough=0.45, haze_far=0.15)
     woods(kit, W, lambda x, d: 24 + fbm(x * 0.01, 3, 0, 3) * 26, int(W * 0.03), rng, (0x35503e, 0x4a6040), 0.12, (20, 34), (0.5, 1.6), "mixed")
 

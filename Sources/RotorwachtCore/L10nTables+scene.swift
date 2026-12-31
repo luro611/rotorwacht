@@ -106,7 +106,7 @@ extension L10nTables {
         "Pfeil hoch startet. Feuer an Deck: Tank tief über dem Meer füllen, Leertaste löscht. Schiff und Floß schwanken, sanft aufsetzen.": "Press Up to take off. Fire on deck: fill the tank low over the sea, Space puts it out. Ship and raft sway, so land gently.",
         "Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht.": "Press Up to take off. Heat burns fuel: refuel at the outposts. Sandstorms cut your visibility.",
         "Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du.": "Press Up to take off. Lava bombs fly along dashed paths. Water (Space) makes lava set. Refuel at the outpost.",
-        "Pfeil hoch startet. Rote Warnzeichen zeigen fallende Brocken: Gesperrte Plätze sind kurz tabu. Auf der Abbruchkante hilft nur die Seilwinde.": "Press Up to take off. Red warning marks show falling rocks: blocked pads are off limits for a moment. On the quarry edge only the winch helps.",
+        "Pfeil hoch startet. Rote Warnzeichen zeigen fallende Brocken: Gesperrte Plätze sind kurz tabu. Auf der Abbruchkante hilft nur die Seilwinde.": "Press Up to take off. Red warning marks show falling rocks: blocked pads are off limits for a moment. At the quarry edge only the winch helps.",
         "Pfeil hoch startet. Tief über dem See füllt sich der Tank, die Leertaste wirft Löschwasser ab.": "Press Up to take off. The tank fills when you fly low over the lake; Space drops water.",
         "Punkte": "Score",
         "Punkte · Kombo ×%d": "Score · combo ×%d",

@@ -2,6 +2,11 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## Unreleased
+
+- **Hintergrund Hochwasser (Pilot):** Die Dörfer in der Hügelschicht bestehen aus Giebelhäusern mit Fachwerk und Fensterläden, Scheunen, Pappeln und einer Kirche mit Spitzturm statt gleicher Kästen. Bilder: `docs/bilder/1.7/`.
+- **Englische Texte:** korrigiert (einheitlich „Quarry Edge“, „flight model“, „lava bombs“, „Blizzard“, „Wildfire“).
+
 ## [1.6.0] – 2026-12-22 – Steinschlag, Fachwerk, Hintergründe
 
 - **Altstadt, Steinschlag (Spielfehler):** Trümmer zielten fest auf die Landeflächen, kündigten sich nur mit einer allgemeinen Meldung an, sperrten 22 s und fielen nach dem Räumen sofort wieder auf denselben Platz; wer gerade landete oder einstieg, wurde erneut verschüttet. Jetzt: **Warnringe** mit Sekundenzähler und Staubrieseln an jeder Einschlagstelle, Warnton und Funkspruch („Nachbeben! Trümmer in 6 Sekunden“), 6 s Vorwarnung (vorher 3), Sperre 12 s (vorher 20–22) und eine **Schonzeit** (`grace`, 35 s): Auf einen gesperrten, gerade geräumten, benutzten oder angeflogenen Platz wird kein Stein gezielt, er fällt daneben. Neues optionales Feld `grace` an `volleys` (ohne Feld bleibt alles wie bisher, z. B. Steinbruch). Tests in `HazardTests` (`VolleyTests`).

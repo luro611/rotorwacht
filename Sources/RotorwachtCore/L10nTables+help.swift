@@ -6,12 +6,12 @@ extension L10nTables {
         "Ziel": "Goal",
         "Vulkan: Asche, Lavabrocken und ein Tunnel mit Shuttern.": "Volcano: ash, lava bombs and a tunnel with shutters.",
         "Bohrinsel im Sturm: Feuer an Deck, Tank tief über dem Meer füllen.": "Oil rig in the storm: fire on deck, fill the tank low over the sea.",
-        "Schneesturm am Pass: Vereisung und schlechte Sicht.": "Snowstorm at the pass: icing and poor visibility.",
+        "Schneesturm am Pass: Vereisung und schlechte Sicht.": "Blizzard at the pass: icing and poor visibility.",
         "Steinbruch: Terrassen mit Plätzen, fallende Brocken, eine Sprenganlage.": "Quarry: terraces with pads, falling rocks, a blasting system.",
         "Einsätze im Bild": "Missions in pictures",
         "Hochwasser im Flusstal: Das Wasser steigt, hole die Gefährdetsten zuerst.": "Flood in the river valley: the water rises, rescue the most endangered first.",
         "Wüste: Sandsturm und ein Funkmast, der instand gesetzt werden will.": "Desert: sandstorm and a radio mast that needs repairing.",
-        "Waldbrand: Löschwasser tief über dem See laden und die Flammen eindämmen.": "Forest fire: take on water low over the lake and contain the flames.",
+        "Waldbrand: Löschwasser tief über dem See laden und die Flammen eindämmen.": "Wildfire: take on water low over the lake and contain the flames.",
         "Küste: Fischerdorf mit Booten, Wind und Seegang.": "Coast: fishing village with boats, wind and swell.",
         "Altstadt: enge Gassen, Dächer mit Schornsteinen, Gauben und Giebeln.": "Old town: narrow lanes, roofs with chimneys, dormers and gables.",
         "Staudamm: Vorsprünge mit Seilwinde hoch über dem Wasser.": "Dam: ledges with a winch high above the water.",
@@ -47,11 +47,11 @@ extension L10nTables {
         "Rettungspunkte sind Inseln, Dächer, Plätze und Vorsprünge. Setze langsam, gerade und mit wenig seitlichem Tempo auf. Harte Landungen schaden, sehr harte zerstören den Hubschrauber.":
             "Rescue points are islands, rooftops, plazas and ledges. Touch down slowly, level and with little sideways speed. Hard landings cause damage; very hard ones destroy the helicopter.",
         "Vorsprünge mit Seilwinde (Gebirge, Bohrinsel, Staudamm, Steinbruch) landest du nicht an: Du schwebst darüber, das Seil zieht die Menschen hoch.":
-            "You do not land at ledges with a winch (mountains, oil rig, dam, quarry): you hover above, and the cable pulls the people up.",
+            "You can't land on winch ledges (mountains, oil rig, dam, quarry): you hover above, and the cable pulls the people up.",
         "Manche Punkte sind eine Weile gesperrt (Trümmer, Brocken). Warte, bis die Sperre weg ist.":
             "Some points are blocked for a while (debris, boulders). Wait until the block clears.",
         "Bei verfeinertem Flugverhalten werden sanfte Landungen bei der Arbeit mit 10 Punkten belohnt.":
-            "With refined flight behavior, gentle landings during rescue work earn 10 points.",
+            "With the refined flight model, gentle landings during rescue work earn 10 points.",
         "Treibstoff und Löschwasser": "Fuel and water",
         "Treibstoff verbrennt beim Fliegen. Im Lager und an Außenposten (Tankstellen) füllst du nach. Hitze und Vereisung machen den Motor durstiger oder träger.":
             "Fuel burns while flying. You refill at base and at outposts (fuel stops). Heat and icing make the engine thirstier or sluggish.",
@@ -73,7 +73,7 @@ extension L10nTables {
         "Wind und Böen schieben dich zur Seite; ein Windsack zeigt die Richtung. Nebel und Sandsturm nehmen die Sicht, nachts leuchtet dein Scheinwerfer.":
             "Wind and gusts push you sideways; a windsock shows the direction. Fog and sandstorms reduce visibility; at night your searchlight lights the way.",
         "Gewitter: Ein roter Strahl kündigt einen Blitz an, fliege zur Seite. Trümmer, Lavabrocken und Lawinen fallen auf gestrichelten oder rot markierten Bahnen.":
-            "Thunderstorms: a red beam announces a lightning strike, so fly aside. Debris, lava boulders and avalanches fall along dashed or red-marked paths.",
+            "Thunderstorms: a red beam announces a lightning strike, so fly aside. Debris, lava bombs and avalanches fall along dashed or red-marked paths.",
         "Hochwasser, Flutwellen und steigendes Wasser holen die Wartenden ein: Hole zuerst die Gefährdetsten. Feuer und Lava breiten sich aus.":
             "Floods, surges and rising water catch up with those waiting: rescue the most endangered first. Fire and lava spread.",
         "Brücken überfliegst du oder unterfliegst sie für Bonuspunkte. Tunnel haben Shutter: Gelb warnt, Rot ist zu, im Tor steckenzubleiben kostet den Hubschrauber.":
@@ -91,7 +91,7 @@ extension L10nTables {
         "Ton: Musik, Effekte und Funk an oder aus, mit Lautstärken. Funk sind kurze Textmeldungen mit Rauschen. Der Funk ist in beiden Sprachen englisch, wie in der Luftfahrt üblich; in der deutschen Fassung steht die deutsche Übersetzung klein darunter (abschaltbar mit „Funk übersetzen“).":
             "Sound: music, effects and radio on or off, with volumes. The radio consists of short text messages with static. As is usual in aviation, the radio is in English in both languages; in the German version the German translation appears in small type below it (switch off with “Translate radio”).",
         "Flugverhalten: „Klassisch“ ist das Verhalten von 1.0, „Verfeinert“ (Standard) hat weicheren Schub, spürbare Böen und gewertete Landungen; dazu „Kamera schaut voraus“. Gilt ab dem nächsten Einsatz.":
-            "Flight behavior: “Classic” is the behavior of 1.0; “Refined” (default) has softer thrust, noticeable gusts and scored landings; plus “Camera looks ahead”. Takes effect from the next mission.",
+            "Flight model: “Classic” is how 1.0 flew; “Refined” (default) has softer thrust, noticeable gusts and scored landings; plus “Camera looks ahead”. Takes effect from the next mission.",
         "Effekte hoch oder niedrig (niedrig spart Leistung). Durchläufe wechselnd oder wie geschrieben.":
             "Effects high or low (low saves performance). Runs varying or as written.",
         "Sprache: System, Deutsch oder English. Die Wahl gilt sofort, die Einsätze werden neu geladen; Bestenlisten und Spielstände bleiben erhalten.":

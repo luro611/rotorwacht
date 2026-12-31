@@ -1,12 +1,12 @@
 {
   "title": "Rockfall at the Quarry",
   "tagline": "Rockfall",
-  "summary": "Rockfall at the quarry. Terraces with landing spots, falling boulders block them, a break edge needs the winch.",
-  "briefing": "A slope in the quarry has given way and keeps sending new boulders onto the terraces: red warning marks show where they fall, and blocked spots are off limits for a while. At the break edge only the winch helps, and a crane swings over the quarry floor. First shut down the blasting system at the base camp, then more emergency calls come in from the canteen and the pump house.",
+  "summary": "Rockfall at the quarry. Terraces with landing spots, falling boulders block them, the quarry edge needs the winch.",
+  "briefing": "A slope in the quarry has given way and keeps sending new boulders onto the terraces: red warning marks show where they fall, and blocked spots are off limits for a while. At the quarry edge only the winch helps, and a crane swings over the quarry floor. First shut down the blasting system at the base camp, then more emergency calls come in from the canteen and the pump house.",
   "rescuePoints": {
     "brecher": "Crusher Plant",
     "rampe": "Loading Ramp",
-    "kante": "Break Edge",
+    "kante": "Quarry Edge",
     "sohle": "Quarry Floor",
     "kantine": "Canteen",
     "pumpwerk": "Pump House"
