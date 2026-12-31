@@ -4,7 +4,7 @@ Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
 ## Unreleased
 
-- **Hintergrund Hochwasser (Pilot):** Die Dörfer in der Hügelschicht bestehen aus Giebelhäusern mit Fachwerk und Fensterläden, Scheunen, Pappeln und einer Kirche mit Spitzturm statt gleicher Kästen. Bilder: `docs/bilder/1.7/`.
+- **Hintergründe mit eigener Geometrie:** Elf Hügelschichten haben jetzt Bauwerke passend zum Einsatz (Dörfer und Kapellen, Blockhütten und Feuerwachtürme, Stege, Seilbahn, Staumauer, Observatorium, Lehmbauten, Brecherwerk, Viadukt, ferne Bohrplattformen). Die Schicht liegt im Spiel 110 Einheiten höher, vorher waren ihre Bauwerke fast ganz verdeckt. Bilder: `docs/bilder/1.7/`.
 - **Englische Texte:** korrigiert (einheitlich „Quarry Edge“, „flight model“, „lava bombs“, „Blizzard“, „Wildfire“).
 
 ## [1.6.0] – 2026-12-22 – Steinschlag, Fachwerk, Hintergründe

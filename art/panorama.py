@@ -917,6 +917,34 @@ def far_wueste(W, kit):
                  paint_material("d%d" % (i + 1), haze=haze), 3 + i, gully=2.4, step=3.0)
 
 
+def pyramid(kit, colour, mist, x, z, w, h, depth):
+    """a pointed roof or spire standing on z"""
+    a = w * U / 2
+    v = [(-a, -0.5, 0), (a, -0.5, 0), (a, 0.5, 0), (-a, 0.5, 0), (0, 0, h * U)]
+    f = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]
+    kit.place(kit.mesh("pyramid", v, f, [kit.material(colour, mist)]), x, z, depth)
+
+
+def chapel(kit, x, z, mist, depth, wall=0xded6c6, roof=0x4e5a60):
+    kit.box(wall, mist, x, z, 13, 42, depth)
+    kit.box(0x3c4650, mist, x, z + 28, 3.5, 7, depth, d=0.45)
+    pyramid(kit, roof, mist, x, z + 42, 16, 24, depth)
+    kit.place(kit.house(wall, roof, mist, 30, 18, True, seed=40), x + 20, z, depth + 0.05)
+
+
+def lattice(kit, x, z, mist, depth, h, w, colour=0x3a4048):
+    """a braced steel mast or pylon"""
+    n = max(3, int(h / 18))
+    for side in (-1, 1):
+        kit.line(colour, mist, [(x + side * w / 2, z), (x + side * w / 6, z + h)], 0.8, depth)
+    for k in range(n):
+        t0, t1 = k / n, (k + 1) / n
+        w0, w1 = w / 2 * (1 - t0 * 2 / 3), w / 2 * (1 - t1 * 2 / 3)
+        side = 1 if k % 2 else -1
+        kit.line(colour, mist, [(x - side * w0, z + h * t0), (x + side * w1, z + h * t1)], 0.5, depth)
+        kit.line(colour, mist, [(x - w1, z + h * t1), (x + w1, z + h * t1)], 0.5, depth)
+
+
 def hill_hochwasser(W, kit):
     haze = SKYHAZE["hochwasser"]
     rng = hexrand(4)
@@ -975,6 +1003,16 @@ def hill_waldbrand(W, kit):
             x = rng.uniform(a, b)
             glow_spot("flame%d-%d" % (i, k), x, front(x, 0.4) + 3, 7, rng.uniform(10, 22), 0xffb040, 1.0, -0.4)
         plume("hsmoke%d" % i, (a + b) / 2, front((a + b) / 2, 1.0), 270, 90, 150, 0xa89c92, 0x3c3431, 0.85, 2.4, 6.0 + i, haze, glow=0xff8a2a)
+    for i, fx in enumerate((0.1, 0.45, 0.82)):     # log cabins and a lookout tower above the fire
+        x = W * fx
+        for k in range(3):
+            cx = x + k * 34 - 30
+            kit.place(kit.gable_house(0x6a4a34, 0x3c2a22, 0.18, 24, 15, seed=k + i, timber=False, steep=0.8),
+                      cx, front(cx, 1.6) - 3, 1.5)
+        tx = x + 110
+        base = back(tx, 4.0) - 6
+        lattice(kit, tx, base, 0.2, 3.8, 66, 20, 0x4a382a)
+        kit.place(kit.house(0x7a5a3c, 0x3c2a22, 0.2, 22, 11, True, seed=i), tx, base + 66, 3.8)
 
 
 def hill_kueste(W, kit):
@@ -1000,6 +1038,15 @@ def hill_kueste(W, kit):
     for fx in (0.19, 0.44, 0.66, 0.86):            # fishing boats at anchor, riding lights on
         boat(kit, W * fx, 38 + rng.uniform(-4, 6), 0.12, 0.8, hull=0x1a2736, cabin=0x3a4d66, s=0.8)
         glow_spot("ride%d" % int(fx * 100), W * fx - 5, 62, 9, 8, 0xffd08a, 0.8, 0.5)
+    for fx in (0.26, 0.71):                         # piers on posts with lamps
+        x0 = W * fx
+        kit.box(0x141c26, 0.1, x0, 46, 130, 5, 0.4)
+        for k in range(8):
+            kit.box(0x141c26, 0.1, x0 - 60 + k * 17, 20, 3, 28, 0.45)
+        for k in (0, 4, 7):
+            lx = x0 - 60 + k * 17
+            kit.box(0x141c26, 0.1, lx, 51, 1.6, 20, 0.4)
+            glow_spot("pier%d-%d" % (int(fx * 100), k), lx, 72, 7, 7, 0xffc878, 0.85, 0.2)
 
 
 def hill_altstadt(W, kit):
@@ -1062,6 +1109,17 @@ def hill_vulkan(W, kit):
         x = W * fx
         glow_spot("vg%d" % i, x, 36, 150, 56, 0xff5a10, 0.55, 1.0)
         plume("vs%d" % i, x, 60, 190, 55, 100, 0x8a7064, 0x2a2121, 0.7, 1.5, 3.0 + i, haze, glow=0xff7a2a)
+    for i, fx in enumerate((0.38, 0.7)):           # abandoned stone houses and an observatory on the coast
+        x = W * fx
+        for k in range(5):
+            kit.place(kit.gable_house(rng.choice((0x6a5a54, 0x5a4c48)), 0x2e2422, 0.08, 22, rng.randrange(14, 24, 4),
+                                      seed=i * 7 + k, timber=False, shutter=0x2a2a30, steep=0.7), x + k * 27 - 54, 34 + (k % 2) * 5, 0.5)
+        ox = x + 130
+        base = ridge_(ox) * 0.72
+        kit.box(0x9a8e86, 0.14, ox, base - 20, 32, 40, 1.8)
+        for k, w in enumerate((28, 22, 14)):
+            kit.box(0xb4aaa2, 0.14, ox, base + 20 + k * 5, w, 5, 1.8)
+        lattice(kit, ox + 34, base, 0.14, 1.8, 46, 12, 0x8a7e76)
 
 
 def hill_gebirge(W, kit, snow_trees=0xe8eff6, name="gebirge", chalets=True):
@@ -1076,7 +1134,15 @@ def hill_gebirge(W, kit, snow_trees=0xe8eff6, name="gebirge", chalets=True):
             for k in range(3):
                 x = W * fx + k * 40 - 40
                 z = front(x, 1.0) - 6
-                kit.place(kit.house(0x6a4a36, 0xeef3f8, 0.1, 30, 18, True, lit_share=0.5, seed=k), x, z, 0.15)
+                kit.place(kit.gable_house(0x6a4a36, 0xeef3f8, 0.1, 28, 20, seed=k + i, timber=k % 2 == 0,
+                                          shutter=0x8a3b2e, steep=0.75), x, z, 0.15)
+        for fx in (0.34, 0.68):
+            chapel(kit, W * fx, back(W * fx, 3.6) - 8, 0.24, 3.4)
+        px = [W * f for f in (0.08, 0.27, 0.46, 0.65, 0.84)]          # cable lift up the valley
+        tops = [(x, back(x, 5.0) + 40) for x in px]
+        for x, top in tops:
+            lattice(kit, x, top - 52, 0.3, 4.8, 52, 12)
+        kit.line(0x2b3440, 0.3, tops, 0.45, 4.8)
 
 
 def hill_pass(W, kit):
@@ -1086,6 +1152,13 @@ def hill_pass(W, kit):
     for x in range(40, int(W), 120):           # snow poles along the old road
         kit.box(0x2b2f36, 0.2, x, 40 + rng.uniform(-4, 4), 2.4, 34, -0.5)
         kit.box(0xe0552e, 0.15, x, 66, 3.2, 8, -0.6)
+    for i, fx in enumerate((0.22, 0.6, 0.9)):      # mountain inns and a chapel by the road
+        x = W * fx
+        for k in range(3):
+            kit.place(kit.gable_house(rng.choice((0x7a5640, 0xd9d2c4)), 0xeef3f8, 0.14, rng.randrange(24, 33, 4), 22,
+                                      seed=i * 5 + k, shutter=0x8a3b2e, steep=0.7), x + k * 34 - 34, 66, 0.2)
+        if i == 1:
+            chapel(kit, x + 80, 66, 0.14, 0.25, roof=0xdbe5ef)
 
 
 def boat(kit, x, z, mist, depth, hull=0x2a343c, cabin=0xc9452b, s=1.0):
@@ -1105,6 +1178,14 @@ def hill_bohrinsel(W, kit):
     boat(kit, W * 0.2, 50, 0.22, 1.2)
     boat(kit, W * 0.55, 44, 0.2, 1.1, s=0.8)
     boat(kit, W * 0.86, 56, 0.24, 1.3, hull=0x3a3030, cabin=0xe8e4dc, s=1.1)
+    for i, fx in enumerate((0.42, 0.95)):           # other platforms on the horizon
+        x = W * fx
+        for side in (-34, 34):
+            lattice(kit, x + side, 60, 0.45, 3.0, 66, 20, 0x2c3a44)
+        kit.box(0x38464f, 0.45, x, 124, 110, 14, 3.0)
+        kit.box(0x46545c, 0.45, x - 24, 138, 34, 22, 3.0)
+        lattice(kit, x + 26, 138, 0.45, 3.0, 78, 18, 0x2c3a44)
+        glow_spot("rig%d" % i, x - 24, 150, 12, 9, 0xffc070, 0.8, 2.6)
 
 
 def hill_staudamm(W, kit):
@@ -1120,6 +1201,19 @@ def hill_staudamm(W, kit):
     woods(kit, W, lambda x, d: min(walls(x) * 0.42, 46 + fbm(x * 0.006, 1, 0, 3) * 30), int(W * 0.13), rng,
           (0x2e3c2a, 0x44502f, 0x56582f), 0.12, (18, 36), (0.4, 3.0), "mixed")
     sea("river", W, 34, 0.2, 0x3a352c, 0x8a7a60, 0xe8dcc4, haze, 41.0, rough=0.8, haze_far=0.0)
+    for fx in (0.34, 0.76):                         # concrete dam between the walls, road on top, open spillways
+        x0 = W * fx
+        kit.box(0x8f8a82, 0.22, x0, 20, 300, 62, 1.6)
+        kit.box(0x6e6a64, 0.22, x0, 82, 308, 5, 1.5)
+        for k in range(15):
+            kit.box(0x7a756e, 0.22, x0 - 140 + k * 20, 87, 2, 6, 1.45)
+        for k in (-2, -1, 0, 1, 2):
+            px = x0 + k * 30
+            kit.box(0x4a4642, 0.22, px, 62, 14, 14, 1.4)
+            kit.box(0xd8dcda, 0.3, px, 20, 8, 44, 1.35)
+        kit.box(0x807a72, 0.2, x0 + 96, 20, 24, 88, 1.3)
+    for fx in (0.12, 0.55, 0.93):
+        lattice(kit, W * fx, min(walls(W * fx), 170) - 14, 0.24, 2.6, 60, 22)
 
 
 def far_tunnel(W, kit):
@@ -1140,6 +1234,13 @@ def hill_tunnel(W, kit):
             hx = x + k * 34 + rng.uniform(-8, 8)
             kit.place(kit.gable_house(rng.choice((0xe2d6c0, 0xc9a48a, 0xdcd8cc)), rng.choice((0x9a4e38, 0x5a544e)), 0.2,
                                       rng.randrange(20, 30, 4), rng.randrange(14, 22, 4), seed=k, timber=k % 2 == 0), hx, back(hx, 3.4) - 4, 3.2)
+        chapel(kit, x + 150, back(x + 150, 3.6) - 8, 0.22, 3.4)
+    for fx in (0.27, 0.74):              # stone railway viaduct across the side valley
+        x0 = W * fx
+        kit.box(0x9a948a, 0.24, x0, 112, 250, 9, 2.4)
+        for k in range(8):
+            kit.box(0x8c867c, 0.24, x0 - 119 + k * 34, 20, 9, 94, 2.4)
+            kit.line(0x9a948a, 0.24, [(x0 - 119 + k * 34, 92), (x0 - 102 + k * 34, 111), (x0 - 85 + k * 34, 92)], 3.0, 2.4) if k < 7 else None
     woods(kit, W, lambda x, d: 30 + fbm(x * 0.01, 3, 0, 3) * 26, int(W * 0.03), rng, (0x35503e, 0x4a6040), 0.14, (20, 34), (0.5, 1.6), "mixed")
 
 
@@ -1159,6 +1260,19 @@ def hill_steinbruch(W, kit):
 
     mountain(W, 9, 6, terraces, painter(rock=0x8a6c58, rock2=0xc7a37f, strata=0.8, haze=0.1, low=0.25),
              paint_material("hq", haze=haze), 15, gully=6.0, step=2.6)
+    for i, fx in enumerate((0.16, 0.5, 0.84)):     # crusher plant: silos, conveyor belts, gravel heaps
+        x = W * fx
+        for k in range(3):
+            kit.box(0xb9b2a4, 0.12, x + k * 22, 46, 18, 62, 0.8)
+            pyramid(kit, 0x6e6a62, 0.12, x + k * 22, 108, 22, 14, 0.8)
+        kit.box(0xc8873a, 0.12, x - 92, 46, 34, 40, 0.7)
+        kit.place(kit.house(0x8a8478, 0x50483f, 0.12, 36, 6, False), x - 92, 86, 0.7)
+        kit.line(0x3c3832, 0.1, [(x - 160, 48), (x - 92, 92)], 2.6, 0.5)
+        kit.line(0x3c3832, 0.1, [(x - 82, 80), (x, 118)], 2.6, 0.55)
+        for t in (0.3, 0.7):
+            kit.box(0x3c3832, 0.1, x - 160 + 68 * t, 40, 2.4, 8 + 44 * t, 0.6)
+        for hx, w, h in ((x - 200, 60, 30), (x + 96, 80, 38), (x + 150, 46, 22)):
+            pyramid(kit, 0xa8977c, 0.14, hx, 44, w, h, 0.9)
 
 
 def hill_wueste(W, kit):
@@ -1180,6 +1294,22 @@ def hill_wueste(W, kit):
         for k in range(14):
             x = W * fx + rng.uniform(-90, 90)
             kit.place(kit.broadleaf(rng.randrange(4), 0x6a6a38, 0.1), x, 28 + rng.uniform(-6, 8), 0.8, rng.uniform(12, 22) * U)
+    ridge = dunes(9.1, 58, 62, 700)
+    for i, fx in enumerate((0.3, 0.68, 0.95)):     # mud-brick village with towers and a radio mast
+        x = W * fx
+        for k in range(7):
+            w, h = rng.randrange(20, 34, 4), rng.randrange(20, 40, 6)
+            hx = x + k * 23 - 70
+            z = 30 + (k % 3) * 5
+            wall = rng.choice((0xd9a86a, 0xc8925a, 0xe4bc80))
+            kit.box(wall, 0.12, hx, z, w, h, 0.6 + (k % 2) * 0.3)
+            for c in range(int(w / 7)):
+                kit.box(wall, 0.12, hx - w / 2 + 4 + c * 7, z + h, 3.5, 4, 0.6 + (k % 2) * 0.3)
+            kit.box(0x4a2e1c, 0.12, hx, z + h - 11, 4, 6, 0.4, d=0.35)
+        kit.box(0xc8925a, 0.12, x + 100, 30, 16, 72, 0.7)
+        pyramid(kit, 0x8a5a34, 0.12, x + 100, 102, 20, 14, 0.7)
+        if i == 1:
+            lattice(kit, x - 120, ridge(x - 120) * 0.6, 0.18, 2.0, 110, 22, 0x6a4a34)
 
 
 NEAR_H = 300

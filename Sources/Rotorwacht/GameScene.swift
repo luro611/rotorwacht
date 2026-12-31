@@ -273,7 +273,7 @@ final class GameScene: SKScene {
         layer.zPosition = z
         let s = SKSpriteNode(texture: tex, size: CGSize(width: total.rounded(.down), height: height))
         s.anchorPoint = .zero
-        s.position = CGPoint(x: -640, y: f * 360 - 420 + (name == "near" ? 140 : 0))
+        s.position = CGPoint(x: -640, y: f * 360 - 420 + (name == "near" ? 140 : name == "hill" ? 110 : 0))
         layer.addChild(s)
         addChild(layer)
         parallaxLayers.append((layer, f))
