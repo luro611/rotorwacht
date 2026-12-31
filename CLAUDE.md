@@ -4,8 +4,7 @@ Eigenes Hubschrauber-Rettungsspiel für den Mac, nur zum eigenen Gebrauch. Inspi
 
 ## Stand
 
-- **Vorbereitet:** 1.7.0 (31.12.2026, Hintergründe mit Bauwerken) liegt auf `main`, Notizen in `dist/notizen-1.7.0.html`; Lutz startet `scripts/veroeffentlichen.sh`.
-- **Phase:** Version 1.6.0 (22.12.2026) ist veröffentlicht (lurohome.de, Appcast, GitHub-Release `v1.6.0`; Lutz hat das Update eingespielt, läuft): Steinschlag mit Warnringen und Schonzeit, Fachwerkhäuser im Altstadt-Vordergrund, Hintergründe mit mehr Raumtiefe.
+- **Phase:** Version 1.7.0 (31.12.2026, Hintergründe mit Bauwerken) ist veröffentlicht; davor 1.6.0 (22.12.2026) (lurohome.de, Appcast, GitHub-Release `v1.6.0`; Lutz hat das Update eingespielt, läuft): Steinschlag mit Warnringen und Schonzeit, Fachwerkhäuser im Altstadt-Vordergrund, Hintergründe mit mehr Raumtiefe.
 - **Offen:** Hintergründe fotorealistischer bräuchte eigene Geometrie je Einsatz; Spielgefühl (Gamepad, Wellenzeit, Mast, Rangschwellen 210/230, Nacht/Regen), Musik 1.2b, englische Texte lesen; Zertifikatssicherung `~/Rotorwacht-Signatur-Sicherung` in KeePass und außerhalb des Macs ablegen, dann Ordner löschen.
 - **Veröffentlichen:** Claude baut, merged und bereitet Notizen `dist/notizen-<Version>.html` vor, ohne auf Zuruf zu warten; Lutz startet dann nur `scripts/veroeffentlichen.sh` im eigenen Terminal (Signieren, Upload, Webseite, Tag, Push, Release in einem Zug).
 - **Frühere Stände** (Einzelheiten im `CHANGELOG.md`): 1.5.0 Hintergrund-Ebenen und Einsatz 12, 1.4.0 Deutsch/Englisch, 1.3.0 Selbstaktualisierung, 1.2.0 Steinbruch, 1.1.0 Finesse (`docs/planung/11 Finesse 1.1.md`).
