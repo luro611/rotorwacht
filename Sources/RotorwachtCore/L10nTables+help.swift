@@ -22,8 +22,8 @@ extension L10nTables {
         "Freizeitpark: Nachtrettung im Gewitter, Dächer rund ums Riesenrad.": "Amusement park: night rescue in a thunderstorm, roofs around the Ferris wheel.",
         "Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht.":
             "You fly a rescue helicopter sideways through the landscape. People wait on islands, rooftops, ledges and plazas. Pick them up and bring them to the base camp at the right end of the map before time runs out or the danger reaches them.",
-        "Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Zwölf Einsätze von der Flut im Flusstal bis zum Basistunnel.":
-            "The first mission is open; each further one unlocks when the previous one is completed. Twelve missions, from the flood in the river valley to the base tunnel.",
+        "Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Fünfzehn Einsätze von der Flut im Flusstal bis zum Freizeitpark.":
+            "The first mission is open; each further one unlocks when the previous one is completed. Fifteen missions, from the flood in the river valley to the amusement park.",
         "Steuerung": "Controls",
         "Pfeiltasten: fliegen. Pfeil hoch startet, hebt und gibt Schub, Pfeil runter sinkt, links und rechts neigen den Hubschrauber und fahren.":
             "Arrow keys: fly. Up arrow takes off, lifts and gives thrust, down arrow descends, left and right tilt the helicopter and move it sideways.",

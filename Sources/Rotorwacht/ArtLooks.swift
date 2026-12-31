@@ -119,6 +119,10 @@ struct Look {
             l.stars = true
             l.far = [0x2e3d52, 0x25344a]; l.mist = 0x3a4d66
             l.hill = [(0, 0x1f2d3b, 1), (0.6, 0x2c3c4d, 1), (1, 0x3a4c5e, 1)]
+        case "storm" where m.look == "coast":
+            l.sky = [(0, 0x333d4a, 1), (0.45, 0x4d5968, 1), (0.8, 0x6f7b89, 1), (1, 0x8792a0, 1)]
+            l.glow = (0.7, 0.32, 240, 0xcfd8e0, 0.2)
+            l.far = [0x4a5663, 0x3b4650]; l.mist = 0x616f7c
         default: break
         }
         switch m.id {

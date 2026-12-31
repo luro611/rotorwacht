@@ -11,7 +11,7 @@ struct HelpView: View {
                 header
                 section(tr("Ziel"), [
                     tr("Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht."),
-                    tr("Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Zwölf Einsätze von der Flut im Flusstal bis zum Basistunnel.")])
+                    tr("Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Fünfzehn Einsätze von der Flut im Flusstal bis zum Freizeitpark.")])
                 gallery
                 section(tr("Steuerung"), [
                     tr("Pfeiltasten: fliegen. Pfeil hoch startet, hebt und gibt Schub, Pfeil runter sinkt, links und rechts neigen den Hubschrauber und fahren."),

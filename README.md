@@ -7,11 +7,11 @@
 
 Eigenes Hubschrauber-Rettungsspiel für den Mac (Swift, SpriteKit, SwiftUI): nach Naturkatastrophen Menschen von Dächern und Anhöhen holen und ins Lager bringen, bevor Wetter, Wasser oder Treibstoff dir einen Strich durch die Rechnung machen.
 
-**Status:** Version 1.5.0 (zwölf Einsätze, fünf Stufen, deutsch und englisch, Update-Knopf, neue Hintergründe in mehreren Ebenen mit eigenem Tunnel-Einsatz; Grundlage ist der erste fertige Stand 1.0.0). Nur zum eigenen Gebrauch, unnotarisiert.
+**Status:** Version 1.5.0 (fünfzehn Einsätze, fünf Stufen, deutsch und englisch, Update-Knopf, neue Hintergründe in mehreren Ebenen mit eigenem Tunnel-Einsatz; Grundlage ist der erste fertige Stand 1.0.0). Nur zum eigenen Gebrauch, unnotarisiert.
 
 **Lizenz:** MIT für den Code, CC BY 4.0 für eigene Grafik und Ton (siehe `LICENSE`, `LICENSE-ASSETS.md`)
 
-![Startmenü mit zwölf Einsätzen und fünf Stufen](docs/bilder/startmenue.png)
+![Startmenü mit fünfzehn Einsätzen und fünf Stufen](docs/bilder/startmenue.png)
 ![Hochwasser im Flusstal](docs/bilder/hochwasser.jpg)
 ![Waldbrand am Hang](docs/bilder/waldbrand.jpg)
 ![Küste mit Fischerdorf und Booten](docs/bilder/kueste.jpg)
@@ -56,7 +56,7 @@ Controller (Xbox, PlayStation, MFi; optional, per Bluetooth oder Kabel): linker 
 
 Landen: sanft aufsetzen (unter etwa 75 Einheiten Sinkgeschwindigkeit, wenig Seitenfahrt, gerade). Gelandet steigen Menschen von selbst ein; im Lager am rechten Rand steigen sie aus, und der Hubschrauber tankt und wird langsam repariert. Im Wasser landen kostet Haltbarkeit.
 
-Einsätze und Stufen: Auf dem Startbildschirm wählst du Anfänger, Leicht, Mittel, Schwer oder Profi und einen von zwölf Einsätzen. Mittel ist die Grundeinstellung, Anfänger verzeiht deutlich mehr, Profi hat nur einen Hubschrauber. Der erste ist offen, jeder weitere, sobald der vorige mit mindestens einem Stern geschafft ist. Sterne und Bestwerte bleiben gespeichert.
+Einsätze und Stufen: Auf dem Startbildschirm wählst du Anfänger, Leicht, Mittel, Schwer oder Profi und einen von fünfzehn Einsätzen. Mittel ist die Grundeinstellung, Anfänger verzeiht deutlich mehr, Profi hat nur einen Hubschrauber. Der erste ist offen, jeder weitere, sobald der vorige mit mindestens einem Stern geschafft ist. Sterne und Bestwerte bleiben gespeichert.
 
 Neue Gefahren: Blitze kündigen sich mit rotem Strahl und Kreis an, dann zur Seite fliegen. Nachbeben lassen Trümmer fallen und sperren Landeplätze für eine Weile. Lavabrocken fliegen auf gestrichelten Bahnen, der Lavastrom und Lawinen nehmen Rettungspunkte. Außenposten (Symbol in der Übersichtsleiste) betanken den Hubschrauber.
 

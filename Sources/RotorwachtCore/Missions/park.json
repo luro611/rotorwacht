@@ -181,8 +181,8 @@
       "kind": "cablecar",
       "x": 1650,
       "x1": 2150,
-      "height": 130,
-      "height1": 140,
+      "height": 170,
+      "height1": 180,
       "period": 24
     },
     {

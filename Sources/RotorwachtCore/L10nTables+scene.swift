@@ -99,6 +99,7 @@ extension L10nTables {
         "Pause": "Pause",
         "Pfeil hoch startet den Hubschrauber. Hole die Menschen von den Dächern.": "Press Up to take off. Pick up the people from the rooftops.",
         "Pfeil hoch startet. An Felsvorsprüngen nicht landen: schwebe ruhig darüber, Pfeil runter holt das Seil näher.": "Press Up to take off. Don't land on rock ledges: hover steadily above them; Down reels the cable in closer.",
+        "Pfeil hoch startet. Kräne schwenken, Schiffsdecks steigen und fallen: sanft aufsetzen. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite.": "Press Up to take off. Cranes swing and ship decks rise and fall: touch down gently. A red beam announces lightning: fly aside.",
         "Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite.": "Press Up to take off. Your searchlight points ahead. A red beam announces lightning: fly aside.",
         "Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten. Brücken kannst du überfliegen oder für Bonuspunkte unterfliegen.": "Press Up to take off. The dam has broken and a flood wave is rushing through the gorge. Rescue the lowest people first. Fly over bridges, or under them for bonus points.",
         "Pfeil hoch startet. Der Hubschrauber vereist im Flug: Im Lager oder am Außenposten taut er wieder auf. Die Sicht wird schlecht.": "Press Up to take off. The helicopter ices up in flight; it thaws at base or at an outpost. Visibility gets poor.",

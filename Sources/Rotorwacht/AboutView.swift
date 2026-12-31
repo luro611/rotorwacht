@@ -9,7 +9,7 @@ struct AboutView: View {
             (Text(verbatim: "Rotor").font(Theme.serif(40)).foregroundColor(Theme.ink)
              + Text(verbatim: "wacht").font(Theme.serifItalic(40)).foregroundColor(Theme.accent))
             Text(tr("Version %@", appVersion)).font(Theme.mono(11)).foregroundColor(Theme.muted)
-            Text(tr("Ein Rettungshubschrauber-Spiel für den Mac, geflogen von der Seite durch zwölf Katastrophen-Einsätze."))
+            Text(tr("Ein Rettungshubschrauber-Spiel für den Mac, geflogen von der Seite durch fünfzehn Katastrophen-Einsätze."))
                 .font(Theme.text(14)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
             Rectangle().fill(Theme.line).frame(height: 1)
             VStack(alignment: .leading, spacing: 14) {

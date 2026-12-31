@@ -5,8 +5,8 @@ extension L10nTables {
     static let about: [String: String] = [
         "Über Rotorwacht": "About Rotorwacht",
         "Rotorwacht Info": "About Rotorwacht",
-        "Ein Rettungshubschrauber-Spiel für den Mac, geflogen von der Seite durch zwölf Katastrophen-Einsätze.":
-            "A rescue helicopter game for the Mac, flown from the side through twelve disaster missions.",
+        "Ein Rettungshubschrauber-Spiel für den Mac, geflogen von der Seite durch fünfzehn Katastrophen-Einsätze.":
+            "A rescue helicopter game for the Mac, flown from the side through fifteen disaster missions.",
         "Von": "By",
         "Lutz Rothe (luro), entwickelt gemeinsam mit Claude von Anthropic.":
             "Lutz Rothe (luro), developed together with Claude by Anthropic.",

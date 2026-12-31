@@ -188,6 +188,7 @@ final class GameScene: SKScene {
         case "surge": return tr("Pfeil hoch startet. Der Damm ist gebrochen: Eine Flutwelle läuft durch die Schlucht. Hole zuerst die Tiefsten. Brücken kannst du überfliegen oder für Bonuspunkte unterfliegen.")
         case "blizzard": return tr("Pfeil hoch startet. Der Hubschrauber vereist im Flug: Im Lager oder am Außenposten taut er wieder auf. Die Sicht wird schlecht.")
         case "sandstorm": return tr("Pfeil hoch startet. Hitze kostet Treibstoff: Tanke an den Außenposten. Sandstürme nehmen die Sicht.")
+        case "storm" where !mission.isNight: return tr("Pfeil hoch startet. Kräne schwenken, Schiffsdecks steigen und fallen: sanft aufsetzen. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite.")
         case "storm": return tr("Pfeil hoch startet. Dein Scheinwerfer leuchtet nach vorn. Ein roter Strahl kündigt einen Blitz an: flieg zur Seite.")
         case "quake": return tr("Pfeil hoch startet. Die Gassen sind eng: flieg über die Häuser und lande senkrecht auf den Plätzen.")
         case "volcano": return tr("Pfeil hoch startet. Lavabrocken fliegen auf gestrichelten Bahnen. Wasser (Leertaste) lässt Lava erstarren. Am Außenposten tankst du.")
