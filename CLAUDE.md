@@ -4,6 +4,7 @@ Eigenes Hubschrauber-Rettungsspiel für den Mac, nur zum eigenen Gebrauch. Inspi
 
 ## Stand
 
+- **Vorbereitet:** 1.8.0 (31.12.2026, drei neue Einsätze Gletscher, Hafen, Freizeitpark; jetzt 15) liegt auf `main`, Notizen in `dist/notizen-1.8.0.html`; Lutz startet `scripts/veroeffentlichen.sh`.
 - **Phase:** Version 1.7.0 (31.12.2026, Hintergründe mit Bauwerken) ist veröffentlicht; davor 1.6.0 (22.12.2026) (lurohome.de, Appcast, GitHub-Release `v1.6.0`; Lutz hat das Update eingespielt, läuft): Steinschlag mit Warnringen und Schonzeit, Fachwerkhäuser im Altstadt-Vordergrund, Hintergründe mit mehr Raumtiefe.
 - **Offen:** Hintergründe fotorealistischer bräuchte eigene Geometrie je Einsatz; Spielgefühl (Gamepad, Wellenzeit, Mast, Rangschwellen 210/230, Nacht/Regen), Musik 1.2b, englische Texte lesen; Zertifikatssicherung `~/Rotorwacht-Signatur-Sicherung` in KeePass und außerhalb des Macs ablegen, dann Ordner löschen.
 - **Veröffentlichen:** Claude baut, merged und bereitet Notizen `dist/notizen-<Version>.html` vor, ohne auf Zuruf zu warten; Lutz startet dann nur `scripts/veroeffentlichen.sh` im eigenen Terminal (Signieren, Upload, Webseite, Tag, Push, Release in einem Zug).

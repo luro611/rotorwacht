@@ -2,7 +2,7 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
-## Unreleased
+## [1.8.0] – 2026-12-31 – Drei neue Einsätze
 
 - **Drei neue Einsätze** (jetzt 15): „Im Gletscherbruch“ (Vereisung, Seilwinde in den Spalten, Eislawinen), „Sturm im Hafen“ (Kräne, schwankende Decks, Seegang, Blitze) und „Stromausfall im Park“ (Nacht, Gewitter, Riesenrad und Achterbahn im Hintergrund). Je eigene Musik, Hintergründe, Deutsch und Englisch. Klang und Spielgefühl nicht von Hand geprüft.
 - **Rang:** Die Schwelle zum Einsatzleiter steigt von 230 auf 280 Punkte. Wer mit 230 bis 279 Punkten Einsatzleiter war, ist nach dem Update wieder Rettungsmeister.
