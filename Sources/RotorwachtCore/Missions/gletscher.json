@@ -1,0 +1,298 @@
+{
+  "id": "gletscher",
+  "number": 13,
+  "hazard": "avalanche",
+  "look": "alpine",
+  "world": {
+    "width": 7800,
+    "ceiling": 1100
+  },
+  "terrain": [
+    [
+      0,
+      520
+    ],
+    [
+      300,
+      540
+    ],
+    [
+      650,
+      400
+    ],
+    [
+      800,
+      300
+    ],
+    [
+      1100,
+      300
+    ],
+    [
+      1300,
+      360
+    ],
+    [
+      1500,
+      320
+    ],
+    [
+      1750,
+      180
+    ],
+    [
+      1950,
+      180
+    ],
+    [
+      2200,
+      320
+    ],
+    [
+      2400,
+      380
+    ],
+    [
+      2600,
+      320
+    ],
+    [
+      2800,
+      260
+    ],
+    [
+      3150,
+      260
+    ],
+    [
+      3350,
+      330
+    ],
+    [
+      3550,
+      420
+    ],
+    [
+      3750,
+      320
+    ],
+    [
+      3900,
+      200
+    ],
+    [
+      4150,
+      200
+    ],
+    [
+      4350,
+      320
+    ],
+    [
+      4550,
+      360
+    ],
+    [
+      4800,
+      300
+    ],
+    [
+      5000,
+      250
+    ],
+    [
+      5400,
+      250
+    ],
+    [
+      5700,
+      200
+    ],
+    [
+      6200,
+      190
+    ],
+    [
+      7800,
+      190
+    ]
+  ],
+  "base": {
+    "x": 7000,
+    "width": 420
+  },
+  "rescuePoints": [
+    {
+      "id": "lager",
+      "name": "Forschungscamp",
+      "kind": "island",
+      "x": 950,
+      "width": 200,
+      "top": 300,
+      "people": 4
+    },
+    {
+      "id": "spalte1",
+      "name": "Blaue Spalte",
+      "kind": "ledge",
+      "x": 1850,
+      "width": 100,
+      "top": 180,
+      "people": 3,
+      "access": "winch",
+      "cable": 130
+    },
+    {
+      "id": "zunge",
+      "name": "Gletscherzunge",
+      "kind": "island",
+      "x": 2975,
+      "width": 200,
+      "top": 260,
+      "people": 4
+    },
+    {
+      "id": "spalte2",
+      "name": "Tiefe Spalte",
+      "kind": "ledge",
+      "x": 4025,
+      "width": 100,
+      "top": 200,
+      "people": 3,
+      "access": "winch",
+      "cable": 130
+    },
+    {
+      "id": "biwak",
+      "name": "Biwakschachtel",
+      "kind": "roof",
+      "x": 5200,
+      "width": 170,
+      "top": 292,
+      "people": 3
+    }
+  ],
+  "helicopters": 3,
+  "capacity": 12,
+  "timeLimit": 700,
+  "fuel": {
+    "capacity": 130,
+    "burnPerSecond": 0.5,
+    "refuelPerSecond": 12
+  },
+  "flood": {
+    "startLevel": -300,
+    "risePerSecond": 0,
+    "maxLevel": -300
+  },
+  "wind": {
+    "base": -25,
+    "gusts": [
+      {
+        "start": 40,
+        "duration": 10,
+        "strength": -85
+      },
+      {
+        "start": 110,
+        "duration": 10,
+        "strength": 95
+      },
+      {
+        "start": 190,
+        "duration": 10,
+        "strength": -90
+      },
+      {
+        "start": 280,
+        "duration": 10,
+        "strength": 95
+      },
+      {
+        "start": 380,
+        "duration": 10,
+        "strength": -90
+      }
+    ]
+  },
+  "atmosphere": {
+    "sky": "alpine",
+    "precipitation": "snow"
+  },
+  "icing": {
+    "rate": 0.004,
+    "thaw": 0.09,
+    "start": 60
+  },
+  "flows": [
+    {
+      "id": "eisbruch1",
+      "kind": "avalanche",
+      "start": 230,
+      "warn": 12,
+      "x0": 2150,
+      "x1": 2850,
+      "speed": 105,
+      "length": 220,
+      "damagePerSecond": 28,
+      "clearance": 80
+    },
+    {
+      "id": "eisbruch2",
+      "kind": "avalanche",
+      "start": 320,
+      "warn": 12,
+      "x0": 3150,
+      "x1": 3850,
+      "speed": 105,
+      "length": 220,
+      "damagePerSecond": 28,
+      "clearance": 80
+    },
+    {
+      "id": "eisbruch3",
+      "kind": "avalanche",
+      "start": 400,
+      "warn": 12,
+      "x0": 4350,
+      "x1": 5050,
+      "speed": 105,
+      "length": 220,
+      "damagePerSecond": 28,
+      "clearance": 80
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "materialbahn",
+      "kind": "powerline",
+      "x": 5700,
+      "x1": 6000,
+      "height": 110,
+      "height1": 110
+    }
+  ],
+  "weather": [
+    {
+      "kind": "fog",
+      "start": 90,
+      "duration": 70,
+      "warn": 10,
+      "density": 0.6,
+      "x0": 1500,
+      "x1": 4400,
+      "tint": "fog"
+    },
+    {
+      "kind": "gust",
+      "start": 230,
+      "duration": 10,
+      "warn": 8,
+      "strength": -130
+    }
+  ],
+  "title": "Im Gletscherbruch",
+  "tagline": "Eis, Spalten, Seilwinde",
+  "summary": "Ein Forschungscamp auf dem Eis, Menschen in den Spalten und Rotorblätter, die vereisen.",
+  "briefing": "Der Gletscher ist in Bewegung. Am Forschungscamp und an der Zunge kannst du landen, aus den Spalten holst du die Menschen mit der Seilwinde. Beim Fliegen setzt sich Eis an: Der Hubschrauber wird träge, im Lager taut er wieder ab. Von den Hängen brechen Eislawinen."
+}

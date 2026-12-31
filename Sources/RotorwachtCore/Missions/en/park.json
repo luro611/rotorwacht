@@ -1,0 +1,14 @@
+{
+  "title": "Blackout at the Park",
+  "tagline": "Night Rescue Among the Rides",
+  "summary": "A thunderstorm has knocked out the amusement park: guests are stuck on towers, roofs and at the Ferris wheel.",
+  "briefing": "The storm has cut the power to the amusement park. Guests wait on squares and roofs, on the lookout tower and on the station at the Ferris wheel. It is night, the park cableway is still swinging, and the next storm front is coming in.",
+  "rescuePoints": {
+    "karussell": "Carousel Square",
+    "geister": "Ghost Castle",
+    "turm": "Lookout Tower",
+    "achterbahn": "Coaster Station",
+    "allee": "Stall Avenue",
+    "riesenrad": "Ferris Wheel Station"
+  }
+}

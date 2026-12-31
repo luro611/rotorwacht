@@ -17,6 +17,9 @@ extension L10nTables {
         "Staudamm: Vorsprünge mit Seilwinde hoch über dem Wasser.": "Dam: ledges with a winch high above the water.",
         "Gebirge: Lawinen und Böen; an der Seilwinde ruhig halten.": "Mountains: avalanches and gusts; hold steady at the winch.",
         "Basistunnel: ein langer Flug durch das Bergmassiv, mit Shuttern und Engstellen.": "Base tunnel: a long flight through the massif, with shutters and narrow places.",
+        "Gletscherbruch: Vereisung, Spalten für die Seilwinde und Eislawinen.": "Icefall: icing, crevasses for the winch and ice avalanches.",
+        "Hafen: Kräne, schwankende Decks, Seegang und Blitze.": "Harbour: cranes, swaying decks, swell and lightning.",
+        "Freizeitpark: Nachtrettung im Gewitter, Dächer rund ums Riesenrad.": "Amusement park: night rescue in a thunderstorm, roofs around the Ferris wheel.",
         "Du fliegst einen Rettungshubschrauber seitlich durch die Landschaft. Menschen warten auf Inseln, Dächern, Vorsprüngen und Plätzen. Du holst sie ab und bringst sie ins Lager am rechten Ende der Karte, bevor die Zeit abläuft oder die Gefahr sie erreicht.":
             "You fly a rescue helicopter sideways through the landscape. People wait on islands, rooftops, ledges and plazas. Pick them up and bring them to the base camp at the right end of the map before time runs out or the danger reaches them.",
         "Der erste Einsatz ist offen, jeder weitere öffnet, wenn der vorige geschafft ist. Zwölf Einsätze von der Flut im Flusstal bis zum Basistunnel.":

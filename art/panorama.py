@@ -654,7 +654,8 @@ def sea(name, W, horizon, depth, near, far, glint, haze_colour, seed, rough=1.0,
 # Each function gets the layer width in units and the kit; heights are units above the bottom edge of the layer.
 
 SKYHAZE = {"hochwasser": 0xc4cbcc, "waldbrand": 0xcfc0ac, "kueste": 0x34465e, "altstadt": 0xddc9ac, "vulkan": 0x85593f,
-           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0, "steinbruch": 0xdcc6aa, "tunnel": 0xbfcbc6}
+           "gebirge": 0xd3e0ea, "bohrinsel": 0x72808c, "staudamm": 0xd5b499, "pass": 0xd0d9e2, "wueste": 0xecd0a0, "steinbruch": 0xdcc6aa, "tunnel": 0xbfcbc6,
+           "gletscher": 0xd6e6f2, "hafen": 0x5d6c7e, "park": 0x24344a}
 
 
 def valley_mist(W, name, crest, depth, seed, strength=0.55):
@@ -1312,11 +1313,117 @@ def hill_wueste(W, kit):
             lattice(kit, x - 120, ridge(x - 120) * 0.6, 0.18, 2.0, 110, 22, 0x6a4a34)
 
 
+def far_gletscher(W, kit):
+    two_ranges(W, "gletscher",
+               dict(rock=0x6c7b8e, rock2=0x98a9bc, snow=(0xf4f8fc, 0xb4cce2), snow_line=0.35, haze=0.22, low=0.5),
+               dict(rock=0x8496aa, rock2=0xb2c2d2, snow=(0xf4f8fc, 0xc2d4e6), snow_line=0.45, haze=0.5, low=0.5),
+               skyline(12.7, 270, 150, 0.95), skyline(3.1, 180, 100, 0.7))
+
+
+def hill_gletscher(W, kit):
+    haze = SKYHAZE["gletscher"]
+    rng = hexrand(91)
+
+    def ice(x):                           # broken ice front with towers (seracs)
+        n = noise.noise((x / 210.0, 6.0, 0.0))
+        return 52 + 52 * sstep(-0.15, 0.2, n) + fbm(x * 0.045, 5, 1, 3) * 16
+
+    mountain(W, 9, 6, ice, painter(rock=0x7fb0cc, rock2=0xe6f4fb, strata=0.5, haze=0.1, low=0.25),
+             paint_material("hg", haze=haze), 16, gully=14.0, step=2.4)
+    for k in range(46):
+        x = rng.uniform(0, W)
+        pyramid(kit, rng.choice((0xd8eef8, 0xaed2e8, 0xf2fafe)), 0.12, x, rng.uniform(14, 34), rng.uniform(16, 34), rng.uniform(26, 62), 1.0)
+    for fx in (0.14, 0.55, 0.9):          # research station on stilts with mast
+        x = W * fx
+        for k in range(3):
+            kit.box(0xc75d3b, 0.14, x + k * 40, 62, 34, 18, 0.7)
+            kit.box(0xe8eef2, 0.14, x + k * 40, 80, 36, 4, 0.7)
+            for s in (-12, 12):
+                kit.box(0x50575f, 0.14, x + k * 40 + s, 34, 3, 28, 0.7)
+        lattice(kit, x + 140, 40, 0.18, 1.4, 92, 18)
+
+
+def far_hafen(W, kit):
+    haze = SKYHAZE["hafen"]
+    sea("sea", W, 175, 46, 0x1a2836, 0x35495e, 0x9fb0c4, haze, 8.1, rough=0.9)
+    rng = hexrand(92)
+    for fx in (0.1, 0.45, 0.8):           # distant ships and harbour lights
+        x = W * fx
+        kit.box(0x222c38, 0.4, x, 150, 150, 16, 2.0)
+        kit.box(0x3a4654, 0.4, x + 46, 166, 30, 20, 2.0)
+        for k in range(7):
+            kit.box(rng.choice((0x7a4a3c, 0x3f5a6a, 0x6a6a52)), 0.4, x - 54 + k * 12, 166, 10, rng.choice((8, 16)), 2.0)
+
+
+def hill_hafen(W, kit):
+    haze = SKYHAZE["hafen"]
+    rng = hexrand(93)
+    sea("basin", W, 40, 0.2, 0x16222e, 0x30465a, 0x8ca0b8, haze, 17.0, rough=1.0, haze_far=0.0)
+    for fx in (0.06, 0.3, 0.55, 0.8):     # pier with sheds, container stacks and gantry cranes
+        x = W * fx
+        kit.box(0x3a4048, 0.18, x + 110, 0, 340, 132, 1.4)
+        kit.box(0x5a626c, 0.18, x + 110, 132, 346, 6, 1.35)
+        for k in range(3):
+            kit.place(kit.gable_house(0x8a4a3a, 0x3c3a40, 0.2, 46, 34, seed=k, timber=False), x - 26 + k * 52, 136, 1.2)
+        for k in range(9):
+            for j in range(rng.randrange(1, 4)):
+                kit.box(rng.choice((0xb0563a, 0x3f6a84, 0x8a8a5a, 0x5a7a5a)), 0.16, x + 130 + k * 17, 138 + j * 10, 15, 9, 1.0)
+        for gx in (x + 140, x + 230):
+            kit.box(0x8a6a44, 0.2, gx - 9, 138, 5, 98, 1.8)
+            kit.box(0x8a6a44, 0.2, gx + 9, 138, 5, 98, 1.8)
+            kit.box(0xc8873a, 0.2, gx + 20, 236, 78, 6, 1.7)
+            kit.line(0x2c3138, 0.2, [(gx + 44, 236), (gx + 44, 196)], 1.2, 1.7)
+        kit.box(0xffd28a, 0.0, x + 110, 122, 3, 3, 0.9)
+
+
+def far_park(W, kit):
+    two_ranges(W, "park",
+               dict(rock=0x131d2b, rock2=0x23344a, forest=(0x0f2026, 0x182e32), tree_line=1.2, haze=0.2, low=0.5),
+               dict(rock=0x1c2a3e, rock2=0x2e4058, haze=0.45, low=0.5),
+               skyline(4.4, 180, 80, 0.3), skyline(7.9, 120, 55, 0.2))
+
+
+def hill_park(W, kit):
+    haze = SKYHAZE["park"]
+    rng = hexrand(95)
+    ground = meadow(haze, W, 108, 26, 45, 0x17262a, 0x203438, 0x101c22, 0.2, depth=6.0)
+    woods(kit, W, ground, int(W * 0.06), rng, (0x0f2224, 0x17302e), 0.22, (18, 36), (3.0, 8.0), "mixed")
+    lamps = (0xffd27a, 0xff8a5a, 0x8ad2ff, 0xf2f2e0)
+    for fx in (0.14, 0.62):               # Ferris wheel, a few lamps still on emergency power
+        x, z, r = W * fx, 200, 105
+        ring = [(x + math.cos(a / 24 * 2 * math.pi) * r, z + math.sin(a / 24 * 2 * math.pi) * r) for a in range(25)]
+        kit.line(0x8a94a8, 0.14, ring, 3.0, 2.0)
+        for k in range(12):
+            px, pz = ring[k * 2]
+            kit.line(0x5a6478, 0.14, [(x, z), (px, pz)], 1.2, 2.0)
+            kit.box(rng.choice((0xc75d3b, 0x3f6a84, 0xd8c8a0)), 0.14, px, pz - 12, 14, 11, 1.8)
+            if k % 3 == 0:
+                kit.box(rng.choice(lamps), 0.0, px, pz - 8, 4, 4, 1.4)
+        for s in (-1, 1):
+            kit.line(0x6a7488, 0.14, [(x, z), (x + s * 62, 70)], 4.0, 2.1)
+    for fx in (0.36, 0.84):               # roller coaster on stilts
+        x0 = W * fx - 200
+        track = [(x0 + i * 10, 128 + 56 * math.sin(i / 6.0) ** 2 + 30 * math.sin(i / 14.0)) for i in range(41)]
+        kit.line(0xb0563a, 0.16, track, 3.4, 1.6)
+        for px, pz in track[::3]:
+            kit.line(0x6a5a62, 0.16, [(px, 70), (px, pz)], 1.6, 1.7)
+    for fx in (0.04, 0.26, 0.5, 0.74, 0.95):  # tents with pointed roofs
+        x = W * fx
+        for k in range(3):
+            hx = x + k * 40 - 40
+            kit.box(0xd8c8b0, 0.2, hx, 92, 32, 26, 1.0)
+            pyramid(kit, rng.choice((0xa4402e, 0x3f5a7a)), 0.2, hx, 118, 38, 26, 1.0)
+            kit.box(rng.choice(lamps), 0.0, hx, 102, 3, 3, 0.4)
+
+
 NEAR_H = 300
 NEAR_F = 0.5
 # near-<mission>: trees, bushes and houses of the middle distance (parallax 0.5, behind the terrain). Per Einsatz:
 # meadow colours, ground height, and tree groups (kind, colours, count, size, snow).
 NEAR = {
+    "gletscher": dict(g=(0xd8ecf6, 0xbcd8ea, 0xf2fafe), mist=0.18, base=60, groups=[("conifer", (0x2f4a50, 0x3a5660), 30, (30, 56), 0xe8eff6)]),
+    "hafen": dict(g=(0x46545e, 0x3a4650, 0x56646c), mist=0.2, base=40, groups=[("bush", (0x33484a,), 40, (14, 24), None)]),
+    "park": dict(g=(0x1c2e2c, 0x17262a, 0x243834), mist=0.2, base=55, groups=[("mixed", (0x142826, 0x1c3430), 70, (34, 70), None), ("bush", (0x1a302c,), 60, (16, 28), None)]),
     "tunnel": dict(g=(0x5f7f3c, 0x7a9a4a, 0x4e6b34), mist=0.16, base=70, groups=[("conifer", (0x37542f, 0x2f4a2a, 0x3f5a30), 170, (46, 90), None), ("mixed", (0x4d6b33, 0x5f7f3c), 80, (36, 66), None), ("bush", (0x56733a,), 50, (18, 30), None)]),
     "hochwasser": dict(g=(0x5f7f3c, 0x7a9a4a, 0x4e6b34), mist=0.14, base=70, groups=[("mixed", (0x4d6b33, 0x5f7f3c, 0x6f8c45, 0x3e5a2c), 150, (40, 80), None), ("bush", (0x56733a, 0x6a8845), 60, (18, 30), None)]),
     "waldbrand": dict(g=(0x6b7a3c, 0x55663a, 0x7a7442), mist=0.16, base=80, groups=[("conifer", (0x34502e, 0x2f4a2a, 0x3f5a30), 190, (46, 90), None), ("dead", (0x2c241f,), 40, (30, 60), None)]),
@@ -1345,10 +1452,12 @@ def near_layer(mid):
 
 FAR = {"hochwasser": far_hochwasser, "waldbrand": far_waldbrand, "kueste": far_kueste, "altstadt": far_altstadt,
        "vulkan": far_vulkan, "gebirge": far_gebirge, "bohrinsel": far_bohrinsel, "staudamm": far_staudamm,
-       "pass": far_pass, "wueste": far_wueste, "steinbruch": far_steinbruch, "tunnel": far_tunnel}
+       "pass": far_pass, "wueste": far_wueste, "steinbruch": far_steinbruch, "tunnel": far_tunnel,
+       "gletscher": far_gletscher, "hafen": far_hafen, "park": far_park}
 HILL = {"hochwasser": hill_hochwasser, "waldbrand": hill_waldbrand, "kueste": hill_kueste, "altstadt": hill_altstadt,
         "vulkan": hill_vulkan, "gebirge": hill_gebirge, "bohrinsel": hill_bohrinsel, "staudamm": hill_staudamm,
-        "pass": hill_pass, "wueste": hill_wueste, "steinbruch": hill_steinbruch, "tunnel": hill_tunnel}
+        "pass": hill_pass, "wueste": hill_wueste, "steinbruch": hill_steinbruch, "tunnel": hill_tunnel,
+        "gletscher": hill_gletscher, "hafen": hill_hafen, "park": hill_park}
 # sun: (energy, rotation), fill energy, sky light
 LIGHT = {
     "hochwasser": (2.6, (58, 0, -62), 0.5, 0.85), "waldbrand": (3.0, (62, 0, -58), 0.4, 0.8),
@@ -1356,6 +1465,7 @@ LIGHT = {
     "vulkan": (1.6, (60, 0, 50), 0.35, 0.7), "gebirge": (3.0, (60, 0, -62), 0.5, 0.85),
     "bohrinsel": (1.4, (45, 0, -40), 0.5, 0.9), "staudamm": (3.3, (68, 0, -64), 0.35, 0.75),
     "pass": (1.8, (52, 0, -50), 0.6, 0.95), "wueste": (3.2, (64, 0, -70), 0.4, 0.8), "steinbruch": (3.0, (62, 0, -60), 0.45, 0.85), "tunnel": (2.8, (58, 0, -60), 0.5, 0.85),
+    "gletscher": (2.8, (58, 0, -62), 0.55, 0.9), "hafen": (1.6, (50, 0, 40), 0.4, 0.8), "park": (1.6, (52, 0, 55), 0.35, 0.7),
 }
 
 

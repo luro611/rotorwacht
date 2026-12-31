@@ -134,6 +134,9 @@ struct Look {
         case "wueste": l.clouds = (4, 0xf6dfb6, 0.55, true)
         case "steinbruch": l.clouds = (6, 0xe3d4c2, 0.65, true)
         case "tunnel": l.clouds = (8, 0xf4f6f8, 0.8, false)
+        case "gletscher": l.clouds = (8, 0xeaf2fa, 0.85, false)
+        case "hafen": l.clouds = (13, 0x55657a, 0.9, false)
+        case "park": l.clouds = (11, 0x3c4a62, 0.8, true)
         default: break
         }
         return l

@@ -2,6 +2,11 @@
 
 Versionen: 0.x bis zum ersten fertigen Stand, dann 1.0.0.
 
+## Unreleased
+
+- **Drei neue Einsätze** (jetzt 15): „Im Gletscherbruch“ (Vereisung, Seilwinde in den Spalten, Eislawinen), „Sturm im Hafen“ (Kräne, schwankende Decks, Seegang, Blitze) und „Stromausfall im Park“ (Nacht, Gewitter, Riesenrad und Achterbahn im Hintergrund). Je eigene Musik, Hintergründe, Deutsch und Englisch. Klang und Spielgefühl nicht von Hand geprüft.
+- **Rang:** Die Schwelle zum Einsatzleiter steigt von 230 auf 280 Punkte.
+
 ## [1.7.0] – 2026-12-31 – Hintergründe mit Bauwerken
 
 - **Hintergründe mit eigener Geometrie:** Elf Hügelschichten haben jetzt Bauwerke passend zum Einsatz (Dörfer und Kapellen, Blockhütten und Feuerwachtürme, Stege, Seilbahn, Staumauer, Observatorium, Lehmbauten, Brecherwerk, Viadukt, ferne Bohrplattformen). Die Schicht liegt im Spiel 110 Einheiten höher, vorher waren ihre Bauwerke fast ganz verdeckt. Einzelne tief stehende Bauwerke bleiben an manchen Stellen hinter Bäumen und Gelände verborgen. Unter der Hügel- und der mittleren Schicht wird der unterste Bildstreifen gespiegelt fortgesetzt, damit bei tiefem Flug keine Kante sichtbar ist. Bilder: `docs/bilder/1.7/`.

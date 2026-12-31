@@ -93,6 +93,9 @@ struct HelpView: View {
         ("wueste", tr("Wüste: Sandsturm und ein Funkmast, der instand gesetzt werden will.")),
         ("steinbruch", tr("Steinbruch: Terrassen mit Plätzen, fallende Brocken, eine Sprenganlage.")),
         ("tunnel", tr("Basistunnel: ein langer Flug durch das Bergmassiv, mit Shuttern und Engstellen.")),
+        ("gletscher", tr("Gletscherbruch: Vereisung, Spalten für die Seilwinde und Eislawinen.")),
+        ("hafen", tr("Hafen: Kräne, schwankende Decks, Seegang und Blitze.")),
+        ("park", tr("Freizeitpark: Nachtrettung im Gewitter, Dächer rund ums Riesenrad.")),
     ] }
 
     private var gallery: some View {

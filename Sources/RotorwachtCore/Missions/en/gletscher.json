@@ -1,0 +1,13 @@
+{
+  "title": "On the Icefall",
+  "tagline": "Ice, Crevasses, Winch",
+  "summary": "A research camp on the ice, people down in the crevasses and rotor blades that ice up.",
+  "briefing": "The glacier is on the move. You can land at the research camp and on the tongue; in the crevasses you lift people with the winch. Ice builds up while you fly: the helicopter turns sluggish and thaws at the camp. Ice avalanches break off the slopes.",
+  "rescuePoints": {
+    "lager": "Research Camp",
+    "spalte1": "Blue Crevasse",
+    "zunge": "Glacier Tongue",
+    "spalte2": "Deep Crevasse",
+    "biwak": "Bivouac Hut"
+  }
+}

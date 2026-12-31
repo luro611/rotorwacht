@@ -1,0 +1,228 @@
+{
+  "id": "park",
+  "number": 15,
+  "hazard": "storm",
+  "look": "valley",
+  "world": {
+    "width": 7600,
+    "ceiling": 950
+  },
+  "terrain": [
+    [
+      0,
+      240
+    ],
+    [
+      350,
+      190
+    ],
+    [
+      520,
+      120
+    ],
+    [
+      1500,
+      120
+    ],
+    [
+      1700,
+      180
+    ],
+    [
+      1900,
+      200
+    ],
+    [
+      2100,
+      120
+    ],
+    [
+      2900,
+      120
+    ],
+    [
+      3100,
+      220
+    ],
+    [
+      3300,
+      240
+    ],
+    [
+      3500,
+      120
+    ],
+    [
+      4400,
+      120
+    ],
+    [
+      4600,
+      190
+    ],
+    [
+      4800,
+      210
+    ],
+    [
+      5000,
+      120
+    ],
+    [
+      7600,
+      120
+    ]
+  ],
+  "base": {
+    "x": 6800,
+    "width": 420
+  },
+  "rescuePoints": [
+    {
+      "id": "karussell",
+      "name": "Karussellplatz",
+      "kind": "island",
+      "x": 750,
+      "width": 200,
+      "top": 120,
+      "people": 4
+    },
+    {
+      "id": "geister",
+      "name": "Geisterschloss",
+      "kind": "roof",
+      "x": 1250,
+      "width": 170,
+      "top": 330,
+      "people": 3
+    },
+    {
+      "id": "turm",
+      "name": "Aussichtsturm",
+      "kind": "roof",
+      "x": 2500,
+      "width": 160,
+      "top": 360,
+      "people": 3
+    },
+    {
+      "id": "achterbahn",
+      "name": "Achterbahnstation",
+      "kind": "roof",
+      "x": 3850,
+      "width": 180,
+      "top": 300,
+      "people": 4
+    },
+    {
+      "id": "allee",
+      "name": "Budenallee",
+      "kind": "island",
+      "x": 4150,
+      "width": 180,
+      "top": 120,
+      "people": 3
+    },
+    {
+      "id": "riesenrad",
+      "name": "Riesenrad-Station",
+      "kind": "roof",
+      "x": 5450,
+      "width": 160,
+      "top": 340,
+      "people": 2
+    }
+  ],
+  "helicopters": 3,
+  "capacity": 12,
+  "timeLimit": 540,
+  "fuel": {
+    "capacity": 100,
+    "burnPerSecond": 0.5,
+    "refuelPerSecond": 12
+  },
+  "flood": {
+    "startLevel": -200,
+    "risePerSecond": 0,
+    "maxLevel": -200
+  },
+  "wind": {
+    "base": 0,
+    "gusts": [
+      {
+        "start": 45,
+        "duration": 10,
+        "strength": 75
+      },
+      {
+        "start": 130,
+        "duration": 10,
+        "strength": -85
+      },
+      {
+        "start": 230,
+        "duration": 10,
+        "strength": 80
+      },
+      {
+        "start": 340,
+        "duration": 10,
+        "strength": -75
+      }
+    ]
+  },
+  "atmosphere": {
+    "sky": "night",
+    "precipitation": "rain"
+  },
+  "obstacles": [
+    {
+      "id": "parkbahn",
+      "kind": "cablecar",
+      "x": 1650,
+      "x1": 2150,
+      "height": 130,
+      "height1": 140,
+      "period": 24
+    },
+    {
+      "id": "leitung",
+      "kind": "powerline",
+      "x": 4750,
+      "x1": 5100,
+      "height": 120,
+      "height1": 120
+    }
+  ],
+  "weather": [
+    {
+      "kind": "thunder",
+      "start": 80,
+      "duration": 60,
+      "warn": 10,
+      "x0": 2000,
+      "x1": 3600
+    },
+    {
+      "kind": "fog",
+      "start": 190,
+      "duration": 60,
+      "warn": 10,
+      "density": 0.5,
+      "x0": 3400,
+      "x1": 5400,
+      "tint": "fog"
+    },
+    {
+      "kind": "windShift",
+      "start": 300,
+      "duration": 50,
+      "warn": 8,
+      "strength": 90
+    }
+  ],
+  "title": "Stromausfall im Park",
+  "tagline": "Nachtrettung zwischen Achterbahnen",
+  "summary": "Ein Gewitter legt den Freizeitpark lahm: Gäste sitzen auf Türmen, Dächern und am Riesenrad fest.",
+  "briefing": "Das Gewitter hat dem Freizeitpark den Strom genommen. Gäste warten auf Plätzen und Dächern, auf dem Aussichtsturm und auf der Station am Riesenrad. Es ist Nacht, die Parkbahn pendelt noch nach, und die nächste Gewitterfront zieht auf."
+}

@@ -35,7 +35,8 @@ import Testing
     @Test func allMissionsInTheMenuLoad() throws {
         for id in MissionLibrary.all { let m = try MissionLibrary.load(id); #expect(m.id == id) }
         #expect(MissionLibrary.all == ["hochwasser", "waldbrand", "kueste", "altstadt", "vulkan", "gebirge",
-                                       "bohrinsel", "staudamm", "pass", "wueste", "steinbruch", "tunnel"])
+                                       "bohrinsel", "staudamm", "pass", "wueste", "steinbruch", "tunnel",
+                                       "gletscher", "hafen", "park"])
     }
 
     @Test func existingMissionStillHasNoFire() throws {

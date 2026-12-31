@@ -1,0 +1,268 @@
+{
+  "id": "hafen",
+  "number": 14,
+  "hazard": "storm",
+  "look": "coast",
+  "world": {
+    "width": 7800,
+    "ceiling": 950
+  },
+  "terrain": [
+    [
+      0,
+      -80
+    ],
+    [
+      600,
+      -80
+    ],
+    [
+      640,
+      150
+    ],
+    [
+      1340,
+      150
+    ],
+    [
+      1380,
+      -80
+    ],
+    [
+      2300,
+      -80
+    ],
+    [
+      2340,
+      150
+    ],
+    [
+      2900,
+      150
+    ],
+    [
+      2940,
+      -80
+    ],
+    [
+      4200,
+      -80
+    ],
+    [
+      4240,
+      150
+    ],
+    [
+      5000,
+      150
+    ],
+    [
+      5040,
+      -80
+    ],
+    [
+      5900,
+      -80
+    ],
+    [
+      6000,
+      100
+    ],
+    [
+      6200,
+      220
+    ],
+    [
+      6500,
+      240
+    ],
+    [
+      7800,
+      240
+    ]
+  ],
+  "base": {
+    "x": 7100,
+    "width": 420
+  },
+  "rescuePoints": [
+    {
+      "id": "speicher",
+      "name": "Speicherdach",
+      "kind": "roof",
+      "x": 820,
+      "width": 170,
+      "top": 300,
+      "people": 4
+    },
+    {
+      "id": "frachter",
+      "name": "Havarierter Frachter",
+      "kind": "boat",
+      "x": 1850,
+      "width": 200,
+      "top": 110,
+      "people": 4,
+      "heave": {
+        "amplitude": 14,
+        "period": 8
+      }
+    },
+    {
+      "id": "kai",
+      "name": "Containerkai",
+      "kind": "island",
+      "x": 2620,
+      "width": 200,
+      "top": 150,
+      "people": 4
+    },
+    {
+      "id": "schlepper",
+      "name": "Schlepper",
+      "kind": "boat",
+      "x": 3550,
+      "width": 160,
+      "top": 90,
+      "people": 3,
+      "heave": {
+        "amplitude": 20,
+        "period": 6.5,
+        "phase": 0.3
+      }
+    },
+    {
+      "id": "kontor",
+      "name": "Zollkontor",
+      "kind": "roof",
+      "x": 4650,
+      "width": 170,
+      "top": 330,
+      "people": 3
+    }
+  ],
+  "helicopters": 3,
+  "capacity": 12,
+  "timeLimit": 540,
+  "fuel": {
+    "capacity": 100,
+    "burnPerSecond": 0.5,
+    "refuelPerSecond": 12
+  },
+  "flood": {
+    "startLevel": 20,
+    "risePerSecond": 0,
+    "maxLevel": 20,
+    "swell": {
+      "amplitude": 16,
+      "period": 7
+    }
+  },
+  "wind": {
+    "base": 20,
+    "gusts": [
+      {
+        "start": 30,
+        "duration": 10,
+        "strength": 80
+      },
+      {
+        "start": 100,
+        "duration": 10,
+        "strength": -90
+      },
+      {
+        "start": 180,
+        "duration": 10,
+        "strength": 95
+      },
+      {
+        "start": 270,
+        "duration": 10,
+        "strength": -90
+      },
+      {
+        "start": 360,
+        "duration": 10,
+        "strength": 85
+      }
+    ]
+  },
+  "atmosphere": {
+    "sky": "storm",
+    "precipitation": "rain"
+  },
+  "storms": [
+    {
+      "x0": 1500,
+      "x1": 2200,
+      "start": 35,
+      "interval": 14,
+      "warn": 2.6,
+      "radius": 160,
+      "damage": 16
+    },
+    {
+      "x0": 3100,
+      "x1": 4100,
+      "start": 50,
+      "interval": 15,
+      "warn": 2.6,
+      "radius": 170,
+      "damage": 18
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "kran1",
+      "kind": "crane",
+      "x": 1180,
+      "height": 190,
+      "reach": 90,
+      "period": 17,
+      "phase": 0.1,
+      "rope": 80
+    },
+    {
+      "id": "kran2",
+      "kind": "crane",
+      "x": 4950,
+      "height": 200,
+      "reach": 90,
+      "period": 19,
+      "phase": 0.6,
+      "rope": 80
+    },
+    {
+      "id": "windrad",
+      "kind": "windmill",
+      "x": 5650,
+      "height": 230,
+      "reach": 100,
+      "period": 6
+    }
+  ],
+  "weather": [
+    {
+      "kind": "windShift",
+      "start": 120,
+      "duration": 60,
+      "warn": 8,
+      "strength": -100
+    },
+    {
+      "kind": "fog",
+      "start": 240,
+      "duration": 60,
+      "warn": 10,
+      "density": 0.55,
+      "x0": 2900,
+      "x1": 4200,
+      "tint": "fog"
+    }
+  ],
+  "title": "Sturm im Hafen",
+  "tagline": "Kräne, Wellen, Blitze",
+  "summary": "Die Sturmflut hat den Hafen erreicht: Dächer, Kaimauern und zwei Schiffe in Not.",
+  "briefing": "Die Sturmflut steht im Hafen. Menschen warten auf Speicherdächern, am Containerkai und auf zwei Schiffen, deren Decks im Seegang steigen und fallen. Die Kräne schwenken ihre Last, über dem offenen Wasser schlagen Blitze ein. Warte den richtigen Moment ab."
+}

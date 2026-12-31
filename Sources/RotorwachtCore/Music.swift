@@ -26,6 +26,7 @@ public struct MusicNote: Equatable, Sendable {
 public enum MusicTheme: String, CaseIterable, Sendable {
     case menu, hochwasser, waldbrand, kueste, altstadt, vulkan, gebirge
     case bohrinsel, staudamm, passhoehe, wueste, steinbruch, tunnel
+    case gletscher, hafen, park
     /// Short endings for the result screen; they play once.
     case win, lose
 
@@ -46,6 +47,9 @@ public enum MusicTheme: String, CaseIterable, Sendable {
         case "wueste": return .wueste
         case "steinbruch": return .steinbruch
         case "tunnel": return .tunnel
+        case "gletscher": return .gletscher
+        case "hafen": return .hafen
+        case "park": return .park
         default: return .menu
         }
     }
@@ -150,6 +154,21 @@ extension MusicTheme {
                              progression: [0, 0, 5, 3, 0, 6, 4, 0], timbre: .pluck,
                              rhythms: [[(0, 6), (8, 4), (12, 2), (14, 2)], [(0, 3), (4, 3), (8, 8)], [(0, 8), (10, 6)]],
                              leadBase: 6, pulse: 0.5, bassPulse: true, arpPattern: [0, 2, 1, 2, 1, 0], padOctave: 1, brightness: 0.3)
+        case .gletscher:
+            return ThemeSpec(tonic: 52, scale: [0, 2, 4, 6, 7, 9, 11], bpm: 62,
+                             progression: [0, 4, 1, 0, 5, 4, 1, 0], timbre: .bell,
+                             rhythms: [[(0, 8), (8, 8)], [(0, 6), (10, 4)], [(2, 4), (8, 6), (14, 2)]],
+                             leadBase: 7, pulse: 0.25, bassPulse: false, arpPattern: [0, 1, 2, 1, 2, 0], padOctave: 2, brightness: 0.65)
+        case .hafen:
+            return ThemeSpec(tonic: 44, scale: [0, 2, 3, 5, 7, 9, 10], bpm: 92,
+                             progression: [0, 3, 0, 6, 5, 3, 4, 0], timbre: .flute,
+                             rhythms: [[(0, 4), (4, 4), (10, 2), (12, 4)], [(0, 6), (6, 6), (12, 4)], [(0, 2), (2, 4), (8, 8)]],
+                             leadBase: 7, pulse: 0.85, bassPulse: true, arpPattern: [0, 1, 2, 0, 2, 1], padOctave: 2, brightness: 0.35)
+        case .park:
+            return ThemeSpec(tonic: 46, scale: [0, 2, 3, 5, 7, 8, 11], bpm: 90,
+                             progression: [0, 3, 0, 4, 5, 3, 4, 0], timbre: .bell,
+                             rhythms: [[(0, 4), (4, 4), (8, 8)], [(0, 3), (4, 3), (8, 4), (12, 4)], [(0, 6), (6, 2), (8, 4), (14, 2)]],
+                             leadBase: 7, pulse: 0.6, bassPulse: true, arpPattern: [0, 1, 2, 1], padOctave: 1, brightness: 0.45)
         case .win:
             return ThemeSpec(tonic: 50, scale: [0, 2, 4, 5, 7, 9, 11], bpm: 96, progression: [0, 3, 0], timbre: .bell,
                              rhythms: [], leadBase: 7, pulse: 0, bassPulse: false, arpPattern: [0, 1, 2], padOctave: 1, brightness: 0.55)

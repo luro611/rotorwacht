@@ -138,5 +138,41 @@
  "tunnel-hill": {
   "w": 4710,
   "h": 400
+ },
+ "gletscher-far": {
+  "w": 2216,
+  "h": 640
+ },
+ "gletscher-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "gletscher-hill": {
+  "w": 4010,
+  "h": 400
+ },
+ "hafen-far": {
+  "w": 2216,
+  "h": 640
+ },
+ "hafen-near": {
+  "w": 5180,
+  "h": 300
+ },
+ "hafen-hill": {
+  "w": 4010,
+  "h": 400
+ },
+ "park-far": {
+  "w": 2192,
+  "h": 640
+ },
+ "park-near": {
+  "w": 5080,
+  "h": 300
+ },
+ "park-hill": {
+  "w": 3940,
+  "h": 400
  }
 }
